@@ -16,10 +16,12 @@ class HookTest {
     private fun decideAs(
         agent: String?,
         command: String,
+        cwd: String? = null,
         exe: () -> String? = { bin },
     ): PreToolDecision? {
         installDb()
         return Runtime.inMemory("wrap").use { cx ->
+            cx.cwd = cwd
             CmdHook.preTool(
                 PreToolUse(
                     "Bash",
@@ -261,6 +263,23 @@ class HookTest {
 
     @Test fun mainSessionGitCommandsStayWrapped() = assertEquals("cd /repo && rtok run -- 'git status'", wrapped(decideAs(null, "cd /repo && git status")))
 
+    @Test fun gitInALinkedWorktreeIsNeverWrapped() {
+        val root = "${tempDir()}/rtok-linked-${pid()}"
+        createDirAll("$root/main/.git/worktrees/wt")
+        createDirAll("$root/wt/sub")
+        writeString("$root/main/.git/worktrees/wt/commondir", "../..\n")
+        writeString("$root/wt/.git", "gitdir: $root/main/.git/worktrees/wt\n")
+        try {
+            for (cwd in listOf("$root/wt", "$root/wt/sub")) {
+                assertNull(decideAs(null, "git status", cwd), cwd)
+                assertNotNull(decideAs(null, "cargo test", cwd), cwd)
+            }
+            assertNotNull(decideAs(null, "git status", "$root/main"))
+        } finally {
+            removeDirAll(root)
+        }
+    }
+
     /** Runs [line] in [shell] with nothing but PATH in the environment. */
     private fun runLine(
         shell: String,
@@ -292,14 +311,14 @@ class HookTest {
     @Test fun rewriteReachesRtokWhenItIsNotOnPath() =
         withFakeRtok("rtok-t922") { exe ->
             for (shell in listOf("/bin/sh", "/bin/bash", "/bin/zsh").filter(::exists)) {
-                assertEquals("[run]\n[--]\n[echo hi]\n" to 0, runLine(shell, rewritten(decideAs(null, "echo hi") { exe }), "/usr/bin:/bin"), shell)
+                assertEquals("[run]\n[--]\n[echo hi]\n" to 0, runLine(shell, rewritten(decideAs(null, "echo hi", exe = { exe })), "/usr/bin:/bin"), shell)
             }
         }
 
     @Test fun aBinaryPathWithSpacesStaysOneWord() =
         withFakeRtok("rtok t922") { exe ->
-            assertEquals("[run]\n[--]\n[echo hi]\n" to 0, runLine("/bin/sh", rewritten(decideAs(null, "echo hi") { exe }), "/usr/bin:/bin"))
+            assertEquals("[run]\n[--]\n[echo hi]\n" to 0, runLine("/bin/sh", rewritten(decideAs(null, "echo hi", exe = { exe })), "/usr/bin:/bin"))
         }
 
-    @Test fun anUnknownBinaryLeavesTheCommandAlone() = assertNull(decideAs(null, "git status") { null })
+    @Test fun anUnknownBinaryLeavesTheCommandAlone() = assertNull(decideAs(null, "git status", exe = { null }))
 }
