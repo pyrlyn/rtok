@@ -5,11 +5,11 @@ package rtok.plugins.guard
 
 import kotlinx.cinterop.convert
 import kotlinx.serialization.json.*
+import rtok.LEGACY_RUN_GUARD
 import rtok.config.Config
 import rtok.plugin.Runtime
 import rtok.plugin.sdk.*
 import rtok.plugins.cmd.shQuote
-import rtok.runGuard
 import rtok.store.getReadCache
 import rtok.store.listMeasurements
 import rtok.store.measurementCount
@@ -99,9 +99,12 @@ class GuardTest {
         assertEquals(k("cd /a && cd /b && ls"), k("cd /a && cd /b && rtok run -- 'ls'"))
         assertEquals(k("ls"), k("rtok run --agent sub_1 -- 'ls'"))
         assertEquals(k("cd /a && ls"), k("cd /a && rtok run --agent sub_1 -- 'ls'"))
-        val guard = runGuard()
-        assertEquals(k("ls"), k("${guard}rtok run -- 'ls'"))
-        assertEquals(k("cd /a && ls"), k("cd /a && ${guard}rtok run --agent sub_1 -- 'ls'"))
+        assertEquals(k("ls"), k("${LEGACY_RUN_GUARD}rtok run -- 'ls'"))
+        assertEquals(k("cd /a && ls"), k("cd /a && ${LEGACY_RUN_GUARD}rtok run --agent sub_1 -- 'ls'"))
+        assertEquals(k("ls"), k("/opt/rtok run -- 'ls'"))
+        assertEquals(k("ls"), k("'/o p/rtok' run -- 'ls'"))
+        assertEquals(k("cd /a && ls"), k("cd /a && /opt/rtok run --agent sub_1 -- 'ls'"))
+        assertNull(k("/opt/other run -- 'ls'"))
         assertNull(k("rtok run --agent ../x -- 'ls'"))
         assertNull(k("rtok run --agent -- 'ls'"))
 

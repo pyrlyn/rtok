@@ -5,16 +5,18 @@ import kotlinx.serialization.json.*
 import rtok.config.Cmd
 import rtok.plugin.Runtime
 import rtok.plugin.sdk.*
-import rtok.runGuard
 import rtok.support.installDb
 import rtok.sys.*
 import kotlin.test.*
 
 @OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
 class HookTest {
+    private val bin = "/opt/rtok"
+
     private fun decideAs(
         agent: String?,
         command: String,
+        exe: () -> String? = { bin },
     ): PreToolDecision? {
         installDb()
         return Runtime.inMemory("wrap").use { cx ->
@@ -27,6 +29,7 @@ class HookTest {
                     },
                 ),
                 Ctx(cx, agent),
+                exe,
             )
         }
     }
@@ -40,7 +43,7 @@ class HookTest {
             .jsonPrimitive.content
     }
 
-    private fun wrapped(d: PreToolDecision?) = rewritten(d).replaceFirst(runGuard(), "")
+    private fun wrapped(d: PreToolDecision?) = rewritten(d).replaceFirst(bin, "rtok")
 
     private val stems = Cmd().interactiveStems
 
@@ -268,23 +271,35 @@ class HookTest {
         return c.stdout.decodeToString() to exitCode(c)
     }
 
-    @Test fun rewriteRunsTheOriginalCommandWhenRtokIsNotOnPath() {
-        for (shell in listOf("/bin/sh", "/bin/bash", "/bin/zsh").filter(::exists)) {
-            for ((cmd, want) in listOf("echo \"it's fine\"; exit 3" to ("it's fine\n" to 3), "cd / && pwd" to ("/\n" to 0))) {
-                val line = rewritten(decide(cmd))
-                assertEquals(want, runLine(shell, line, "/usr/bin:/bin"), "$shell: $line")
-            }
-            assertEquals("hi\n" to 0, runLine(shell, rewritten(decideAs("agent-a1", "echo hi")), "/usr/bin:/bin"))
-        }
-    }
-
-    @Test fun rewriteCallsRtokUntouchedWhenItIsOnPath() {
-        val dir = "${tempDir()}/rtok-t922-${pid()}"
+    /** A stand-in `rtok` that prints its arguments, in a directory no test PATH holds. */
+    private fun withFakeRtok(
+        name: String,
+        body: (String) -> Unit,
+    ) {
+        val dir = "${tempDir()}/$name-${pid()}"
         createDirAll(dir)
         writeString("$dir/rtok", "#!/bin/sh\nfor a; do echo \"[\$a]\"; done\n")
         platform.posix.chmod("$dir/rtok", 0b111101101.toUShort().convert())
-        val got = runLine("/bin/sh", rewritten(decide("echo hi")), "$dir:/usr/bin:/bin")
-        removeDirAll(dir)
-        assertEquals("[run]\n[--]\n[echo hi]\n" to 0, got)
+        try {
+            body("$dir/rtok")
+        } finally {
+            removeDirAll(dir)
+        }
     }
+
+    @Test fun theRewriteIsAPlainCallOfThisBinary() = assertEquals("cd /repo && $bin run -- 'git status'", rewritten(decide("cd /repo && git status")))
+
+    @Test fun rewriteReachesRtokWhenItIsNotOnPath() =
+        withFakeRtok("rtok-t922") { exe ->
+            for (shell in listOf("/bin/sh", "/bin/bash", "/bin/zsh").filter(::exists)) {
+                assertEquals("[run]\n[--]\n[echo hi]\n" to 0, runLine(shell, rewritten(decideAs(null, "echo hi") { exe }), "/usr/bin:/bin"), shell)
+            }
+        }
+
+    @Test fun aBinaryPathWithSpacesStaysOneWord() =
+        withFakeRtok("rtok t922") { exe ->
+            assertEquals("[run]\n[--]\n[echo hi]\n" to 0, runLine("/bin/sh", rewritten(decideAs(null, "echo hi") { exe }), "/usr/bin:/bin"))
+        }
+
+    @Test fun anUnknownBinaryLeavesTheCommandAlone() = assertNull(decideAs(null, "git status") { null })
 }

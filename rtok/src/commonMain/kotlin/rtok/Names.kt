@@ -7,12 +7,10 @@ fun cmdStem(path: String): String {
     return if (base.length >= 4 && base.takeLast(4).equals(".exe", ignoreCase = true)) base.dropLast(4) else base
 }
 
-const val POSIX_RUN_GUARD = "command -v rtok >/dev/null 2>&1 || rtok() ( for a; do :; done; eval \"\$a\" ); "
+/** What older hooks led the wrapper with; past transcripts still carry it. */
+internal const val LEGACY_RUN_GUARD = "command -v rtok >/dev/null 2>&1 || rtok() ( for a; do :; done; eval \"\$a\" ); "
 
-/** Leads the `rtok run` wrapper on POSIX (never on Windows). */
-fun runGuard(windows: Boolean = false): String = if (windows) "" else POSIX_RUN_GUARD
-
-/** PreToolUse sees the user's command; PostToolUse often sees `rtok run -- '…'`. */
+/** PreToolUse sees the user's command; PostToolUse often sees `<path>/rtok run -- '…'`. */
 fun stripWrap(s0: String): String {
     val s = stripRunWrap(s0)
     if (s.length >= 2 && s.startsWith('\'') && s.endsWith('\'')) {
@@ -23,15 +21,26 @@ fun stripWrap(s0: String): String {
 }
 
 private fun stripRunWrap(s0: String): String {
-    val s = s0.removePrefix(POSIX_RUN_GUARD)
-    if (s.startsWith("rtok run -- ")) return s.removePrefix("rtok run -- ")
-    if (!s.startsWith("rtok run --agent ")) return s
-    val after = s.removePrefix("rtok run --agent ")
+    val s = s0.removePrefix(LEGACY_RUN_GUARD)
+    val args = runArgs(s) ?: return s
+    if (args.startsWith("-- ")) return args.removePrefix("-- ")
+    if (!args.startsWith("--agent ")) return s
+    val after = args.removePrefix("--agent ")
     val sp = after.indexOf(' ')
     if (sp < 0) return s
     val id = after.substring(0, sp)
     val rest = after.substring(sp + 1)
     return if (wrapAgentId(id) && rest.startsWith("-- ")) rest.removePrefix("-- ") else s
+}
+
+/** What follows `run ` when [s] calls rtok: bare, by the path the hook writes, or by that path quoted. */
+private fun runArgs(s: String): String? {
+    val quoted = s.startsWith('\'')
+    val end = if (quoted) s.indexOf('\'', 1) else s.indexOf(' ')
+    if (end < 0) return null
+    val exe = s.substring(if (quoted) 1 else 0, end)
+    val rest = s.substring(if (quoted) end + 1 else end)
+    return if (cmdStem(exe) == "rtok" && rest.startsWith(" run ")) rest.removePrefix(" run ") else null
 }
 
 private fun wrapAgentId(id: String) = id.length in 1..64 && id.all { it.code < 128 && (it.isLetterOrDigit() || it == '_' || it == '-') }

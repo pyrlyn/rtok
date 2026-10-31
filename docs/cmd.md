@@ -5,11 +5,11 @@ Every file is ported except `catfile.rs` (see Limitations).
 
 ## How it works
 1. **Rewrite** (`Hook.kt`, `CmdPlugin.preTool`): a Bash `PreToolUse` command becomes
-   `<leading cd hops> <run guard> rtok run [--agent <id>] -- '<cmd>'`. It is left alone for:
+   `<leading cd hops> <absolute path of this rtok> run [--agent <id>] -- '<cmd>'`. It is left alone for:
    `never_wrap` stems (`rtok`, `sudo`), heredocs, background `&`, interactive `-i`/`--interactive`
    (per-stem table), commands that change shell state (`cd`, `export`, `source`, bare `A=1`, …), and
-   any git command from a sub-agent. The run guard falls back to running the command itself when `rtok`
-   is not on `PATH`.
+   any git command from a sub-agent. The absolute path means the shell needs no `rtok` on `PATH`; when
+   the path cannot be run, the command stays unwrapped.
 2. **Run** (`Run.kt`): `rtok run` runs the command in the configured shell (config, then a POSIX
    `$SHELL`, then `/bin/sh`), with stderr merged into stdout. Capture stops at 32 MiB and a notice is
    appended. The command's exit code is kept.

@@ -6,7 +6,8 @@ import rtok.cmdStem
 import rtok.config.Cmd
 import rtok.plugin.sdk.*
 import rtok.plugins.guard.stripCdHop
-import rtok.runGuard
+import rtok.sys.currentExe
+import rtok.sys.exists
 
 object CmdPlugin : Plugin {
     override fun manifest() = Manifest("cmd", listOf(Surface.Hook, Surface.Cli), true)
@@ -43,6 +44,7 @@ object CmdHook {
     fun preTool(
         ev: PreToolUse,
         cx: Ctx,
+        exe: () -> String? = ::ownBinary,
     ): PreToolDecision? {
         val cfg = cx.pluginConfig("cmd", Cmd.serializer(), Cmd())
         if (ev.toolName != "Bash" || !cfg.rewrite) return null
@@ -57,10 +59,20 @@ object CmdHook {
         }
         if (cmd.length != full.length && skipWrap(cmd, cfg)) return null
         if (changesShellState(cmd)) return null
-        val wrapped = full.substring(0, full.length - cmd.length) + runGuard() + "rtok run " + agentFlag(cx) + "-- " + wrapQuote(cmd)
+        val bin = exe() ?: return null
+        val wrapped = full.substring(0, full.length - cmd.length) + shellWord(bin) + " run " + agentFlag(cx) + "-- " + wrapQuote(cmd)
         val input = JsonObject((ev.toolInput as JsonObject) + ("command" to JsonPrimitive(wrapped)))
         return PreToolDecision.Rewrite(input, "wrapped by rtok")
     }
+
+    /**
+     * This binary by absolute path: the shell may not have `rtok` on PATH (the desktop app starts hooks without
+     * one), and a shell fallback wrapping `eval` in a `rtok()` function reads as a bypass to Claude Code's auto
+     * mode classifier. Null when the path cannot be run; the command then stays unwrapped.
+     */
+    private fun ownBinary() = currentExe()?.takeIf { it.startsWith('/') && exists(it) }
+
+    private fun shellWord(path: String) = if (path.all { it.isLetterOrDigit() || it in "/._+-" }) path else shQuote(path)
 
     private fun skipWrap(
         cmd: String,
