@@ -89,6 +89,25 @@ class TuiTest {
         assertEquals(listOf(Key.Char("я"), Key.Home), k("я\u001bOH"))
     }
 
+    @Test fun keysSplitAcrossReads() {
+        val d = KeyDecoder()
+        // A held arrow key: 64 bytes hold 21 sequences and the ESC of the 22nd.
+        val held = "\u001b[A".repeat(22).encodeToByteArray()
+        assertEquals(List(21) { Key.Up }, d.feed(held.copyOfRange(0, 64)))
+        assertTrue(d.pending)
+        assertEquals(listOf(Key.Up), d.feed(held.copyOfRange(64, held.size)))
+        assertEquals(emptyList(), d.flush())
+        assertEquals(emptyList(), d.feed("\u001b[6".encodeToByteArray()))
+        assertEquals(listOf(Key.PageDown), d.feed("~".encodeToByteArray()))
+        val ya = "я".encodeToByteArray()
+        assertEquals(emptyList(), d.feed(ya.copyOfRange(0, 1)))
+        assertEquals(listOf(Key.Char("я")), d.feed(ya.copyOfRange(1, 2)))
+        // Nothing follows a lone ESC: it is the Esc key.
+        assertEquals(emptyList(), d.feed("\u001b".encodeToByteArray()))
+        assertEquals(listOf(Key.Esc), d.flush())
+        assertTrue(!d.pending)
+    }
+
     @Test fun wrapCutsSpansAtTheWidthAndKeepsTheirStyle() {
         val bold = Style(bold = true)
         val rows = wrap(listOf(Span("abc", bold), Span("defg")), 4)

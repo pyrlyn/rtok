@@ -52,6 +52,9 @@ import platform.posix.write
 import kotlin.concurrent.AtomicInt
 
 private const val READ_MAX = 64
+
+/** How long an unfinished escape sequence waits for its rest before an ESC counts as the Esc key. */
+private const val SEQUENCE_MS = 30
 private const val FALLBACK_W = 80
 private const val FALLBACK_H = 24
 
@@ -67,6 +70,7 @@ class Terminal : AutoCloseable {
     private var raw = false
     private var last: Buffer? = null
     private var eof = false
+    private val decoder = KeyDecoder()
 
     /**
      * The process was asked to stop or the terminal went away. The caller leaves its loop on it, so [close] still
@@ -116,18 +120,30 @@ class Terminal : AutoCloseable {
     }
 
     /** Keys typed within [timeoutMs] (empty when none). */
-    fun poll(timeoutMs: Int): List<Key> =
+    fun poll(timeoutMs: Int): List<Key> {
+        val keys = ArrayList<Key>()
+        var bytes = input(timeoutMs)
+        while (bytes != null) {
+            keys += decoder.feed(bytes)
+            // The read ended inside a sequence: its rest is already on the way, or it was the Esc key.
+            bytes = if (decoder.pending) input(SEQUENCE_MS) else null
+        }
+        return keys + decoder.flush()
+    }
+
+    /** What one read returns within [timeoutMs]; null when nothing came. */
+    private fun input(timeoutMs: Int): ByteArray? =
         memScoped {
             val fd = alloc<pollfd>()
             fd.fd = STDIN_FILENO
             fd.events = POLLIN.convert()
-            if (poll(fd.ptr, 1.convert(), timeoutMs) <= 0) return@memScoped emptyList()
+            if (poll(fd.ptr, 1.convert(), timeoutMs) <= 0) return@memScoped null
             val buf = allocArray<ByteVar>(READ_MAX)
             val n = read(STDIN_FILENO, buf, READ_MAX.convert()).toInt()
             // A hung-up terminal answers every poll at once with nothing to read: without this the loop would spin.
             val gone = n == 0 || (n < 0 && (fd.revents.toInt() and (POLLHUP or POLLERR)) != 0)
             if (gone) eof = true
-            if (n <= 0) emptyList() else decodeKeys(buf.readBytes(n))
+            if (n <= 0) null else buf.readBytes(n)
         }
 
     /** False when not every byte reached the terminal. */
