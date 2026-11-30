@@ -82,7 +82,10 @@ object KtorHttpServer : HttpServer, StreamingHttpServer {
                     val refused = ws?.let { h -> lock.withLock { h.admit(request(context, ByteArray(0))) } }
                     when {
                         ws == null -> {
-                            respond(context, lock.withLock { answer(context, handler, maxBody) })
+                            // The body is read before the lock: a client that stalls mid-body must not hold up every
+                            // other request.
+                            val req = receive(context, maxBody)
+                            respond(context, req?.let { lock.withLock { handler.handle(it) } } ?: ServerResponse(PAYLOAD_TOO_LARGE))
                             finish()
                         }
 
@@ -207,21 +210,6 @@ object KtorHttpServer : HttpServer, StreamingHttpServer {
 
     /** A header value from a handler or an upstream may be malformed: it is dropped rather than failing the call. */
     private fun contentType(value: String): ContentType? = runCatching { ContentType.parse(value) }.getOrNull()
-
-    private suspend fun answer(
-        call: ApplicationCall,
-        handler: RequestHandler,
-        maxBody: Long,
-    ): ServerResponse {
-        val declared = call.request.headers[HttpHeaders.ContentLength]?.toLongOrNull()
-        if (declared != null && declared > maxBody) {
-            drainRefused(call, declared)
-            return ServerResponse(PAYLOAD_TOO_LARGE)
-        }
-        val body = call.receiveChannel().readRemaining(maxBody + 1).readByteArray()
-        if (body.size > maxBody) return ServerResponse(PAYLOAD_TOO_LARGE)
-        return handler.handle(request(call, body))
-    }
 
     private fun request(
         call: ApplicationCall,
