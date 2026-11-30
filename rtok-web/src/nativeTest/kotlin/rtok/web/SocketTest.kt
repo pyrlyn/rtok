@@ -1,6 +1,7 @@
 // Port of src/web/mod.rs socket tests: T206 build coalescing, the reply envelope and the socket loop.
 package rtok.web
 
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.channels.Channel
@@ -59,6 +60,28 @@ class SocketTest {
             assertTrue(snaps.shared().contains("\"error\""))
             assertEquals("ok", snaps.shared())
         }
+    }
+
+    @Test
+    fun aCancelledOwnerStillHandsItsBuildToTheOthers() {
+        val builds = AtomicInt(0)
+        val snaps =
+            Snapshots {
+                builds.incrementAndGet()
+                platform.posix.usleep(SLOW_US)
+                "snap"
+            }
+        runBlocking {
+            val owner = launch(Dispatchers.Default) { snaps.shared() }
+            delay(STEP_MS / 2)
+            val other = async(Dispatchers.Default) { snaps.shared() }
+            delay(STEP_MS / 2)
+            // The owner's socket closes mid-build.
+            owner.cancel()
+            assertEquals("snap", other.await())
+            assertEquals("snap", snaps.shared(), "the slot is free again")
+        }
+        assertEquals(2, builds.value)
     }
 
     @Test
