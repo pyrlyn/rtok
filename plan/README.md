@@ -1,10 +1,13 @@
-# rtok-kotlin
+# rtok plans
 
 GitHub: https://github.com/pyrlyn/rtok
 
-Kotlin/Native port of the Rust rtok CLI, a token-reduction tool for AI coding agents; CLI flags, output formats, config and on-disk formats stay interchangeable with the Rust binary.
+Approved work for rtok, a token-reduction CLI for AI coding agents written in Kotlin Multiplatform.
+Open approved work that is not yet a task lives in [roadmap.md](../roadmap.md). Unapproved ideas
+live in [ideas.md](../ideas.md).
 
 ## Notes
 
-- Per-file port status: [PORTING.md](../PORTING.md). Decisions and history: [port-plan.md](../port-plan.md). Approved work not yet planned: [roadmap.md](../roadmap.md). Unapproved ideas: [ideas.md](../ideas.md).
-- The task ids T1 to T6 came from a review of the repo (CI, `packages/pyrlyn-kit`, docs and layout, splitting `:rtok`, detekt baselines, binary size). Each task is a folder here once an agent claims it.
+- Each task is a folder here once an agent claims it (`plan/<id>/task.md`, then `done.md`).
+- The task ids T1 to T11 cover CI, shared libraries, docs and layout, module splits, detekt,
+  binary size, bug reviews, and the task board.

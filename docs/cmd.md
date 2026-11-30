@@ -1,7 +1,6 @@
 # Cmd plugin
 
-Port of `src/plugins/cmd` (10k lines, 207 Rust tests). Code: `rtok/src/nativeMain/kotlin/rtok/plugins/cmd/`.
-Every file is ported except `catfile.rs` (see Limitations).
+Code: `rtok/src/nativeMain/kotlin/rtok/plugins/cmd/`.
 
 ## How it works
 1. **Rewrite** (`Hook.kt`, `CmdPlugin.preTool`): a Bash `PreToolUse` command becomes
@@ -32,22 +31,21 @@ Every file is ported except `catfile.rs` (see Limitations).
 - `[plugins.cmd] enabled = false` turns the plugin off; `rewrite = false` keeps `rtok run` but stops the
   PreToolUse rewrite.
 - `trailer`, `trailer_min_lines`, `fail_tail_lines`, `shell`, `rules`, `rules_dir`, `never_wrap`,
-  `interactive_stems` are the same keys as in Rust.
+  `interactive_stems` are the config keys for this plugin.
 - `rtok config validate` checks the rule files (wired in `main` through `Rules.installValidateCheck`).
 
 ## Test
 `./gradlew --no-daemon :rtok:macosArm64Test --tests 'rtok.plugins.cmd.*'`. The golden tests read
-`rtok/src/commonTest/fixtures/cmd_golden/*.in|.out`, a copy of Rust `tests/cmd_golden`.
+`rtok/src/commonTest/fixtures/cmd_golden/*.in|.out`.
 `TokenSavingsTest` runs the same fixtures through `emitFilteredTo`, so the trailer and the fallbacks count:
 at least 70% saved overall (73% measured over 102 fixtures), no fixture larger than its raw output, each
 ledger row equal to what was printed, every pointer backed by the archive. `TokenSavingsE2eSpec` checks
 the real binary up to `report --ai`.
 
 ## Limitations
-- `catfile.rs` is not ported: it needs tree-sitter outline tags (tree-sitter is not an approved dependency)
-  and the read plugin's cache. So `cat <code file>` gets the `[cat]` rule instead of an outline, and the
-  re-read delta for `cat` (Rust `catfile::reread_key`) is skipped.
-- Windows-only paths (cmd.exe raw args, PowerShell runs) are ported as pure functions only; no Windows
+- `cat <code file>` uses the `[cat]` rule instead of a tree-sitter outline, and the re-read delta for
+  `cat` is skipped.
+- Windows-only paths (cmd.exe raw args, PowerShell runs) exist as pure functions only; no Windows
   target is built.
-- The spinner is a simple stderr spinner drawn from the capture loop; Rust's indicatif progress bars for
-  parsed progress output are not ported.
+- The spinner is a simple stderr spinner drawn from the capture loop; parsed progress bars are not
+  drawn.

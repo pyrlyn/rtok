@@ -20,7 +20,7 @@ files.
 
 Today the files layout has no columns, the only way to change the store is `rtok task init
 --adapter`, which migrates nothing, `export` is one-way and stateless, the twelve MCP tools
-cover half the CLI, and the skills ship from the Rust release and have drifted. The design,
+cover half the CLI, and the skills have drifted. The design,
 with the decisions behind it, is [docs/design/task-board.md](../../docs/design/task-board.md).
 
 Done means: T8.1 to T8.9 are closed, a new project gets a column board with no config,
@@ -43,7 +43,7 @@ and an e2e run moves a card on the board and on a fake tracker and sees both sid
 | T8.4 | GitLab remote | T8.3 |
 | T8.5 | Linear remote | T8.3 |
 | T8.6 | Jira remote | T8.3 |
-| T8.7 | Skills in this repo, `docs/tasks.md`, package README, README, PORTING, plan README decision | T8.2, T8.3, T8.9 |
+| T8.7 | Skills in this repo, `docs/tasks.md`, package README, README, plan README decision | T8.2, T8.3, T8.9 |
 
 Each subtask is its own branch and PR (`T8.N: <title>`), based on `main` after the ones it
 needs have merged.

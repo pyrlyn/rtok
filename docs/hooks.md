@@ -12,10 +12,10 @@ The answer is `HookOutput` JSON; `{}` means "no opinion" (fail open).
 - **Resident** (`Resident.kt`, `rtok hook --serve`): optional server on `<home>/hook.sock` (mode 0600,
   bound through a private 0700 directory), one per home (`hook.lock` flock). It answers only clients
   with the same environment fingerprint and version; a different version makes it exit. Wire format:
-  see `docs/hook-protocol.md` — identical to Rust, so Rust and Kotlin clients/residents interoperate.
+  see `docs/hook-protocol.md`. Hook clients and the resident interoperate on that wire format.
 
 ## Enable / disable
-Installed by `rtok agents install` (Phase 9). The resident is optional; stop it by deleting `hook.lock`
+Installed by `rtok agents install`. The resident is optional; stop it by deleting `hook.lock`
 or `hook.sock`.
 
 ## Dispatcher (`hooks/Dispatch.kt`, `HostOutputs.kt`, `Push.kt`)
@@ -34,8 +34,7 @@ tool's input, over anything already there, so a server shared by sessions knows 
 `./gradlew :rtok:macosArm64Test` (TypesTest, DeadlineTest, ResidentTest, DispatchTest 26).
 
 ## Limitations / status
-- Steps owned by later phases are reached through `HookLinks` and do nothing until those land:
-  worktree pending claim / unlock (Phase 10 worktree), otel export spawn (Phase 10 otel), Cursor MCP result
-  shortening (Phase 8 `mcp::wrap`). `rtok hook` for worktree host events (`worktree::host`) is not routed yet.
+- These hook links are no-ops until their modules wire them: worktree pending claim / unlock, otel export
+  spawn, and Cursor MCP result shortening. `rtok hook` for worktree host events is not routed yet.
 - Bounded stdin read is exact; the panic path maps any Kotlin exception to fail-open `{}`.
-- Windows named pipes are not ported (no Windows target).
+- Windows named pipes are not supported (no Windows target).

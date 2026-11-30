@@ -8,7 +8,7 @@ agent: Claude Code / claude-sonnet-5-5
 
 # T1. CI for macOS and Linux
 
-The repo has no `.github/` directory, so nothing runs the test suite on a pull request. Add GitHub Actions that run on every PR and on push to `main`, on macOS arm64 and Linux x86_64. Done means: the workflow is merged-ready in a PR, the macOS job is green on that PR, the Linux job result is reported (which tests fail, with the Linux bugs from `port-plan.md` "P1 — Linux"), and the creator has decided whether the Linux job is required.
+The repo has no `.github/` directory, so nothing runs the test suite on a pull request. Add GitHub Actions that run on every PR and on push to `main`, on macOS arm64 and Linux x86_64. Done means: the workflow is merged-ready in a PR, the macOS job is green on that PR, the Linux job result is reported (which tests fail, with the known P1 Linux bugs), and the creator has decided whether the Linux job is required.
 
 Out of scope: fixing the Linux bugs, detekt (T5) and binary-size (T6) gates.
 

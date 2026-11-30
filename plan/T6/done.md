@@ -2,8 +2,8 @@
 
 ## What was done
 
-- `docs/binary-size.md`: composition of the 108,768,408-byte release binary, comparison with the Rust rtok
-  (46,088,256 bytes), per-flag effect, the two reductions applied, remaining proposals, and every command that
+- `docs/binary-size.md`: composition of the 108,768,408-byte release binary,
+  per-flag effect, the two reductions applied, remaining proposals, and every command that
   produced a number.
 - `scripts/size_check.py` and the `size-check` mise task: link the release binary, exit 1 when it is over the
   budget (79,000,000 bytes for macosArm64, agreed with the creator: measured size + 2.3%).
@@ -19,10 +19,10 @@
 ## Findings
 
 - 67% of the original binary was tree-sitter parse tables (≈73 MB). 20 of the 34 grammars were parse-only (stripped
-  mode, 49.9 MB); the Rust rtok has 13 grammars. Those 20 were added by the port (Phase 10), not by the Rust rtok.
+  mode, 49.9 MB). Twenty of them were later additions, not part of the original 14 tag languages.
 - 15% (≈16.2 MB) was the Compose web UI: no Compose code is linked, but `embedDir` stored its two wasm modules
   (11.8 MB raw: 8.6 MB Skiko/GL and 3.2 MB Kotlin/Wasm) as base64 strings.
-- Code is only 16 MB (Rust: 28.5 MB).
+- Code is only 16 MB.
 - The numbers in `docs/build-speed.md` ("Release binary size", 87.6 MB) are stale; T3 owns the docs layout, so it was not edited.
 
 ## Left for the creator (details in `docs/binary-size.md`)

@@ -8,7 +8,7 @@ agent: Claude Code / claude-fable-5-2
 
 # T7. Whole-repo code review: bug fixes, K1–K5 and optimizations
 
-The creator asked for a code review of the whole Kotlin port on `origin/main`: find and fix bugs, and
+The creator asked for a code review of the whole rtok codebase on `origin/main`: find and fix bugs, and
 optimize the code for speed and memory, simplicity and binary size. The audit findings K1–K5 in
 [TODO.md](../../TODO.md) are in scope; K6 (a `FileSystem` interface) is not.
 

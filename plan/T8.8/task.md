@@ -39,7 +39,7 @@ Check: the package's own gate (`./gradlew check` there) green; in rtok
    project files, its own `plan/T1`, and a row in the repository README.
 2. `core`: the model (`Task`, `Status`, `TaskId`, `Rev`, `NewTask`, `Patch`, `Op`, `Write`,
    `Versioned`, `BoardView`, `Change`, `Lease`, `BoardError` with stable codes), the JSON codec
-   (rtok's task JSON plus `rev`, `lease`, `report`), ready and next rules ported from rtok,
+   (rtok's task JSON plus `rev`, `lease`, `report`), ready and next rules taken from rtok,
    the `Store` / `Session` SPI (unlocked snapshot; a locked session that reads tasks and state
    and commits task and state changes all or nothing), and the engine behind `Board`.
 3. `testing`: an in-memory store, a fake clock, and a race kit (N clients on one board).

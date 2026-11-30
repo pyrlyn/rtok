@@ -1,6 +1,6 @@
 # TODO — audit 2026-11-02 (Kotlin)
 
-Findings from a targeted review of the Kotlin/Native port on `main` at 1d43f38. The repo has about
+Findings from a targeted review of the Kotlin/Native codebase on `main` at 1d43f38. The repo has about
 99k lines of non-test Kotlin in 1168 files, so this pass was not exhaustive: it covered
 `rtok-sys` (file system, temp files, process spawn), the `guard` plugin's read-only classifier,
 and integer narrowing in `rtok-store`. Everything here was found by reading the code; nothing was

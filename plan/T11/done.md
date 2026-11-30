@@ -1,6 +1,6 @@
 # T11. Done
 
-Second bug review of the Kotlin port. Read-only reviewers went over the parts T7 skipped (the three
+Second bug review of the rtok codebase. Read-only reviewers went over the parts T7 skipped (the three
 web modules, the TUI key and row files, the model pages, the PDF report and the bench suite), the
 diff of #289, and the core again (store, sys, config, tasks, worktree, MCP, proxy, demon, plugins,
 agents, doctor, graph, CLI). Every finding was re-read against the code before it was fixed. Each fix
@@ -61,7 +61,7 @@ Product decisions for the creator:
 - Skill copies overwrite skills the user edited.
 - Codex config: a foreign table with the same name is replaced.
 
-Kept for parity with the Rust goldens:
+Kept to match the golden fixtures:
 
 - `ps aux`: when the program is not an absolute path, the summary names the command's last argument
   instead of the program (`node server.js --port 80` shows `80`). Reading the `COMMAND` column breaks

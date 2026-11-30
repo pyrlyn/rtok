@@ -3,7 +3,7 @@
 ## How it works
 Config is assembled from ordered layers; later layers win, tables deep-merge, arrays replace:
 
-1. `default` – embedded `default.toml` (byte-identical to the Rust crate) and struct defaults
+1. `default` – embedded `default.toml` and struct defaults
 2. `user` – `<home>/config.toml` (or `--config FILE`)
 3. `project` – `<checkout>/.rtok.toml` (git root or linked worktree root). Security-sensitive keys
    (otel, proxy upstreams, memory embed/extract, core paths, read allow_paths, cmd shell, tasks URLs,
@@ -28,9 +28,8 @@ Always on. Use `--config FILE` to point at another user file; delete `.rtok.toml
 ## Test
 `./gradlew :rtok-config:macosArm64Test` (ConfigTest, LayersTest, ValidateTest, RootTest, SinceTest).
 
-## Limitations vs Rust
+## Limitations
 - Error texts come from kotlinx.serialization, not figment/serde; the key and line are the same.
 - Process env is read for known leaf keys and aliases only (no `environ` enumeration on macOS).
 - `config set` does **not** preserve comments, padding or key order layout: the file is re-encoded by
-  ktoml (Rust uses toml_edit and keeps them). Commented defaults from `config init` disappear after the
-  first `config set`.
+  ktoml. Commented defaults from `config init` disappear after the first `config set`.

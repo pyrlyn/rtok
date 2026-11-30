@@ -40,7 +40,7 @@ change to review with the creator.
   of `Fs.kt`'s write/remove/create functions to kit behind the current signatures is small but changes behaviour, so it
   needs the creator's decision. The path helpers (`normalize`, `ancestors`, `stripPrefix`, …) have no kit counterpart.
 
-## `PORTING.md` rows to change (owned by T3)
+## Docs rows to change (owned by T3)
 
 - Line 31, semver: `libs/semver` (`:semver`) → `pyrlyn.kit:semver` (pyrlyn-kit).
 - Line 72, toml: `libs/toml` interface → `pyrlyn.kit:toml` interface (pyrlyn-kit); `libs/toml-ktoml` stays.

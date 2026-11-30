@@ -4,6 +4,5 @@
 a `gitdir:` file → linked worktree (main resolved via `commondir`) or submodule (its own project).
 `contain(root, path)` resolves the deepest existing ancestor with realpath and refuses anything that
 lands outside `root` (symlink escapes included). `parseSince` accepts `<n>`, `<n>d`, `<n>h`.
-**Enable / disable.** Always on; used by commands once they are ported.
+**Enable / disable.** Always on; used by the commands that need a project root or a `--since` window.
 **Test.** `./gradlew :rtok-config:macosArm64Test`.
-**Limitations.** Config layering (TOML files, env, flags), `Config` and validation are not ported yet.

@@ -1,6 +1,6 @@
 # Guard plugin
 
-Port of `src/plugins/guard` (`mod.rs`, `sed.rs`, `skill.rs`). Code: `rtok/src/nativeMain/kotlin/rtok/plugins/guard/`.
+Code: `rtok/src/nativeMain/kotlin/rtok/plugins/guard/`.
 
 ## How it works
 - **Duplicate deny.** `postTool` archives each Read/Bash result (≤ 256 KiB, `ARCHIVE_CAP_BYTES`) and stores a
@@ -27,14 +27,14 @@ On by default. `[plugins.guard] enabled = false` turns it off; `window_turns` (8
 `skills` (false), `skill_max_bytes` (8192).
 
 ## Test
-`./gradlew :rtok:macosArm64Test` — `GuardTest` (35 ported + 1 new `check` test), `SkillTest` (10), plus the
-`types.rs` Copilot `view` → guard key assertion in `TypesTest`. `GuardCheckE2eSpec` (`./gradlew e2eTest`) is tests/guard_check.rs against the binary: allow, repeat deny with a guard measurement, `find -delete`, `sed -i`; `GuardCliSpec` (`./gradlew cliTest`) keeps the in-process cases (bad JSON, usage errors).
+`./gradlew :rtok:macosArm64Test` — `GuardTest` (36 tests, including the `check` cases), `SkillTest` (10), plus the
+Copilot `view` → guard key assertion in `TypesTest`. `GuardCheckE2eSpec` (`./gradlew e2eTest`) runs the guard-check cases against the binary: allow, repeat deny with a guard measurement, `find -delete`, `sed -i`; `GuardCliSpec` (`./gradlew cliTest`) keeps the in-process cases (bad JSON, usage errors).
 
 ## Limitations
-- `grep_symbol` (T369, answering symbol-shaped Grep from the graph) is not ported: it needs the graph plugin
-  (tree-sitter, pending approval). Its 8 Rust tests are pending.
-- The frontmatter check uses a small own parser (`frontmatterKeys`) instead of Rust's `serde_saphyr`: block
+- `grep_symbol` (T369, answering symbol-shaped Grep from the graph) is not implemented yet: it needs the
+  graph plugin and tree-sitter tags.
+- The frontmatter check uses a small own parser (`frontmatterKeys`): block
   mappings with plain/quoted keys and single-line flow mappings. Anything it cannot read counts as exempt
-  (fail open, as in Rust). No new dependency.
-- The `rtok guard check` CLI command itself is wired with the remaining Phase 10 CLI commands.
+  (fail open). No new dependency.
+- The `rtok guard check` CLI command is wired.
 - Windows paths (drive letters) are recognised in `cd` hops only; path identity is POSIX.

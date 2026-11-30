@@ -3,7 +3,7 @@
 ## How it works
 Two test styles live side by side in every module, configured once in the root `build.gradle.kts`
 (`subprojects {}` convention):
-- **kotlin.test** (`@Test` classes): every test ported from Rust keeps this form, unchanged.
+- **kotlin.test** (`@Test` classes): existing unit tests keep this form.
 - **Kotest 6.2.6** (`io.kotest` Gradle plugin + KSP `2.2.21-2.0.5`, `kotest-framework-engine` and
   `kotest-assertions-core` in `commonTest`): new specs (`FunSpec`, `shouldBe`, …). KSP generates the
   native launcher for specs; both kinds run in the same `macosArm64Test` binary and report to the
@@ -24,7 +24,7 @@ unaffected). End-to-end CLI tests are a separate task (below).
 
 ## Test
 - Unit + spec tests: `./gradlew macosArm64Test` (or `:module:macosArm64Test`).
-- Report per module: `python3 ~/Grok/rtok-kotlin-port/failures.py <module dir>`.
+- Report per module from the Gradle test results under `build/test-results/`.
 - Smart task selection regressions: `python3 -B -m unittest discover -s scripts -p test_smart.py`.
   Smart tasks enable `-Prtok.wasm=true` when files in `rtok-wasm/` change, including in a full run;
   other changes keep the plugin host opt-in.
@@ -47,7 +47,7 @@ KSP adds roughly 1.5–3 s per changed test compilation; a full clean `macosArm6
 - Native Kotest has no annotation-based config (Kotlin/Native has no runtime annotations).
 - The Kotest native launcher exits 0 on failures; `e2eTest` parses the `Tests: N passed, M failed` line and fails the build.
 - Usage-error texts come from Clikt and differ from clap's wording (exit codes match).
-- `--since` against a real repo in e2e waits for Phase 6 `stats`/`discover`; `plugins --json`, `config show/get` wait for the model.
+- `--since` against a real repo in e2e is not added yet; `plugins --json` and `config show/get` wait for the model.
 - Native incremental caches must be cleaned once after a Kotlin version change.
 
 ## Test groups
@@ -66,21 +66,20 @@ Kotest on Native ignores Gradle's test filter, so a new CLI spec must call `tags
 ## Snapshot tests
 
 Snapshot assertions come from the pyrlyn-snapshot package (`pyrlyn.snapshot:snapshot`, an included
-build at `../../packages/pyrlyn-snapshot`, overridden by `KOTLIN_SNAPSHOT_DIR`), written after Rust's
-insta. It reads and writes insta's `.snap` format, so the Rust `.snap` files are reused as they are.
+build at `../../packages/pyrlyn-snapshot`, overridden by `KOTLIN_SNAPSHOT_DIR`).
+It reads and writes insta's `.snap` format.
 
 - File snapshots: `assertSnapshot(name, actual)`, files in `rtok/src/commonTest/snapshots`
   (`SNAPSHOT_DIR`), named `<prefix>__<name>.snap` like insta.
-- Inline snapshots: `assertInlineSnapshot(actual, """ ... """)` for Rust's `@"..."` snapshots.
+- Inline snapshots: `assertInlineSnapshot(actual, """ ... """)`.
 - A changed snapshot fails with a line diff and writes `<name>.snap.new` (ignored by git). Review
   it and rename it, or rerun with `SNAPSHOT_UPDATE=always` to accept. With `CI` set nothing is
   written.
 
-Ported so far: `tests/compress_snapshot.rs` (`CompressSnapshotTest`, the Rust `.snap` unchanged)
-and the inline snapshots of `removal_preview.rs`, `worktree/list.rs` and `plugins/checkpoint.rs`.
-`report/{html,markdown}.rs` and `worktree/clean.rs` follow when those are ported.
+Snapshot coverage today: `CompressSnapshotTest` and the inline snapshots of removal preview,
+worktree list and checkpoint. Report HTML/Markdown and worktree clean snapshots are not added yet.
 
-Where tests live: Packages/libraries contain only tests of the package itself. Tests that verify the app (rtok-kotlin) through a package live in the app next to its other tests. Applies to the whole Kotlin port, including snapshot tests.
+Where tests live: packages and libraries contain only tests of the package itself. Tests that verify the app (rtok) through a package live in the app next to its other tests. Applies to the whole codebase, including snapshot tests.
 
 ## Linux
 
@@ -95,4 +94,4 @@ Where tests live: Packages/libraries contain only tests of the package itself. T
 LIMA_VM=rtok-linux LIMA_MOUNT=~/lima-rtok scripts/lima-test.sh            # all modules, or name some
 ```
 
-Results land in `$LIMA_MOUNT/rtok-kotlin/build/lima-results/`.
+Results land in the `build/lima-results/` directory created by `scripts/lima-test.sh`.
