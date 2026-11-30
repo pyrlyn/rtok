@@ -163,7 +163,9 @@ object Lsp : LspBackend {
                 throw d
             }
         s.syncChange = LspWire.syncKind(init)
-        s.notify("initialized", buildJsonObject {})
+        // A server that exits right after `initialize` fails this write: close it so neither the child nor its stderr
+        // directory outlives the failed spawn.
+        runCatching { s.notify("initialized", buildJsonObject {}) }.onFailure { s.close() }.getOrThrow()
         return s
     }
 
