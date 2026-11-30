@@ -61,6 +61,14 @@ class DiffsTest {
         assertTrue(got.byteLen * 3 < raw.byteLen)
     }
 
+    @Test fun aBigDiffKeepsAHunkLineThatLooksLikeAFileHeader() {
+        // The smallest file is shown in detail: its removed SQL comment `-- old` is the line `--- old`.
+        val raw = file("q.sql", "@@ -1 +1 @@\n--- old\n+++ new\n") + big()
+        val got = Diffs.tiered(raw)!!
+        assertTrue(got.startsWith("9 files, +"), got)
+        assertTrue(got.contains("q.sql +1 -1\n@@ -1 +1 @@\n--- old\n+++ new"), got)
+    }
+
     @Test fun newDeletedRenamedAndBinaryFilesSaySo() {
         val raw =
             "commit abc\nAuthor: a\n\n    msg\n\n" +

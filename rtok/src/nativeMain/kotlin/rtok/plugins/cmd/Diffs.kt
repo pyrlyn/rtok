@@ -173,7 +173,9 @@ object Diffs {
         return if (chars.size > HEAD_CONTEXT) range + chars.take(HEAD_CONTEXT).joinToString("") + "…" else h.head
     }
 
-    private fun whole(file: File): List<String> = headerLines(file) + file.hunks.flatMap { listOf(head(it)) + fold(it.body) }
+    private fun whole(file: File): List<String> = headerLines(file) + hunkLines(file)
+
+    private fun hunkLines(file: File): List<String> = file.hunks.flatMap { listOf(head(it)) + fold(it.body) }
 
     private fun tierTwo(parsed: Parsed): List<String> {
         val sizes = parsed.files.map { f -> whole(f).sumOf { it.byteLen + 1 } }
@@ -192,7 +194,8 @@ object Diffs {
         for ((i, f) in parsed.files.withIndex()) {
             out += "${pathOf(f)} +${f.changed('+')} -${f.changed('-')}${noteOf(f)}"
             if (detail[i]) {
-                out += whole(f).filter { !it.startsWith("+++ ") && !it.startsWith("--- ") }
+                // Only the header's file names go: in a hunk, `--- x` is a removed `-- x` (an SQL or Lua comment).
+                out += headerLines(f).filter { !it.startsWith("+++ ") && !it.startsWith("--- ") } + hunkLines(f)
             } else {
                 out += f.hunks.map { "  ${head(it)}" }
             }
