@@ -115,11 +115,13 @@ internal class AdapterStore(
         had: Task?,
     ) {
         var now = had ?: adapter.create(NewTask(want.title, want.description, want.parent), want.id)
-        if (want.status != now.status) now = adapter.writeStatus(want.id, want.status, want.report.takeIf { adapter.movesWithReport() })
+        val inSave = want.status != now.status && want.status.isActive && now.status.isActive && adapter.savesActiveStatus()
+        if (want.status != now.status && !inSave) now = adapter.writeStatus(want.id, want.status, want.report.takeIf { adapter.movesWithReport() })
         val report = want.report?.takeIf { !want.status.isActive && !adapter.movesWithReport() }
         if (report != null && report != now.report) adapter.writeReport(want.id, report)
-        if (differs(want, now, edited = had != null)) {
-            adapter.save(want.copy(status = now.status, report = now.report, createdAt = now.createdAt, external = now.external))
+        if (inSave || differs(want, now, edited = had != null)) {
+            val status = if (inSave) want.status else now.status
+            adapter.save(want.copy(status = status, report = now.report, createdAt = now.createdAt, external = now.external))
         }
     }
 }
