@@ -59,6 +59,26 @@ class AnswerTest {
         }
     }
 
+    @Test fun setWritesTheConfigFileTheServerStartedWithAndKeepsItsFlags() {
+        val (l, dir) = live("set-flag")
+        val alt = "$dir/alt.toml"
+        writeString(alt, "")
+        val port: UShort = 4999u
+        val home = "$dir/config.toml"
+        val before = if (rtok.sys.exists(home)) readBytes(home).decodeToString() else null
+        try {
+            val a = Answer(l, configFile = alt, flags = rtok.config.Layers.webFlags(null, port))
+            assertNull(a.answer("""{"set":{"key":"plugins.guard.enabled","value":false}}"""))
+            assertTrue(Regex("""\[plugins\.guard][^\[]*enabled = false""").containsMatchIn(readBytes(alt).decodeToString()))
+            val after = if (rtok.sys.exists(home)) readBytes(home).decodeToString() else null
+            assertEquals(before, after, "the home's own file is left alone")
+            assertFalse(l.value.plugins.guard.enabled)
+            assertEquals(port, l.value.web.port, "`--port` still applies after the reload")
+        } finally {
+            removeDirAll(dir)
+        }
+    }
+
     @Test fun refusalsAndMalformedRequestsAreNotices() {
         val (l, dir) = live("refuse")
         try {

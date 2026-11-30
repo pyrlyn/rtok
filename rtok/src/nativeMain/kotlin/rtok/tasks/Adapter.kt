@@ -76,4 +76,7 @@ interface TaskAdapter {
 
     /** Whether `save` keeps `conflicts_with` and `parallel`. */
     fun storesMarkers() = false
+
+    /** Whether `save` also stores a move between active statuses, so a claim writes its status and agent at once. */
+    fun savesActiveStatus() = false
 }

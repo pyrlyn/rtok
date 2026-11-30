@@ -4,6 +4,7 @@ package rtok.web
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -24,12 +25,16 @@ class Snapshots(
         val mine = CompletableDeferred<String>()
         val running = slot.withLock { inFlight ?: mine.also { inFlight = it } }
         if (running !== mine) return running.await()
-        val snap =
-            runCatching { withContext(Dispatchers.Default) { buildFn.build() } }
-                .getOrElse { """{"error":"snapshot build failed","type":"snapshot"}""" }
-        slot.withLock { inFlight = null }
-        mine.complete(snap)
-        return snap
+        // Other sockets wait on this build: the owner's socket closing must neither hand them an error frame nor
+        // leave the slot taken, which would make every later tick wait forever.
+        return withContext(NonCancellable) {
+            val snap =
+                runCatching { withContext(Dispatchers.Default) { buildFn.build() } }
+                    .getOrElse { """{"error":"snapshot build failed","type":"snapshot"}""" }
+            slot.withLock { inFlight = null }
+            mine.complete(snap)
+            snap
+        }
     }
 }
 

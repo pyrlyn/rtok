@@ -186,12 +186,20 @@ fun createNewBytes(
     b: ByteArray,
 ) {
     val f = fopen(path, "wbx") ?: throw IoException(IoException.Kind.Other, "$path: errno $errno")
-    try {
-        if (b.isNotEmpty() && fwrite(b.refTo(0), 1u, b.size.convert(), f).toInt() != b.size) {
-            throw IoException(IoException.Kind.Other, "$path: short write, errno $errno")
+    // As in [writeBytes], a full disk can surface only in the flush fclose does; ignored, a truncated file passed as
+    // written. The file is new and ours, so a failed one is removed rather than left to block the name.
+    val wrote = b.isEmpty() || b.usePinned { fwrite(it.addressOf(0), 1u, b.size.convert(), f) }.toInt() == b.size
+    val err = errno
+    val closed = fclose(f) == 0
+    val failure =
+        when {
+            !wrote -> "short write, errno $err"
+            !closed -> "close failed, errno $errno"
+            else -> null
         }
-    } finally {
-        fclose(f)
+    if (failure != null) {
+        unlink(path)
+        throw IoException(IoException.Kind.Other, "$path: $failure")
     }
 }
 

@@ -47,11 +47,18 @@ class ExpandPane(
     /** app.rs `calls_key` with a pane open; `false` lets the page close it or move on. */
     fun key(k: Key): Boolean =
         when {
-            filter.key(k) -> true
+            // A narrower filter can leave the old offset past the end: the pane would show nothing.
+            filter.key(k) -> true.also { scroll = scroll.coerceAtMost(lastLine()) }
+
             k == Key.Up -> true.also { scroll = (scroll - 1).coerceAtLeast(0) }
-            k == Key.Down -> true.also { scroll++ }
+
+            // Clamped: an offset past the end takes as many Up presses to come back from.
+            k == Key.Down -> true.also { scroll = (scroll + 1).coerceAtMost(lastLine()) }
+
             else -> false
         }
+
+    private fun lastLine() = (text().lines().size - 1).coerceAtLeast(0)
 
     fun text(): String = filter.apply(body)
 }

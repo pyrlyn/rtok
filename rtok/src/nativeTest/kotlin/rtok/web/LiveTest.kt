@@ -99,4 +99,19 @@ class LiveTest {
             assertFalse(live.polling)
         }
     }
+
+    @Test
+    fun aSubscribeThatFailsBeforeThePollerStartsLetsTheNextOneStartIt() {
+        val cfg = config("subscribe-fails")
+        var fail = false
+        val live = LiveCalls({ if (fail) error("config broke") else cfg }, pollMs = FAST_POLL_MS)
+        runBlocking {
+            fail = true
+            assertTrue(runCatching { live.subscribe() }.isFailure)
+            assertFalse(live.polling, "no poller runs, so none may be claimed")
+            fail = false
+            live.subscribe()
+            assertTrue(live.polling)
+        }
+    }
 }

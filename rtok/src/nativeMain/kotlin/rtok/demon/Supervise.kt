@@ -32,7 +32,7 @@ fun Lifecycle.supervise(service: Service) {
             st = st.copy(child = child.pid, since = nowSecs())
             store.write(st)
             val started = TimeSource.Monotonic.markNow()
-            while (child.tryWait() == null || !child.drained) {
+            while (child.tryWait() == null) {
                 if (exists(stop)) {
                     child.kill(sink)
                     store.remove(service, "json")
@@ -40,6 +40,8 @@ fun Lifecycle.supervise(service: Service) {
                 }
                 child.pump(d.pollMs.toInt(), sink)
             }
+            // Bounded: a grandchild still holding the service's stdout must not keep the supervisor from restarting it.
+            child.drain(sink)
             val healthy = started.elapsedNow().inWholeMilliseconds >= d.healthyMs.toLong()
             val (wait, next) = nextBackoff(backoff, healthy, d.backoffMs.toLong(), d.maxBackoffMs.toLong())
             backoff = next

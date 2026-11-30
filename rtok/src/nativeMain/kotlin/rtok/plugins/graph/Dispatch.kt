@@ -22,7 +22,8 @@ object Dispatch {
 
         fun arg(k: String) = Outline.str(args[k])
 
-        fun depth(default: Int) = ((args["depth"] as? JsonPrimitive)?.longOrNull?.takeIf { it >= 0 } ?: default.toLong()).toInt()
+        // Clamped before the narrowing: 2^32 would wrap to depth 0 and 2^31 to a negative one.
+        fun depth(default: Int) = ((args["depth"] as? JsonPrimitive)?.longOrNull?.takeIf { it >= 0 } ?: default.toLong()).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
         val filter = Filter(arg("path"), arg("kind"), (args["all"] as? JsonPrimitive)?.booleanOrNull ?: false)
         val text =
             when (name) {

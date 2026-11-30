@@ -126,4 +126,15 @@ class TuiFiltersTest {
         assertEquals(Effect.NONE, a.key(Key.Char("e")))
         assertNull(a.expand)
     }
+
+    @Test fun expandScrollStopsAtTheLastLineAndFollowsTheFilter() {
+        val pane = ExpandPane("abc", "one\ntwo\nthree\nNEEDLE")
+        val last = pane.text().lines().size - 1
+        repeat(last * 2) { pane.key(Key.Down) }
+        assertEquals(last, pane.scroll, "Down stops at the last line")
+        pane.key(Key.Up)
+        assertEquals(last - 1, pane.scroll, "one Up moves back at once")
+        "/NEEDLE".forEach { pane.key(Key.Char(it.toString())) }
+        assertEquals(0, pane.scroll, "a filter leaving one line pulls the offset back to it")
+    }
 }

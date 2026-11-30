@@ -23,7 +23,12 @@ object Mcp {
     @OptIn(ExperimentalForeignApi::class)
     val STDIN =
         ByteSource { buf ->
-            buf.usePinned { platform.posix.read(0, it.addressOf(0), buf.size.convert()).toInt() }
+            var n: Int
+            // A signal that interrupts the read is not end of file: reading -1 as 0 would end the session.
+            do {
+                n = buf.usePinned { platform.posix.read(0, it.addressOf(0), buf.size.convert()).toInt() }
+            } while (n < 0 && platform.posix.errno == platform.posix.EINTR)
+            n
         }
 
     @OptIn(ExperimentalForeignApi::class)

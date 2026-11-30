@@ -269,6 +269,21 @@ class TaskProjectTest {
         removeDirAll(path)
     }
 
+    @Test fun aClaimOnThePlanLayoutWritesItsAgentWithTheStatus() {
+        val path = tmpDir("claim-plan")
+        val store = store()
+        val live = agent(store, "live", nowSecs())
+        val p = TaskProject("proj", path, "R", PlanDirAdapter("$path/plan"), layout = "plan")
+        p.adapter.create(NewTask("Ship it", "Why.\n\nCheck: run it."), id("R1"))
+        assertTrue(p.claim(store, id("R1"), live).changed)
+        val text = readToString("$path/plan/R1/task.md")
+        assertTrue(text.startsWith("---\nstatus: in progress\n"), text)
+        assertTrue("\nagent: " in text && "\nagent:\n" !in text, text)
+        p.status(store, id("R1"), Status.Todo, true, null)
+        assertTrue("\nstatus: todo\n" in readToString("$path/plan/R1/task.md"))
+        removeDirAll(path)
+    }
+
     @Test fun aMissingAgentRowCanBeTakenAndABlockWritesNothingOnACycle() {
         val path = tmpDir("claim-block")
         val store = store()

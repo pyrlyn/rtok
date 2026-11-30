@@ -168,6 +168,10 @@ class PlanDirAdapter(
         return read(task.id) ?: bail("disk tasks: ${task.id} vanished")
     }
 
+    // A plan task.md must name an agent exactly when it is in progress, so a claim or release cannot move the status and
+    // the agent in two writes.
+    override fun savesActiveStatus() = true
+
     override fun maxId(prefix: String): TaskId? {
         val p = prefix.uppercase()
         val (found, skipped) = scan()

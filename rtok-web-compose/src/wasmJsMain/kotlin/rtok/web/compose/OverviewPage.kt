@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -50,7 +51,7 @@ val OverviewPage =
         }
         KpiRow {
             Kpi("calls", fmt(o.calls.size.toDouble()), "${o.failed} failed · p95 ${o.p95?.let { "${fixed(it, 0)} ms" } ?: "-"}") {
-                StackedBars(o.buckets.map { listOf(it.total.toDouble()) }, listOf(p.accent), "calls per bucket", Modifier.fillMaxWidth().then(Modifier))
+                StackedBars(o.buckets.map { listOf(it.total.toDouble()) }, listOf(p.accent), "calls per bucket", Modifier.fillMaxWidth().height(32.dp))
             }
             Kpi("live sessions", "${o.live} / ${o.sessions.size}", "${o.hosts} hosts") { Sparkline(o.liveSeries.map { it.toDouble() }, "sessions alive") }
             Kpi("plugins on", "${o.enabled} / ${o.plugins.size}", "${o.plugins.size - o.enabled} disabled")

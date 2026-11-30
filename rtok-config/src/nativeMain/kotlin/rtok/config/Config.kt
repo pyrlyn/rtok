@@ -3,6 +3,7 @@
 
 package rtok.config
 
+import kotlinx.cinterop.convert
 import kotlinx.cinterop.toKString
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -332,13 +333,20 @@ data class Config(
     }
 }
 
-/** Atomic write (temp + rename), owner-only, parent dirs created. */
+/**
+ * Atomic write (temp + rename), parent dirs created. A replaced file keeps its mode: the temp file is created with
+ * the umask's, and a config the user made owner-only for its tokens would turn world-readable on every `config set`.
+ */
 fun writeFile(
     path: String,
     body: String,
 ) {
     parent(path)?.let { createDirAll(it) }
     val tmp = "$path.tmp-${pid()}"
+    val mode = fileMode(path)
+    // Narrowed while still empty, so the body never sits in a file more open than the one it replaces.
+    writeString(tmp, "")
+    mode?.let { platform.posix.chmod(tmp, it.convert()) }
     writeString(tmp, body)
     if (platform.posix.rename(tmp, path) != 0) {
         platform.posix.unlink(tmp)

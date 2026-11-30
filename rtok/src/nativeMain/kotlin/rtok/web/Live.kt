@@ -176,10 +176,18 @@ class LiveCalls(
 
     override suspend fun subscribe(): Pair<String, StateFlow<String>> {
         if (running.compareAndSet(0, 1)) {
-            val c = cfg()
-            val (reader, store) = withContext(Dispatchers.Default) { replayed(c.core.dbPath, c.plugins.graph, started) }
-            frames.value = callsFrame(CallsView.of(store, clockMs()))
-            scope.launch { poll(c, reader, store) }
+            var launched = false
+            try {
+                val c = cfg()
+                val (reader, store) = withContext(Dispatchers.Default) { replayed(c.core.dbPath, c.plugins.graph, started) }
+                frames.value = callsFrame(CallsView.of(store, clockMs()))
+                scope.launch { poll(c, reader, store) }
+                launched = true
+            } finally {
+                // A config or replay that failed (or a caller cancelled) started no poller: a flag left set would
+                // keep every later socket from starting one.
+                if (!launched) running.value = 0
+            }
         }
         return frames.value to calls
     }
@@ -191,6 +199,7 @@ class LiveCalls(
     ) {
         var reader = first
         var sent = CallsView.of(store, clockMs())
+        var released = false
         try {
             while (true) {
                 delay(pollMs)
@@ -198,7 +207,8 @@ class LiveCalls(
                     running.value = 0
                     // A socket that subscribed between the check and the store found the flag still set and started no
                     // poller; take the role back if one did.
-                    if (frames.subscriptionCount.value == 0 || !running.compareAndSet(0, 1)) return
+                    released = frames.subscriptionCount.value == 0 || !running.compareAndSet(0, 1)
+                    if (released) return
                 }
                 val r = reader ?: Reader.open(c.core.dbPath, c.plugins.graph) ?: continue
                 reader = r
@@ -214,6 +224,9 @@ class LiveCalls(
                 }
             }
         } finally {
+            // A poller that died (a store error, cancellation) still holds the role; hand it back so the next socket
+            // starts a fresh one.
+            if (!released) running.value = 0
             reader?.close()
         }
     }

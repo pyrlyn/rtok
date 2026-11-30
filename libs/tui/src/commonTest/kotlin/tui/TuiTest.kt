@@ -89,6 +89,52 @@ class TuiTest {
         assertEquals(listOf(Key.Char("я"), Key.Home), k("я\u001bOH"))
     }
 
+    @Test fun keysSplitAcrossReads() {
+        val d = KeyDecoder()
+        // A held arrow key: 64 bytes hold 21 sequences and the ESC of the 22nd.
+        val held = "\u001b[A".repeat(22).encodeToByteArray()
+        assertEquals(List(21) { Key.Up }, d.feed(held.copyOfRange(0, 64)))
+        assertTrue(d.pending)
+        assertEquals(listOf(Key.Up), d.feed(held.copyOfRange(64, held.size)))
+        assertEquals(emptyList(), d.flush())
+        assertEquals(emptyList(), d.feed("\u001b[6".encodeToByteArray()))
+        assertEquals(listOf(Key.PageDown), d.feed("~".encodeToByteArray()))
+        val ya = "я".encodeToByteArray()
+        assertEquals(emptyList(), d.feed(ya.copyOfRange(0, 1)))
+        assertEquals(listOf(Key.Char("я")), d.feed(ya.copyOfRange(1, 2)))
+        // Nothing follows a lone ESC: it is the Esc key.
+        assertEquals(emptyList(), d.feed("\u001b".encodeToByteArray()))
+        assertEquals(listOf(Key.Esc), d.flush())
+        assertTrue(!d.pending)
+    }
+
+    @Test fun overwritingHalfAWideCharacterBlanksTheOtherHalf() {
+        val b = Buffer(4, 1)
+        b.put(0, 0, "日本")
+        b.put(1, 0, "x")
+        assertEquals(" x本", b.lines()[0])
+        assertEquals(" ", b[0, 0].text)
+        b.put(2, 0, "y")
+        assertEquals(" ", b[3, 0].text)
+        assertEquals(" xy ", b.lines()[0])
+        // The repainted left half reaches the terminal.
+        val before = Buffer(2, 1).apply { put(0, 0, "日") }
+        val after = Buffer(2, 1).apply { put(0, 0, "日") }.also { it.put(1, 0, "z") }
+        assertTrue(after.diff(before).contains("\u001b[1;1H"))
+    }
+
+    @Test fun combiningMarksStayWithTheirCharacter() {
+        assertEquals(1, width("й"))
+        assertEquals(4, width("café"))
+        assertEquals(1, width("אָ"))
+        val b = Buffer(5, 1)
+        assertEquals(4, b.put(0, 0, "café"))
+        assertEquals("é", b[3, 0].text)
+        // A mark with nothing before it in this write has nothing to join.
+        b.put(4, 0, "́")
+        assertEquals(" ", b[4, 0].text)
+    }
+
     @Test fun wrapCutsSpansAtTheWidthAndKeepsTheirStyle() {
         val bold = Style(bold = true)
         val rows = wrap(listOf(Span("abc", bold), Span("defg")), 4)

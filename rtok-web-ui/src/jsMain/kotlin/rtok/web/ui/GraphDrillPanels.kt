@@ -14,6 +14,7 @@ import kotlinx.html.div
 import kotlinx.html.input
 import kotlinx.html.js.onChangeFunction
 import kotlinx.html.js.onClickFunction
+import kotlinx.html.js.onInputFunction
 import kotlinx.html.li
 import kotlinx.html.p
 import kotlinx.html.pre
@@ -36,7 +37,8 @@ internal fun FlowContent.compare(
                 attributes["id"] = "compare-ref"
                 value = GraphDrill.compareRef
                 attributes["aria-label"] = "compare against ref"
-                onChangeFunction = { e -> GraphDrill.compareRef = (e.target as HTMLInputElement).value }
+                // Per keystroke: `change` waits for blur, and the periodic re-render replaces the input before that.
+                onInputFunction = { e -> GraphDrill.compareRef = (e.target as HTMLInputElement).value }
             }
             button {
                 onClickFunction = { GraphDrill.app?.send(diffRequest(s.project, GraphDrill.compareRef.split(' ').filter { it.isNotEmpty() })) }

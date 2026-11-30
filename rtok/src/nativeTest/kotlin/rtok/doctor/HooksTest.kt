@@ -263,6 +263,12 @@ class HooksTest {
         assertEquals(listOf("broken-hook" to "`foo` not on PATH"), verdicts(m, listOf("jq .", "foo --x", "echo hi", "true")))
     }
 
+    @Test fun aShellPrefixBuiltinIsNeverABrokenHook() {
+        // `--fix` removes a broken hook, so `exec node hook.js` must not read as a missing `exec` program.
+        val hooks = listOf("exec node /proj/h.js", "eval echo hi", "builtin echo hi", "time node /proj/h.js")
+        assertTrue(verdicts(Mock(), hooks).none { it.first == "broken-hook" }, verdicts(Mock(), hooks).toString())
+    }
+
     @Test fun variablesExpandAndRelativePathsResolveAgainstTheProject() {
         val m = Mock()
         m.script("/proj/.claude/hooks/a.sh", true)

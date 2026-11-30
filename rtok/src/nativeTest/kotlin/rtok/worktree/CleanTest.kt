@@ -65,4 +65,13 @@ class CleanTest {
         assertTrue(u.modified != null && !u.incomplete)
         assertTrue(usageUntil(root, TimeSource.Monotonic.markNow()).second)
     }
+
+    @Test fun aTagAtTheWorktreeTopNeverMakesTheCheckoutACache() {
+        val root = tmpDir("wt-top-tag")
+        writeString("$root/CACHEDIR.TAG", "Signature: 8a477f597d28d172789f06886806bc55\n")
+        writeString("$root/src.rs", "x".repeat(SRC_LEN.toInt()))
+        val u = usage(root)
+        assertEquals(emptyList(), u.caches.map { it.path }, "clean would delete the whole worktree")
+        assertEquals(0L, u.cache)
+    }
 }

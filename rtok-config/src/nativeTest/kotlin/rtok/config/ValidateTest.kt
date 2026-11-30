@@ -110,6 +110,18 @@ class ValidateTest {
         removeDirAll(home)
     }
 
+    @OptIn(ExperimentalForeignApi::class)
+    @Test
+    fun setKeepsAnOwnerOnlyConfigOwnerOnly() {
+        val home = tmp("mode")
+        val path = Config.initMaybe(home, null, false, false).first
+        val ownerOnly = 0x180 // 0o600: the config holds tokens
+        platform.posix.chmod(path, ownerOnly.convert())
+        set(home, "proxy.port", "9999", false)
+        assertEquals(ownerOnly, fileMode(path))
+        removeDirAll(home)
+    }
+
     @Test fun aTspinValueOutsideTheSetIsRejectedByName() {
         val d = tmp("tspin")
         val p = "$d/c.toml"

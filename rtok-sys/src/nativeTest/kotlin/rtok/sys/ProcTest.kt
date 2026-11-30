@@ -52,6 +52,17 @@ class ProcTest {
         assertEquals("done", c.stdout.decodeToString())
     }
 
+    @OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
+    @Test
+    fun aFinishedDetachedChildIsReapedByTheNextSpawn() {
+        val first = assertNotNull(startDetached("/bin/sh", listOf("-c", "exit 0"), emptyMap(), ByteArray(0)))
+        platform.posix.usleep(300_000u)
+        assertTrue(spawnDetached("/bin/sh", listOf("-c", "exit 0"), emptyMap(), ByteArray(0)))
+        // Reaped already: it is no longer this process's child, so there is no zombie left to wait for.
+        assertEquals(-1, platform.posix.waitpid(first, null, platform.posix.WNOHANG))
+        assertEquals(platform.posix.ECHILD, platform.posix.errno)
+    }
+
     @Test fun missingProgramIsNotFound() {
         val e = assertFailsWith<IoException> { ProgressRunner("t", "rtok-no-such-program", emptyList()).runCapped(10) }
         assertEquals(IoException.Kind.NotFound, e.kind)

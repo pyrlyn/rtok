@@ -108,7 +108,8 @@ private class TreeWalk(
     ): Boolean {
         // A nested checkout (another worktree, a submodule) is its own row.
         val names = read(inCache) { readDir(dir) }?.takeUnless { !root && ".git" in it && exists("$dir/.git") } ?: return true
-        val tagged = inCache == null && "CACHEDIR.TAG" in names && isCacheDir(dir)
+        // The checkout itself is never a cache, even with a tag at its top: `clean` would delete the whole worktree.
+        val tagged = !root && inCache == null && "CACHEDIR.TAG" in names && isCacheDir(dir)
         if (tagged && sourcesOnly) return true
         val cache = inCache ?: tagRoot(dir, tagged)
         return names.all { entry("$dir/$it", cache) }

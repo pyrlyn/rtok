@@ -4,10 +4,16 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.cio.CIO
 import io.ktor.client.plugins.websocket.WebSockets
 import io.ktor.client.plugins.websocket.webSocket
+import io.ktor.network.selector.SelectorManager
+import io.ktor.network.sockets.aSocket
+import io.ktor.network.sockets.openWriteChannel
+import io.ktor.utils.io.writeStringUtf8
 import io.ktor.websocket.Frame
 import io.ktor.websocket.readText
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import rtok.http.HttpRequest
 import rtok.http.HttpSettings
 import rtok.http.ktor.KtorHttp
@@ -24,6 +30,8 @@ import kotlin.native.concurrent.Worker
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+
+private const val STALL_WAIT_MS = 5_000L
 
 @OptIn(ObsoleteWorkersApi::class)
 class KtorHttpServerTest {
@@ -54,6 +62,33 @@ class KtorHttpServerTest {
         stop.value = 1
         done.result
         worker.requestTermination().result
+    }
+
+    @Test fun aClientStalledMidBodyDoesNotHoldUpOthers() {
+        val bound = AtomicReference<String?>(null)
+        val stop = AtomicInt(0)
+        val worker = Worker.start(name = "stalled-body-test")
+        val done =
+            worker.execute(TransferMode.SAFE, { bound to stop }) { (b, s) ->
+                KtorHttpServer.serveBlocking("127.0.0.1", 0, { ServerResponse(200) }, stop = { s.value != 0 }, onBound = { b.value = it })
+            }
+        while (bound.value == null) platform.posix.usleep(10_000u)
+        val (host, port) = bound.value!!.split(':').let { it[0] to it[1].toInt() }
+        val selector = SelectorManager(Dispatchers.Default)
+        try {
+            runBlocking {
+                val stalled = aSocket(selector).tcp().connect(host, port)
+                stalled.openWriteChannel(autoFlush = true).writeStringUtf8("POST /slow HTTP/1.1\r\nHost: x\r\nContent-Length: 5\r\n\r\nh")
+                val other = withTimeoutOrNull(STALL_WAIT_MS) { KtorHttp(HttpSettings()).use { it.post(HttpRequest("http://${bound.value}/x")).status } }
+                stalled.close()
+                assertEquals(200, other, "a request waited on a body that never came")
+            }
+        } finally {
+            selector.close()
+            stop.value = 1
+            done.result
+            worker.requestTermination().result
+        }
     }
 
     // Ktor's hook stops the server without telling `stop`: `rtok web` used to outlive its listener this way.
