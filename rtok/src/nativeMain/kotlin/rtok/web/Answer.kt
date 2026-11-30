@@ -48,6 +48,10 @@ class Answer(
     private val doctorPlan: (Config, Selection) -> FixPlan = DoctorWeb::planHere,
     /** The `doctor` apply, given the confirmed token. */
     private val doctorApply: (Config, Selection, String) -> Fixed = DoctorWeb::applyHere,
+    /** `rtok web --config`: where `set` writes and what it reloads. */
+    private val configFile: String? = null,
+    /** `--host`/`--port`, laid over the reloaded file as at start. */
+    private val flags: JsonObject? = null,
 ) : Inbound {
     /** The reply to [text], `req` written in when the request carried one; null for none. */
     override fun answer(text: String): String? {
@@ -118,10 +122,10 @@ class Answer(
         key: String,
         value: Boolean,
     ): String? =
-        runCatching { Validate.set(c.home, key, value.toString(), false) }.fold(
+        runCatching { Validate.setWith(c.home, configFile, key, value.toString(), false) }.fold(
             {
-                // Reload the file the write went to: with RTOK_CONFIG set that is not the home's config.toml.
-                runCatching { Layers.load(c.home, Config.userPath(c.home, null), null) }.getOrNull()?.let(cfg::replace)
+                // Reload the file the write went to: with `--config` or RTOK_CONFIG set that is not the home's config.toml.
+                runCatching { Layers.load(c.home, Config.userPath(c.home, configFile), flags) }.getOrNull()?.let(cfg::replace)
                 null
             },
             { message("config set $key: ${it.message ?: it}") },
