@@ -1,6 +1,6 @@
 # Plugin runtime (host)
 
-Port of `src/plugin.rs`. `rtok.plugin.Runtime` is the host side of the plugin contract: it owns the merged
+`rtok.plugin.Runtime` is the host side of the plugin contract: it owns the merged
 `Config` and the one `Store`, and implements every capability interface of `rtok-plugin-sdk`
 (`Host`, `Archive`, `Notes`, `ReadCache`, `Ledger`, `Symbols`) by delegating to the store. A plugin only
 ever sees those interfaces through `Ctx`, so the sdk stays free of SQLite.

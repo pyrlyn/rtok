@@ -45,7 +45,7 @@ zstd is 69 KB; SQLite 1.6 MB.
 ### Tree-sitter: 34 grammars, 14 of them for tags
 
 `rtok/src/nativeMain/kotlin/rtok/plugins/read/Languages.kt` registers 14 grammars that produce tags (the same 14
-as the Rust rtok: rust, typescript, tsx, javascript, python, dart, c, go, java, kotlin, swift, c_sharp, ruby, php)
+rust, typescript, tsx, javascript, python, dart, c, go, java, kotlin, swift, c_sharp, ruby, php)
 and 20 "parse-only" grammars used by stripped mode node walks.
 
 | Group | Grammars | Bytes (map) |
@@ -73,24 +73,6 @@ notes this. Decoding the 1,969 chunks of 8,192 characters found in the binary gi
 
 As base64 they fill those 1,969 chunks (16.1 M characters). With `latin1Strings` each character is one byte (16.1 MB of data); without it
 Kotlin/Native stores them as UTF-16 (32 MB). That is why `latin1` is the largest single flag below.
-
-## Comparison with the Rust rtok
-
-`CARGO_TARGET_DIR=<scratch> cargo build --release` in `../rtok` at `3163315`, cargo 1.99.1, default features, profile
-`release` with `strip = "symbols"` (the repo's own `Cargo.toml`); nothing in `../rtok` was changed.
-
-| | Kotlin rtok | Rust rtok |
-|---|---|---|
-| File | 108,768,408 | 46,088,256 |
-| code (`__text`) | 16.1 MB | 28.5 MB |
-| constant data | 91.1 MB | 10.9 MB |
-| gzip -9 | 18,609,284 | 16,683,266 |
-| zstd -19 | 14,189,316 | 12,799,558 |
-| tree-sitter grammars | 34 | 13 (the lang-* features) |
-| embedded web UI wasm | yes, 11.8 MB raw | not in the default-feature binary |
-
-The Kotlin binary has less code and 8× the constant data. Compressed it is only 12% larger (gzip) because parse
-tables and base64 text compress well; what a release download costs is therefore much closer than the file size.
 
 ## What each release flag buys
 
@@ -147,7 +129,7 @@ session id in the environment fails `AgentsCliSpec`).
 | 3 | Store the wasm frame as raw bytes (a C array) instead of base64 text | about −1.2 MB | none | arithmetic: 4.8 MB → 3.6 MB |
 | 4 | Ship the release compressed | download about 10-14 MB (zstd) | none | the 108 MB binary compressed to 14.2 MB (zstd -19), 18.6 MB (gzip -9); not re-measured on the new binary |
 
-Proposal 2 alone would bring the binary to about 47.7 MB, next to the Rust binary's 46 MB.
+Proposal 2 alone would bring the binary to about 47.7 MB.
 
 ## Commands
 
@@ -167,8 +149,6 @@ python3 scripts/size_map.py --top 40
 # budget
 mise run size-check                          # python3 scripts/size_check.py
 
-# Rust comparison (measure only)
-CARGO_TARGET_DIR=/some/scratch cargo build --release   # in ../rtok
 ```
 
 `-Prtok.linkMap=<file>` (in `rtok/build.gradle.kts`) passes `-Wl,-map,<file>` to the link; it is ignored unless set.

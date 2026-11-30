@@ -1,11 +1,11 @@
-# File log (`rtok.log`, port of `rtok-log`)
+# File log (`rtok.log`)
 
 **How it works.** `append(FileLog(path, maxBytes, files, level), level, source, name, msg)` writes
 `YYYY-MM-DD HH:MM:SS <level> <source>/<name>: <message>` (UTC, newlines flattened) to an owner-only
 (0600) file. Before a write that would exceed `maxBytes` it rotates `app.log → app.log.1 … .N`
 under a non-blocking `flock` on `app.log.rotate.lock` (opened with O_NOFOLLOW, refuses symlinks and
 FIFOs). If the lock is busy or rotation fails, the line is still appended. `appendSplit` also copies
-`error` lines to `errors.log`. Format and file names match Rust rtok, so both can share a log dir.
+`error` lines to `errors.log`. Format and file names are stable, so tools can share a log dir.
 **Enable / disable.** Level floor via the `level` field (`error` < `warn` < `info` < `debug`); unknown
 levels always pass. Wiring to `[log]` config arrives with config layering.
 **Test.** `./gradlew :rtok-log:macosArm64Test`.
@@ -28,6 +28,6 @@ terminal (`always`: regardless); without `tspin` on PATH the rows print plain. `
 **Test.** `LogFollowTest` (tail, screen, follow across rotation, deletion, truncation and a rotation storm),
 `InfoTest`, `LogsCliSpec` (`./gradlew cliTest`), `LogsE2eSpec` (watch against a real process, fake tailspin,
 orphaned watch; `./gradlew e2eTest`).
-**Limitations.** No level colours yet (`ui::style` is not ported): output matches Rust's off a terminal. `rtok info`
-has no spinner. When one poll returns several lines, the terminal window shows the newest on top; Rust's put the
+**Limitations.** No level colours yet: output uses the non-terminal form. `rtok info`
+has no spinner. When one poll returns several lines, the terminal window shows the newest on top; a file log puts the
 oldest of them on top.

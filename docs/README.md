@@ -45,7 +45,3 @@
 
 - [Task board](design/task-board.md)
 - [Binary split experiment](experiments/binary-split.md)
-
-## Port history
-
-- [PORTING.md](../PORTING.md), [port-plan.md](../port-plan.md), [phases 7–11](phases-7-11.md)

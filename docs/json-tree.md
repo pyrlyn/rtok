@@ -1,6 +1,6 @@
 # json_tree plugin
 
-Port of `src/plugins/json_tree`. Folds a large nested JSON tool result (≥ 256 bytes, with a nested
+Folds a large nested JSON tool result (≥ 256 bytes, with a nested
 object, not a uniform table) into:
 
 ```
@@ -26,9 +26,9 @@ enabled = false   # off by default
 
 ## Test
 `./gradlew :rtok:macosArm64Test` — `JsonTreeTest` (12, including the 32-case determinism check that
-replaces the Rust proptest with a seeded generator; no new dependency). SHA-1 lives in `rtok-sys`
+uses a seeded generator; no new dependency). SHA-1 lives in `rtok-sys`
 (`Sha1`, 2 vectors in the test).
 
 ## Limitations
-- The MCP `shorten_result` path (3 Rust tests) waits for `cmd`/`mcp`.
-- Non-integer numbers print as received (Rust re-formats them through f64).
+- The MCP `shorten_result` path waits for `cmd`/`mcp`.
+- Non-integer numbers print as received.

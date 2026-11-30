@@ -2,9 +2,9 @@
 
 Token-reduction CLI for AI coding agents, written in Kotlin Multiplatform / Kotlin/Native.
 
-**Work in progress**: see [PORTING.md](PORTING.md) for what is ported and [port-plan.md](port-plan.md)
-for the plan. The TUI (`rtok tui`) is ported; the web UI (`rtok web`, `rtok dashboard`) is in
-progress, see [docs/web.md](docs/web.md).
+rtok sits between coding agents and their tools: it installs host hooks, can run as an MCP server,
+and can proxy model APIs so prompts and tool results use fewer tokens. It includes a TUI
+(`rtok tui`) and a web UI (`rtok web`, `rtok dashboard`); see [docs/web.md](docs/web.md).
 
 ## Quick start
 

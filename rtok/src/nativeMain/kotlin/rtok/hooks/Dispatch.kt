@@ -49,9 +49,8 @@ internal const val DEFERRED_ENV = "RTOK_HOOK_DEFERRED"
 private const val RTOK_TOOL_PREFIX = "mcp__rtok__"
 
 /**
- * Hook work that belongs to modules ported in later phases (worktree, otel export, MCP result
- * wrapping). Each default does nothing, which is the Rust behaviour when that step fails; the
- * owning module replaces it when it lands. Tracked in port-plan.md.
+ * Hook work that belongs to other modules (worktree, otel export, MCP result wrapping).
+ * Each default does nothing; the owning module replaces it when it lands.
  */
 object HookLinks {
     var completePendingWorktree: (rt: Runtime, cwd: String, agent: String) -> Unit = { _, _, _ -> }

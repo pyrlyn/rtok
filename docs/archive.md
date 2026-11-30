@@ -1,7 +1,5 @@
 # archive plugin
 
-Port of `src/plugins/archive` (`mod.rs`, `pi.rs`) and `src/cli/archive.rs`.
-
 ## How it works
 Tool results older than `keep_turns` user turns and larger than `min_tokens` become
 `[archived <id8>: N lines · T tokens · expand(<id8>)]` plus head/tail lines (each clipped to 200 chars).
@@ -11,7 +9,7 @@ every replay is byte-identical and an expanded id is never rewritten again. Deci
 `live_blobs` (JSON dumps, `data:` URIs, base64 runs in user text, from turn 2), `skills` (skill bodies).
 All rewritten blocks of one request are nested under one `plugin_run` call with before/after token rows.
 
-Carriers: the proxy (`proxy.mode = "compress"`, Phase 7) and `rtok archive rewrite --stdin` — the pi
+Carriers: the proxy (`proxy.mode = "compress"`) and `rtok archive rewrite --stdin` — the pi
 `context` event: message array on stdin, rewritten array on stdout; input that is not an array or has
 nothing eligible is echoed byte for byte.
 
@@ -33,5 +31,5 @@ skills = false
 - `./gradlew e2eTest` — `ArchiveE2eSpec` (3): the built binary over stdin, replay stability, files in `RTOK_HOME`.
 
 ## Limitations
-- Wire fixtures tests (Anthropic / OpenAI chat / responses, image blocks) wait for the Phase 7 wires;
-  the P33 CTT gate waits for `measure::jsonl` (Phase 6 stats).
+- Wire fixtures tests (Anthropic / OpenAI chat / responses, image blocks) and the P33 CTT gate
+  against `measure::jsonl` are still outstanding.

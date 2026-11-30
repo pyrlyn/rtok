@@ -1,8 +1,8 @@
-# Web UI and dashboard port (`rtok web`, `rtok dashboard`, `rtok tui`)
+# Web UI, dashboard and TUI (`rtok web`, `rtok dashboard`, `rtok tui`)
 
-Port of `src/web` (axum server + WebSocket protocol), the React SPA in `web/` and `src/tui` (ratatui).
-Everything is rewritten in Kotlin, the frontend included (Ivan, 2026-10-27): no prebuilt React bundle is embedded.
-Previously excluded from the port (port-plan.md); now in progress in small steps.
+The web UI, dashboard and TUI are written in Kotlin, the frontend included (Ivan, 2026-10-27):
+no prebuilt React bundle is embedded. See the status below for what is already wired and what is
+still in progress.
 
 ## Plan
 1. (done, #103) `:rtok-web` core: `WebToken` (src/web/token.rs, S2 token file, 0600, constant-time compare,
@@ -15,7 +15,7 @@ Previously excluded from the port (port-plan.md); now in progress in small steps
 5. Inbound actions: `set`, `expand`, `project`, `doctor`, `junk`, `graph`, `diff`, `export`, `import`, `calls`;
    live graph calls (`live.rs`), calls store/view.
 6. (in progress, #128 #130 #132) Frontend: a Kotlin/JS module `:rtok-web-ui` (kotlinx.html for the DOM, kotlin-css for styles), speaking the
-   same `/ws` protocol and matching the Rust SPA's pages and features. Charts are drawn by our own small SVG
+   same `/ws` protocol. Charts are drawn by our own small SVG
    helpers in Kotlin (no JS chart library); the graph view uses our own Canvas/SVG force layout. The built
    bundle is embedded in the binary as an `Assets` source; `RTOK_WEB_DIST` still overrides it for development.
 7. `rtok tui` / `rtok dashboard`: the same model rendered in a terminal. Own small `:tui` module over
@@ -34,17 +34,16 @@ Previously excluded from the port (port-plan.md); now in progress in small steps
 - Step 4, slice 4: `graph` (status + capped dead list, `[project]` tags over a linked scope) and `projects`.
 - Step 4, slice 5: `config` (`config show --sources` rows, secrets redacted, never writes the user file).
 - Step 4, slice 6: `hosts` (`agents list` blocks through a `Background` worker cache, 30 s TTL; the junk
-  section reads "measuring folders…" until the junk port lands).
+  section reads "measuring folders…" until the junk section is filled).
 - Step 4, slice 7: `agent_usage` (`agents usage` text and JSON rows, read off the tick, 120 s TTL).
 - Step 4, slice 8: `worktrees` (`worktree list` table, 300 s `WORKTREES_TTL` worker cache) and `junk` (one cached
   `agents junk` report: the Hosts page's junk section text and the `JunkCard` JSON, same TTL).
-  Still to come: `tasks`, `skills`, `stats`, `doctor`, waiting for their ports.
+  Still to come: `tasks`, `skills`, `stats`, `doctor`.
 - Step 5, slice 1: `rtok.web.Answer` replies to `expand` and `set` (allowlisted `plugins.<id>.enabled`, config
-  reloaded for the next snapshot), tags replies with `req` (T623), and answers malformed requests with Rust's notices.
+  reloaded for the next snapshot), tags replies with `req` (T623), and answers malformed requests with protocol error notices.
 - Step 5, slice 2: `rtok.web.GraphAnswer` answers the graph page: `project` (select, link/unlink, reindex on the
   `Jobs` worker, remove as a `project_plan` dry run until `confirmed`), `graph` (drill-down), `diff` (Compare mode),
-  `export` (JSON/SVG; PNG still errors, see port-plan.md) and `import` (parse only). `doctor` and `junk` wait for
-  their web ports.
+  `export` (JSON/SVG; PNG still errors) and `import` (parse only). `doctor` and `junk` are not wired on `/ws` yet.
 - Step 5, slice 3: `rtok.web.CallsStore` (calls_store.rs: running/feed, interrupt sweep, windowed totals,
   sparklines, scope and folded counters, feed filters), `CallsView` (calls_view.rs, the `calls` frame) and
   `coalesce`/`CallBatch` from live.rs. Pure logic; the poller, `Reader` and the `calls` subscription come next.
@@ -54,7 +53,7 @@ Previously excluded from the port (port-plan.md); now in progress in small steps
 - Step 6, part 1 (#128): `:rtok-web-ui` scaffold. No npm bundler: the JS production executable is one
   whole-program file; `webDist` writes index.html, theme-init.js and `assets/app-<hash>.js`, and `:rtok-web`
   embeds that directory (`embedDir` in buildSrc) as `EmbeddedAssets` with content-hash ETags. Shell, `/ws` link
-  (token, backoff, Offline screen), theme toggle. A page not ported yet shows its snapshot field as JSON.
+  (token, backoff, Offline screen), theme toggle. A page that is not built yet shows its snapshot field as JSON.
 - Step 6, part 2 (#130): Overview (format.ts, model.ts `overview`) and our own SVG charts.
 - Step 6, part 3 (#132): Calls, Sessions and Logs with filters kept in the URL query.
 - Step 6, part 4: Config and Hosts (text.ts `parseConfig`/`parseHosts`, raw-text switch in `?raw=`).
@@ -89,10 +88,10 @@ Previously excluded from the port (port-plan.md); now in progress in small steps
   png is refused as `graph export` refuses it in this build. Panel text wraps to the width (`tui.wrap`). Part 9: the live
   calls pane (live_calls.rs T480) under the Graph tab: the web's `Reader` polled from the loop every `POLL_MS` while
   the tab is up, folded by the web's `CallsStore` (`copy()` holds a freeze), `f`/`w`/`a`/`t`/`o`, the scope mark and
-  the drill's folded counters. Part 10: model reads and the Graph drill run on `TuiWorker` (app.rs `Worker`: one thread, queued requests collapse to the newest, inline when the thread will not start), the key line shows `◌ loading` mid-read. Part 11: the one key table (app.rs `KEYS`, T60.8) the footer and the per-page `?` overlay (view.rs `render_help`, centred, `keys — <page>`, compare/export panels own the Graph page's keys) render from. Part 12: the Doctor tab's `f` fix checklist (doctor_fix.rs T478) over `DoctorWeb.planHere`/`applyHere`, the web page's pair: Space toggles, `k` keeps a copy, Enter then `y` writes the confirmed token, a stale preview is replaced and needs its own `y`; a write re-reads the model. Step 8: `/ws` `doctor` (mod.rs `doctor_reply`, `doctorplan`/`doctorfixed` frames over `DoctorWeb.planHere`/`applyHere`) and the Doctor page's "Fix selected" panel (DoctorFix.tsx, fixState.ts as `Fix.kt`): checkboxes, keep this copy, the diff, confirm with the plan's token, a stale preview replaced. Step 8, part 2: the snapshot's `doctor`/`doctor_pending` (model `doctor_for_snapshot`: `DoctorPage` over `Page.page` on a Background worker, 30 s TTL, keyed on the doctor paths, `doctor probe failed` in `error`), the Doctor page (Doctor.tsx: summary tiles, checks, hooks bars, proxy chains, MCP servers, environment, instructions, agents × modules) and the tui Doctor tab (view.rs `doctor`: `Report.toText()` of the cached report). Step 8, part 3: the snapshot's `tasks` (model/tasks.rs `page` as `TasksPage`: `rtok task list --all` through `TaskProject` on a Background worker, 5 s disk / 120 s remote TTL, `reading`/`unconfigured`/`failed`/`ready`, 50 finished per status, http(s)-only issue links), the Tasks page (Tasks.tsx: board and list views, markers, search, detail) and the tui Tasks tab (view.rs `tasks_page`: the snapshot's `tasks.text`). Next: Stats/Skills once `rtok stats` and the skills page are ported.
+  the drill's folded counters. Part 10: model reads and the Graph drill run on `TuiWorker` (app.rs `Worker`: one thread, queued requests collapse to the newest, inline when the thread will not start), the key line shows `◌ loading` mid-read. Part 11: the one key table (app.rs `KEYS`, T60.8) the footer and the per-page `?` overlay (view.rs `render_help`, centred, `keys — <page>`, compare/export panels own the Graph page's keys) render from. Part 12: the Doctor tab's `f` fix checklist (doctor_fix.rs T478) over `DoctorWeb.planHere`/`applyHere`, the web page's pair: Space toggles, `k` keeps a copy, Enter then `y` writes the confirmed token, a stale preview is replaced and needs its own `y`; a write re-reads the model. Step 8: `/ws` `doctor` (mod.rs `doctor_reply`, `doctorplan`/`doctorfixed` frames over `DoctorWeb.planHere`/`applyHere`) and the Doctor page's "Fix selected" panel (DoctorFix.tsx, fixState.ts as `Fix.kt`): checkboxes, keep this copy, the diff, confirm with the plan's token, a stale preview replaced. Step 8, part 2: the snapshot's `doctor`/`doctor_pending` (model `doctor_for_snapshot`: `DoctorPage` over `Page.page` on a Background worker, 30 s TTL, keyed on the doctor paths, `doctor probe failed` in `error`), the Doctor page (Doctor.tsx: summary tiles, checks, hooks bars, proxy chains, MCP servers, environment, instructions, agents × modules) and the tui Doctor tab (view.rs `doctor`: `Report.toText()` of the cached report). Step 8, part 3: the snapshot's `tasks` (model/tasks.rs `page` as `TasksPage`: `rtok task list --all` through `TaskProject` on a Background worker, 5 s disk / 120 s remote TTL, `reading`/`unconfigured`/`failed`/`ready`, 50 finished per status, http(s)-only issue links), the Tasks page (Tasks.tsx: board and list views, markers, search, detail) and the tui Tasks tab (view.rs `tasks_page`: the snapshot's `tasks.text`). Next: Stats/Skills once `rtok stats` and the skills page are ready.
 
-## Audit (after #186) — gaps against the Rust SPA and TUI
-Snapshot fields, `/ws` actions and every TUI tab are ported. The web Graph page still lacks the parts of
+## Audit (after #186) — remaining gaps
+Snapshot fields, `/ws` actions and every TUI tab are in place. The web Graph page still lacks the parts of
 `web/src/pages/graph3d` the TUI already has:
 - [x] health ring words, grouped alerts and alert toasts logic (health.ts, alerts.ts) — `GraphHealth.kt`
 - [x] drill state in the URL, breadcrumbs, editor links (drillState.ts) — `DrillState.kt`

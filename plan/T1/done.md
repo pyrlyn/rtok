@@ -23,8 +23,8 @@ PR: https://github.com/pyrlyn/rtok/pull/253
 - `macos`: **pass** (22m, cold caches).
 - `linux`: **fail** (12m), one test:
   - Passed: the `linuxX64Test` unit tests of every module including `:rtok`, `:rtok:cliTest` (13 specs, 78 tests) and 62 of 63 e2e tests.
-  - Failed: `rtok.e2e.WebE2eSpec` "rtok web --port 0 serves /health, gates /auth on the token and serves the embedded Compose UI" (`:rtok-e2e:e2eTest`). The assertion compares against exit=0 but the captured output is the ktor line `[INFO] (io.ktor.server.Application): Application started in 0.0 seconds.`, so `rtok web` behaves differently on Linux. This is not in `port-plan.md` "P1 — Linux" and is not fixed here.
-  - None of the P1 Linux bugs from `port-plan.md` shows up as a failing test in this run.
+  - Failed: `rtok.e2e.WebE2eSpec` "rtok web --port 0 serves /health, gates /auth on the token and serves the embedded Compose UI" (`:rtok-e2e:e2eTest`). The assertion compares against exit=0 but the captured output is the ktor line `[INFO] (io.ktor.server.Application): Application started in 0.0 seconds.`, so `rtok web` behaves differently on Linux. This was not in the known P1 Linux list and is not fixed here.
+  - None of the known P1 Linux bugs shows up as a failing test in this run.
 
 ## Linux link error (found on the way, fixed)
 

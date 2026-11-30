@@ -1,6 +1,6 @@
 # Memory plugin
 
-Port of `src/plugins/memory` (Rust rtok). Notes are recalled by title without an LLM extraction step.
+Notes are recalled by title without an LLM extraction step.
 
 ## How it works
 - **SessionStart**: a capped title index (`<id> <title> (<n>t body)`), pinned first, then by retention score. Bodies stay out; `mem_get` fetches one.
@@ -20,8 +20,8 @@ Port of `src/plugins/memory` (Rust rtok). Notes are recalled by title without an
 `./gradlew :rtok:macosArm64Test --tests 'rtok.plugins.memory.*'` (126 tests).
 
 ## Limitations
-- `memory status` is not ported yet (needs `model::memory_status`).
-- `sync --dry-run` prints the unified diff; the `--stat` view and totals line wait for the change-preview port.
+- `memory status` is not implemented yet.
+- `sync --dry-run` prints the unified diff; the `--stat` view and totals line are not implemented yet.
 - Lines print plain (no TTY styling yet).
 - The MCP tools are declared; dispatch lands with `rtok mcp`.
-- The handoff test with indexed symbol ranges waits for the graph (tree-sitter) port.
+- The handoff test with indexed symbol ranges waits for graph (tree-sitter) symbol ranges.

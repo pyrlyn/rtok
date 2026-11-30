@@ -1,6 +1,6 @@
 # WASM plugins
 
-Port of `src/plugins/wasm.rs`. Out-of-tree plugins compiled to WebAssembly are loaded from a directory
+Out-of-tree plugins compiled to WebAssembly are loaded from a directory
 and join the plugin registry like built-in ones (MCP, proxy and CLI surfaces; never `hook`).
 
 ## How it works
@@ -11,7 +11,7 @@ and join the plugin registry like built-in ones (MCP, proxy and CLI surfaces; ne
 - `:rtok-wasm` is the host: `WasmPlugin.load` instantiates the module with the host imports
   `env.rtok_estimate`, `env.rtok_record_measurement`, `env.rtok_log`, reads the JSON manifest from
   `rtok_manifest`, the tool list from `rtok_mcp_tools`, and runs `rtok_on_mcp_tool`. Guest strings are
-  packed `(ptr, len)` i64 values, low half pointer. Same ABI as Rust, so the same `.wasm` files work.
+  packed `(ptr, len)` i64 values, low half pointer. Existing `.wasm` guests that use this ABI still work.
 - Every call (instantiation included) is metered: `FUEL` = 100 000 000 units per call. An endless guest
   traps instead of hanging `rtok mcp`. Chasm counts fuel per instruction-ish step like wasmi.
 - `rtok/src/wasmPlugins/kotlin/rtok/plugins/WasmPlugins.kt` wires it into `Registry.fromPlugins`.
@@ -34,14 +34,14 @@ load is reported on stderr and in the log (`error wasm load ...`) and skipped.
 
 ## Test
 `./gradlew wasmTest -Prtok.wasm=true` (`:rtok-wasm`, 5 tests) and the adapter's own tests in pyrlyn-wasm (`./gradlew check` there). The fixture
-`rtok-wasm/src/nativeTest/fixtures/wasm-demo.wasm` is the Rust crate `rtok-wasm-demo-guest`. Rebuild:
+`rtok-wasm/src/nativeTest/fixtures/wasm-demo.wasm` is the wasm-demo-guest used by the WASM plugin tests. Rebuild:
 ```sh
 cd ../rtok && CARGO_TARGET_DIR=/tmp/wasm-demo cargo build --locked -p rtok-wasm-demo-guest \
   --target wasm32-unknown-unknown --release
-cp /tmp/wasm-demo/wasm32-unknown-unknown/release/rtok_wasm_demo_guest.wasm ../rtok-kotlin/rtok-wasm/src/nativeTest/fixtures/wasm-demo.wasm
+cp /tmp/wasm-demo/wasm32-unknown-unknown/release/rtok_wasm_demo_guest.wasm rtok-wasm/src/nativeTest/fixtures/wasm-demo.wasm
 ```
 
 ## Limitations
-- Chasm is an interpreter; it is slower than wasmi (see the measurements in port-plan.md).
-- Like Rust, the tool name and arguments are not passed to the guest yet.
-- WAT text modules are not accepted (wasmi accepts them); ship binary `.wasm`.
+- Chasm is an interpreter, so guest calls are slower than a compiled wasm runtime.
+- The tool name and arguments are not passed to the guest yet.
+- WAT text modules are not accepted; ship binary `.wasm`.

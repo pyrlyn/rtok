@@ -1,6 +1,6 @@
 # MCP config core (`:rtok-mcp`, package `rtok.mcp.config`)
 
-Port of `crates/rtok-mcp`. One call path for writing rtok's own MCP entry into a host's config file.
+One call path for writing rtok's own MCP entry into a host's config file.
 
 ## How it works
 - `McpSpec` (Spec.kt): host, client (CLI/desktop/IDE), config path, `Format` (Json, Jsonc, Toml), dotted key
@@ -22,7 +22,7 @@ This is library code. Hosts call it from `rtok agents install|update|remove` onc
 `[setup] mcp = false` turns the writes off at the caller.
 
 ## Test
-`./gradlew :rtok-mcp:macosArm64Test` runs OpsTest (the 7 Rust ops/config cases plus the strict-JSON refusal),
+`./gradlew :rtok-mcp:macosArm64Test` runs OpsTest (the 7 ops/config cases plus the strict-JSON refusal),
 EditorsTest (JSONC/TOML format preservation) and JsoncTest.
 
 ## Limitations

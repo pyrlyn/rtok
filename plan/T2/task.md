@@ -8,7 +8,7 @@ agent: Claude Code / claude-opus-5-5
 
 # T2. Use pyrlyn-kit instead of libs/ copies
 
-`packages/pyrlyn-kit` (group `pyrlyn.kit`) started as this project's `libs/`, but rtok-kotlin never switched
+`packages/pyrlyn-kit` (group `pyrlyn.kit`) started as this project's `libs/`, but rtok never switched
 to it, so the same modules live twice and fixes land in one copy only (#246 reached `libs/toml-ktoml` alone).
 That breaks the workspace rule against duplicated code.
 
@@ -42,4 +42,4 @@ behaviour does not change; `./gradlew macosArm64Test cliTest e2eTest` is green.
    `rtok-sys/.../Fs.kt`; write up the cost in `done.md`.
 4. `docs/toolchain.md` package rows; `docs/c-code.md` if a C library moves.
 5. Verify with `mise run test-smart` per step and the full `./gradlew macosArm64Test cliTest e2eTest` before
-   the PR; write `done.md` with the `PORTING.md` rows that need changing.
+   the PR; write `done.md` with the docs that need changing.

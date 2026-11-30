@@ -4,7 +4,7 @@
 (Jaeger, Grafana Tempo, SigNoz, an OpenTelemetry Collector). Use it to see where a slow hook spends
 its time, which plugin failed, or what an MCP server did before it stalled.
 
-This is a debugging aid of the Kotlin port, separate from `rtok otel` (the export of the agents'
+This is a debugging aid, separate from `rtok otel` (the export of the agents'
 ledgers, `[otel]` in the config). Self-tracing does not touch the store, stdout or the log format,
 and it is off by default: with `RTOK_TRACE` unset rtok makes no network call and records nothing.
 

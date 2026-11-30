@@ -1,6 +1,6 @@
 # `rtok discover` — shell commands nothing filters
 
-Port of `src/measure/discover.rs` and `src/cli/discover.rs` (T688). Code: `rtok/src/nativeMain/kotlin/rtok/measure/Discover.kt`,
+Code: `rtok/src/nativeMain/kotlin/rtok/measure/Discover.kt`,
 `model/StatsPage.kt` (`discover`), `cli/DiscoverCmd.kt`.
 
 ## How it works
@@ -20,4 +20,4 @@ Rows over the inline cap count as `unreadable`.
 over rows the binary recorded through `rtok hook PostToolUse` (`./gradlew e2eTest`); `GuardCliSpec` covers the empty store.
 
 ## Limitations
-None known against Rust.
+None known.

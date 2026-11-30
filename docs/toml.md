@@ -8,6 +8,6 @@
   `config set` and layered-value validation.
 - **Adapter fixes over ktoml:** duplicate keys are rejected (ktoml silently keeps the last).
 - **Test:** `./gradlew :toml-ktoml:macosArm64Test :rtok-config:macosArm64Test`.
-- **Limitations:** parse error text is ktoml's (`Line N: ...`), not Rust `toml`'s wording.
+- **Limitations:** parse error text is ktoml's (`Line N: ...`).
   Writing drops all comments and formatting, and emits empty `[table]` headers for empty tables; so
-  `rtok config set` does not preserve comments (differs from Rust's toml_edit).
+  `rtok config set` does not preserve comments.

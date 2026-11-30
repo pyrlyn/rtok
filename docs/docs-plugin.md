@@ -1,6 +1,6 @@
 # docs plugin
 
-Port of `src/plugins/docs` (T455). Default off (`[plugins.docs] enabled = true`). MCP tools
+Default off (`[plugins.docs] enabled = true`). MCP tools
 `docs_resolve` (exact name/version from `./Cargo.lock`), `docs_query` (FTS snippets of one cached crate
 version under `max_tokens`, measured against the full bodies considered) and `docs_get` (one item by id).
 A workspace's `llms-full.txt`/`llms.txt` is split on `#` headings into crate `llms`, cached per canonical
@@ -13,7 +13,7 @@ escape the docs cache.
 ## Limitations
 `rtok docs fetch` is not wired yet: decoding `json.zst` needs a zstd decoder, which is a new dependency
 awaiting Ivan's approval. `fetchCrate` takes the GET and decode functions as parameters and is tested
-with in-memory ones. The MCP and CLI surfaces arrive in phase 10.
+with in-memory ones. The MCP and CLI surfaces are separate.
 
 ## Tests
-`DocsTest` 13 (12 Rust ports + a fetch/index round trip).
+`DocsTest` 13 (including a fetch/index round trip).

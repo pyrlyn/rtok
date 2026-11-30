@@ -1,6 +1,6 @@
 # T7. Done
 
-Whole-repo review of the Kotlin port for bugs: logic errors, races, resource leaks, bad error handling,
+Whole-repo review of the rtok codebase for bugs: logic errors, races, resource leaks, bad error handling,
 load and edge-input failures. The sources were read in twelve review units (the gaps are listed at the
 end); each finding was re-read against the code before it was fixed, and each fix is one `T7:` commit on
 `t7-review-fixes`.
@@ -68,7 +68,7 @@ the ones that remove a quadratic scan or an unbounded buffer found during the bu
   closes.
 - `rtok bench check` has no timeout for a hung command.
 - `plugins.inject.modes` and `plugins.inject.budget_tokens` are not in the project-restricted key list.
-- The MCP edit tools have no allowlist of their own; Rust parity questions in the guard.
+- The MCP edit tools have no allowlist of their own; open questions remain in the guard.
 
 ## Not fixed: smaller, left for later
 

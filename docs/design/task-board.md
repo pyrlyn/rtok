@@ -21,9 +21,8 @@ Status: approved direction, implemented in steps T8.1 to T8.9. User docs land in
   claim leases with a TTL, and a change feed (`watch`). Concurrent clients share one machine;
   between machines the tracker sync is the meeting point.
 
-This breaks the "interchangeable with the Rust binary" rule for `rtok task` only: the Rust
-binary (0.17) cannot read the board layout. Nothing changes on disk until a project is new or
-runs `rtok task migrate`.
+This is a layout change for `rtok task` only: rtok 0.17 cannot read the board layout.
+Nothing changes on disk until a project is new or runs `rtok task migrate`.
 
 ## Model
 
@@ -48,7 +47,7 @@ whichever way a client comes in.
 
 ```
 <main checkout>/tasks/          [tasks] dir, default "tasks"
-  todo/R12-port-the-parser.md
+  todo/R12-fix-the-parser.md
   in-progress/R3-fix-proxy-cache.md
   done/R1-ci-for-macos.md
   closed/R2-drop-wasm.md
@@ -435,7 +434,7 @@ Remote setup, sync, push, pull and migrate are not MCP tools: they are the user'
 | T8.4 | GitLab remote, two-way (title and description writes included) | T8.3 |
 | T8.5 | Linear remote, full adapter replacing the exporter | T8.3 |
 | T8.6 | Jira remote (Cloud and Data Center) | T8.3 |
-| T8.7 | Skills in repo and packaged, `docs/tasks.md`, the package README, rtok README, PORTING, plan README decision | T8.2, T8.3, T8.9 |
+| T8.7 | Skills in repo and packaged, `docs/tasks.md`, the package README, rtok README, plan README decision | T8.2, T8.3, T8.9 |
 
 T8.8 changes another repository: the package lands by a PR in `pyrlyn/packages`, and rtok's
 CI, which pins that repository at a tag, needs a new tag and a bumped `ref`; the creator

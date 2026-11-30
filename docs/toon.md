@@ -1,6 +1,6 @@
 # toon plugin
 
-Port of `src/plugins/toon`. Proxy filter (and MCP surface): an old tool result whose text is a JSON array
+Proxy filter (and MCP surface): an old tool result whose text is a JSON array
 of uniform scalar objects (≥ 3 keys, ≥ `min_rows` rows) becomes
 
 ```
@@ -22,11 +22,11 @@ min_rows = 5
 ```
 
 ## Test
-`./gradlew :rtok:macosArm64Test` — `ToonTest` (12; the decode oracle lives in the test, as in Rust),
+`./gradlew :rtok:macosArm64Test` — `ToonTest` (12; the decode oracle lives in the test),
 `AnthropicWireTest` (2) for the Anthropic Messages view the proxy filter walks.
 
 ## Limitations
-- Runs inside the proxy (Phase 7); until then it is exercised through the wire directly.
-- Number cells print the JSON literal as received; Rust re-formats non-integers through f64
+- Runs inside the proxy; it is also exercised through the wire directly.
+- Number cells print the JSON literal as received; non-integers are not re-formatted through f64
   (`-1.5e3` → `-1500.0`).
-- The `expand` → `toon/expand` measurement row is checked with `rtok expand` (Phase 6).
+- The `expand` → `toon/expand` measurement row is checked with `rtok expand`.

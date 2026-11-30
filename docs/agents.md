@@ -1,6 +1,6 @@
 # Host install (`rtok agents install|uninstall|update|outdated|list|info`)
 
-Port of `src/agents/mod.rs` (install engine), `src/agents/command.rs` and `src/cli/agents*.rs` (host side).
+Installs, updates and removes rtok on supported agent hosts (hooks, MCP, proxy and plugin surfaces).
 
 ## How it works
 - Every host has a descriptor in `Hosts` (variants: CLI and desktop apps, and what each can carry: `hooks`, `mcp`,
@@ -58,11 +58,11 @@ Port of `src/agents/mod.rs` (install engine), `src/agents/command.rs` and `src/c
 (`./gradlew cliTest`, against a Windsurf config in a scratch home).
 
 ## Limitations
-- Output is Rust's non-terminal form: marks, no colour or operation icons, no progress bar.
+- Non-terminal output uses marks, with no colour or operation icons, and no progress bar.
 - `install|uninstall|update` quit a running desktop app whose config the write changes, write, then reopen it
   (RestartFlow.kt, macOS `osascript`/`open -a`); a running CLI gets a restart reminder; `--no-restart` skips it.
 - `install|uninstall <hosts> --project` (cursor, kilo, windsurf, devin) adds or removes the `rtok worktree adopt`
-  entry in the project's post-create file (PostCreate.kt); `rtok worktree adopt` itself comes with the worktree port.
-- Not ported yet: asking for a missing host's
+  entry in the project's post-create file (PostCreate.kt).
+- Not yet implemented: asking for a missing host's
   path on a terminal, the hook-client
   link, and the junk subcommands.

@@ -9,7 +9,7 @@ agent: Claude Code / claude-opus-5-5
 # T11. Second bug review: the parts T7 left out and a fresh pass over the core
 
 The creator asked for another review of the project: find bugs and fix them. T7 (#289) reviewed most
-of the port a week earlier, and its report names what it did not read in depth: the three web
+of the codebase a week earlier, and its report names what it did not read in depth: the three web
 modules, the TUI key and row files, the model pages, the PDF report sections and the bench suite. It
 also left a short list of smaller bugs for later.
 

@@ -15,7 +15,10 @@ All switches live in `gradle.properties`; override per run with `-P<name>=<value
 
 Dev loop: `./gradlew macosArm64Test` (debug test link only). Release binary:
 `./gradlew :rtok:linkReleaseExecutableMacosArm64`.
-Measured timings are in `port-plan.md` → "Build timings".
+Measured on a Mac (macosArm64 debug): a clean `macosArm64Test` (first run, including the
+Kotlin/Native toolchain and dependency download) took 3 m 23 s; an incremental run after
+touching one file took 5.5 s; an incremental run across all modules took 8.3 s;
+`linkDebugExecutable` + `linkReleaseExecutable` took 23 s.
 
 ## Incremental compilation status (2026-10-26)
 Already enabled in `gradle.properties`, no change needed: `kotlin.incremental.native=true`, K2 (default in
@@ -118,7 +121,7 @@ effect of each flag; link times are medians of 3):
 | all | all of the above | 9.95 MB | 86 s |
 
 A per-component size breakdown (grammars, zstd, ktor, sqlite, Kotlin code) and reduction plan come with the
-release size re-measure step in port-plan.md.
+size notes in [Release binary size](binary-size.md).
 
 `rtok --version` startup (hyperfine, 50 runs): 7.0 ms baseline vs 7.1 ms all, within noise.
 Pick a subset with `-Pdiffuser.releaseSize=none|all|small,strip,latin1`.
