@@ -168,7 +168,11 @@ object Wrap {
         /** Client to server: forward verbatim and note the request ids; our EOF closes the child's stdin. */
         @OptIn(ExperimentalForeignApi::class)
         private fun fromClient() {
-            val n = buf.usePinned { platform.posix.read(0, it.addressOf(0), buf.size.convert()).toInt() }
+            var n: Int
+            // A signal that interrupts the read is not the client hanging up.
+            do {
+                n = buf.usePinned { platform.posix.read(0, it.addressOf(0), buf.size.convert()).toInt() }
+            } while (n < 0 && platform.posix.errno == platform.posix.EINTR)
             if (n > 0) up.feed(buf, n)
             val eof = n <= 0
             generateSequence { up.next(eof) }.forEach { f ->
