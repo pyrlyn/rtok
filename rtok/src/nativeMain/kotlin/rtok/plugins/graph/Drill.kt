@@ -323,7 +323,7 @@ object Drill {
                 .toHashSet()
         val around = focus?.let { neighbourhood(m, it, (req.depth ?: 1).coerceIn(1, MAX_DEPTH)) }
         around?.let { shown += it }
-        draw(g, Draw(m, p.id, shown, around != null), pending, req.limit ?: DEFAULT_LIMIT)
+        draw(g, Draw(m, p.id, shown, around != null), pending, (req.limit ?: DEFAULT_LIMIT).coerceAtLeast(0))
         return g
     }
 

@@ -102,6 +102,8 @@ class DrillTest {
             val id = project(rt, dir, "a", (0 until 120).map { "f${it.toString().padStart(3, '0')}.rs" to "fn f$it() {}\n" })
             Drill.run(rt, req(id).copy(limit = 100)).let { assertEquals(100 to 20, it.nodes.size to it.more) }
             Drill.run(rt, req(id).copy(limit = 500)).let { assertEquals(120 to 0, it.nodes.size to it.more) }
+            // The limit comes from the page: a negative one draws nothing rather than failing the request.
+            Drill.run(rt, req(id).copy(limit = -1)).let { assertEquals(0 to 120, it.nodes.size to it.more) }
         }
 
     @Test fun anUnindexedOrMissingProjectSaysSo() =
