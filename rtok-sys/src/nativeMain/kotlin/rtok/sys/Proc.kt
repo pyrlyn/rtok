@@ -270,19 +270,46 @@ fun currentExe(): String? =
     }
 
 /**
+ * Detached children not reaped yet. Nobody waits for them, and the resident hook server lives for days: each one
+ * that finished would stay a zombie in the process table until the server exits.
+ */
+private val detached = kotlin.concurrent.AtomicReference<List<Int>>(emptyList())
+
+/** Reaps the detached children that finished. Each pid is taken out before its waitpid, so no two threads probe one. */
+private fun reapDetached() {
+    track(detached.getAndSet(emptyList()).filter { waitpid(it, null, WNOHANG) == 0 })
+}
+
+private fun track(pids: List<Int>) {
+    while (pids.isNotEmpty()) {
+        val cur = detached.value
+        if (detached.compareAndSet(cur, cur + pids)) return
+    }
+}
+
+/**
  * Starts [program] detached (Rust `ProgressRunner::quiet(..).output(Output::Detached)`): own session,
  * stdout/stderr to /dev/null, [extraEnv] on top of ours, and [stdin] written to its stdin pipe.
- * Not waited for; false when it could not be started.
+ * Not waited for (a later call reaps it); false when it could not be started.
  */
 fun spawnDetached(
     program: String,
     args: List<String>,
     extraEnv: Map<String, String>,
     stdin: ByteArray,
-): Boolean =
+): Boolean = startDetached(program, args, extraEnv, stdin) != null
+
+/** [spawnDetached], returning the child's pid. */
+internal fun startDetached(
+    program: String,
+    args: List<String>,
+    extraEnv: Map<String, String>,
+    stdin: ByteArray,
+): Int? =
     memScoped {
+        reapDetached()
         val inPipe = allocArray<IntVar>(2)
-        if (pipe(inPipe) != 0) return false
+        if (pipe(inPipe) != 0) return null
         val actions =
             SpawnActions()
                 .dup2(inPipe[0], 0)
@@ -290,9 +317,10 @@ fun spawnDetached(
                 .close(inPipe[1])
                 .open(1, "/dev/null", O_WRONLY)
                 .open(2, "/dev/null", O_WRONLY)
-        val rc = if (runCatching { actions.spawn(program, args, mergedEnv(extraEnv), setsid = true, search = false) }.isSuccess) 0 else 1
+        val pid = runCatching { actions.spawn(program, args, mergedEnv(extraEnv), setsid = true, search = false) }.getOrNull()
         close(inPipe[0])
-        if (rc == 0 && stdin.isNotEmpty()) {
+        pid?.let { track(listOf(it)) }
+        if (pid != null && stdin.isNotEmpty()) {
             // A child that exits before it reads must fail the write (EPIPE), not kill the caller.
             signal(SIGPIPE, SIG_IGN)
             stdin.usePinned {
@@ -307,5 +335,5 @@ fun spawnDetached(
             }
         }
         close(inPipe[1])
-        rc == 0
+        pid
     }
