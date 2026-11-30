@@ -51,6 +51,13 @@ class StreamedChild private constructor(
             n = buf.usePinned { read(fds[i], it.addressOf(0), buf.size.convert()) }.toInt()
         } while (n < 0 && errno == EINTR)
         if (n > 0) return split(i, buf.copyOf(n), line)
+        finish(i, line)
+    }
+
+    private fun finish(
+        i: Int,
+        line: (Boolean, String) -> Unit,
+    ) {
         close(fds[i])
         fds[i] = -1
         partial[i].toByteArray().takeIf { it.isNotEmpty() }?.let { line(i == 1, it.decodeToString()) }
@@ -93,12 +100,23 @@ class StreamedChild private constructor(
                 status = decode(st.value)
             }
         }
-        while (!drained) pump(DRAIN_MS, line)
+        drain(line)
+    }
+
+    /**
+     * Reads what is left in both pipes once the child ended, for a bounded time: a grandchild that inherited a pipe
+     * keeps it open past the child, and waiting for its end of file would never return.
+     */
+    fun drain(line: (Boolean, String) -> Unit) {
+        var tries = DRAIN_TRIES
+        while (!drained && tries-- > 0) pump(DRAIN_MS, line)
+        for (i in 0..1) if (fds[i] >= 0) finish(i, line)
     }
 
     companion object {
         private const val CHUNK = 64 * 1024
         private const val DRAIN_MS = 100
+        private const val DRAIN_TRIES = 20
         private const val SIGNAL_MASK = 0x7f
         private const val CODE_SHIFT = 8
         private const val BYTE = 0xff
