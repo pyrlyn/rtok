@@ -46,14 +46,21 @@ class Buffer(
         if (y !in 0 until h) return x
         var cx = x
         val limit = minOf(w, x + max)
-        for (cp in codePoints(s).filter { cpWidth(it) > 0 }) {
+        var last = -1
+        for (cp in codePoints(s)) {
             val cw = cpWidth(cp)
-            if (cx + cw > limit) break
-            if (cx >= 0) {
-                cells[y * w + cx] = Cell(cpString(cp), style)
-                if (cw == 2) cells[y * w + cx + 1] = Cell("", style)
+            if (cw == 0) {
+                // A mark rides on the character before it; dropped, a decomposed "é" would show as "e".
+                if (last >= 0 && isMark(cp)) cells[last] = cells[last].let { it.copy(text = it.text + cpString(cp)) }
+            } else {
+                if (cx + cw > limit) break
+                last = if (cx >= 0) y * w + cx else -1
+                if (last >= 0) {
+                    set(last, Cell(cpString(cp), style))
+                    if (cw == 2) set(last + 1, Cell("", style))
+                }
+                cx += cw
             }
-            cx += cw
         }
         return cx
     }
@@ -64,8 +71,26 @@ class Buffer(
         style: Style = Style.Default,
     ) {
         for (yy in maxOf(0, r.y) until minOf(h, r.bottom)) {
-            for (xx in maxOf(0, r.x) until minOf(w, r.right)) cells[yy * w + xx] = Cell(" ", style)
+            for (xx in maxOf(0, r.x) until minOf(w, r.right)) set(yy * w + xx, Cell(" ", style))
         }
+    }
+
+    /**
+     * Writes cell [i]. A wide character spans two cells, and [diff] repaints only the left one: overwriting either
+     * half alone would leave the other half on screen, so it is blanked too.
+     */
+    private fun set(
+        i: Int,
+        cell: Cell,
+    ) {
+        val x = i % w
+        val old = cells[i]
+        if (old.text.isEmpty() && x > 0) {
+            cells[i - 1] = Cell(" ", cells[i - 1].style)
+        } else if (old.text.isNotEmpty() && x + 1 < w && cells[i + 1].text.isEmpty()) {
+            cells[i + 1] = Cell(" ", cells[i + 1].style)
+        }
+        cells[i] = cell
     }
 
     /** The rows as plain text (tests and snapshots). */

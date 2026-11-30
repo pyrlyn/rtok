@@ -108,6 +108,33 @@ class TuiTest {
         assertTrue(!d.pending)
     }
 
+    @Test fun overwritingHalfAWideCharacterBlanksTheOtherHalf() {
+        val b = Buffer(4, 1)
+        b.put(0, 0, "日本")
+        b.put(1, 0, "x")
+        assertEquals(" x本", b.lines()[0])
+        assertEquals(" ", b[0, 0].text)
+        b.put(2, 0, "y")
+        assertEquals(" ", b[3, 0].text)
+        assertEquals(" xy ", b.lines()[0])
+        // The repainted left half reaches the terminal.
+        val before = Buffer(2, 1).apply { put(0, 0, "日") }
+        val after = Buffer(2, 1).apply { put(0, 0, "日") }.also { it.put(1, 0, "z") }
+        assertTrue(after.diff(before).contains("\u001b[1;1H"))
+    }
+
+    @Test fun combiningMarksStayWithTheirCharacter() {
+        assertEquals(1, width("й"))
+        assertEquals(4, width("café"))
+        assertEquals(1, width("אָ"))
+        val b = Buffer(5, 1)
+        assertEquals(4, b.put(0, 0, "café"))
+        assertEquals("é", b[3, 0].text)
+        // A mark with nothing before it in this write has nothing to join.
+        b.put(4, 0, "́")
+        assertEquals(" ", b[4, 0].text)
+    }
+
     @Test fun wrapCutsSpansAtTheWidthAndKeepsTheirStyle() {
         val bold = Style(bold = true)
         val rows = wrap(listOf(Span("abc", bold), Span("defg")), 4)
