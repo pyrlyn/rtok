@@ -41,7 +41,30 @@ internal object HookCommand {
 
     /** Shell builtins a hook may name directly; they need no file. */
     private val BUILTINS =
-        setOf(":", ".", "[", "cd", "command", "echo", "exit", "export", "false", "printf", "pwd", "read", "set", "source", "test", "true", "type", "unset")
+        setOf(
+            ":",
+            ".",
+            "[",
+            "builtin",
+            "cd",
+            "command",
+            "echo",
+            "eval",
+            "exec",
+            "exit",
+            "export",
+            "false",
+            "printf",
+            "pwd",
+            "read",
+            "set",
+            "source",
+            "test",
+            "time",
+            "true",
+            "type",
+            "unset",
+        )
 
     /** Programs `cmd` runs without a file, besides the POSIX [BUILTINS] the Git Bash hooks share. */
     private val CMD_BUILTINS = setOf("call", "copy", "del", "dir", "md", "mkdir", "move", "rd", "ren", "rem", "start", "title", "ver")
