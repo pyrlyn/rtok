@@ -38,7 +38,8 @@ mold and rust-lld are not part of this toolchain.
 `.github/workflows/ci.yml` is generated from the CUE package in `ci/cue/` with `mise run ci:gen`
 (`cue vet`, then `cue export`; do not edit the YAML by hand). The package checks the workflow
 against the official `cue.dev/x/githubactions` schema; actions are pinned to commit SHAs in
-`ci/cue/actions.cue`. Each job installs the pinned tools with `jdx/mise-action` (`mise install`)
+the shared module [`github.com/pyrlyn/ci`](https://github.com/pyrlyn/ci) (`steps/actions.cue`), which also
+provides the checkout, mise install and cache steps (see the README's CI section for how it is resolved). Each job installs the pinned tools with `jdx/mise-action` (`mise install`)
 and runs every command through mise (`mise run ci:*` tasks or `mise exec -- ...`). Gradle itself comes from the wrapper, under the mise environment;
 `gradle/actions/setup-gradle` is not used.
 
