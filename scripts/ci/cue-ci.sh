@@ -16,7 +16,7 @@ mode="${1:-gen}"
 # Once v0.1.0 is on GHCR, delete local-module.cue and this block and set
 # CUE_REGISTRY=github.com/pyrlyn=ghcr.io/pyrlyn,registry.cue.works in mise.toml.
 readonly shared_repo="https://github.com/pyrlyn/ci.git"
-readonly shared_sha="ffef6a4a016690f80a4a61da3ae80fd81d6ac8d1"
+readonly shared_sha="eb1872c8f78bb1f66912a602991f6360817c85ea"
 readonly shared_dir="$cue_dir/.deps/pyrlyn-ci"
 if [[ "$(git -C "$shared_dir" rev-parse HEAD 2>/dev/null || true)" != "$shared_sha" ]]; then
   rm -rf "$shared_dir"
