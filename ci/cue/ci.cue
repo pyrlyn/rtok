@@ -1,0 +1,150 @@
+// CI for rtok. .github/workflows/ci.yml is generated from this package with `mise run ci:gen`;
+// never edit the YAML by hand. The `check_yaml_consistency` job fails when it is out of date.
+package ci
+
+import "cue.dev/x/githubactions"
+
+// Runners. macos-15 is Apple Silicon; Intel macOS is not supported.
+runners: {
+	linux:   "ubuntu-latest"
+	macos:   "macos-15"
+	windows: "windows-latest"
+}
+
+// Cold Kotlin/Native builds are slow; the default of 6 hours only hides a hang.
+timeouts: {
+	kotlinNative: 120
+	windows:      30
+}
+
+// Shared builds from github.com/pyrlyn/packages. Pinned commit; bump when rtok needs newer shared builds.
+sharedRepo: {
+	repository: "pyrlyn/packages"
+	ref:        "cc286918bf40a71aa09dd5cfcf6497fc173d36de"
+	path:       "packages"
+}
+
+// Absolute, since the included pyrlyn-wasm build reads the same variables relative to its own directory.
+// KOTLIN_KIT_DIR and KOTLIN_TASKBOARD_DIR are read once settings.gradle.kts includes their builds.
+_packagesDir: "${{ github.workspace }}/\(sharedRepo.path)"
+sharedBuilds: {
+	SHARED_SETTINGS_DIR:  "\(_packagesDir)/shared-settings"
+	KOTLIN_WASM_DIR:      "\(_packagesDir)/pyrlyn-wasm"
+	KOTLIN_SNAPSHOT_DIR:  "\(_packagesDir)/pyrlyn-snapshot"
+	KOTLIN_WEBGL_DIR:     "\(_packagesDir)/pyrlyn-webgl"
+	KOTLIN_KIT_DIR:       "\(_packagesDir)/pyrlyn-kit"
+	KOTLIN_TASKBOARD_DIR: "\(_packagesDir)/pyrlyn-taskboard"
+}
+
+// The Kotlin/Native toolchain (~/.konan) is not a Gradle cache; its version follows the Kotlin pin
+// in mise.toml, its targets the bootstrap project.
+_konanCacheKey: "konan-${{ runner.os }}-"
+
+commonSteps: {
+	checkout: {uses: actions.checkout.ref}
+	packages: {
+		uses: actions.checkout.ref
+		with: {repository: sharedRepo.repository, ref: sharedRepo.ref, path: sharedRepo.path}
+	}
+	// Installs every tool in mise.toml (JDK, Kotlin, Gradle, Python, Rust, CMake, Ninja, tree-sitter, CUE),
+	// so CI and developers build with the same versions; mise-action caches the installs.
+	// Rust (wasm demo guest for the WASM plugin tests) comes from this pin too, not a separate action.
+	mise: {uses: actions.mise.ref}
+	konanCache: {
+		uses: actions.cache.ref
+		with: {
+			path:           "~/.konan"
+			key:            "\(_konanCacheKey)${{ hashFiles('mise.toml', 'scripts/ci/konan-bootstrap/**') }}"
+			"restore-keys": _konanCacheKey
+		}
+	}
+}
+
+// Sources, shared builds, toolchain and the konan cache: the start of every Kotlin/Native job.
+_setUp: [commonSteps.checkout, commonSteps.packages, commonSteps.mise, commonSteps.konanCache]
+
+#KotlinNativeJob: {
+	"runs-on":         string
+	env:               sharedBuilds
+	"timeout-minutes": timeouts.kotlinNative
+	...
+}
+
+workflows: ci: githubactions.#Workflow & {
+	name: "CI"
+	// workflow_dispatch lets CI run on any branch by hand (`gh workflow run ci.yml --ref <branch>`).
+	on: {
+		push: branches: ["main"]
+		pull_request:      {}
+		workflow_dispatch: {}
+	}
+	permissions: contents: "read"
+
+	jobs: {
+		check_yaml_consistency: {
+			name:      "Check YAML consistency"
+			"runs-on": runners.linux
+			steps: [
+				commonSteps.checkout,
+				commonSteps.mise,
+				{name: "Vet and regenerate ci.yml from CUE", run: "mise run ci:check"},
+			]
+		}
+		// release.yml is generated from release.main.kts; it only runs by hand, so its own consistency check lives here.
+		check_release_yaml_consistency: {
+			name:      "Check release YAML consistency"
+			"runs-on": runners.linux
+			needs:     ["check_yaml_consistency"]
+			steps: [
+				commonSteps.checkout,
+				commonSteps.mise,
+				{name: "Regenerate release.yml", run: "mise exec -- bash -euo pipefail -c \"rm '.github/workflows/release.yml' && '.github/workflows/release.main.kts'\""},
+				{name: "Consistency check", run: "mise exec -- git diff --exit-code '.github/workflows/release.yml'"},
+			]
+		}
+		// Linux is the platform gate: macOS and Windows start only after this job is green, then run in parallel.
+		linux: #KotlinNativeJob & {
+			"runs-on": runners.linux
+			needs:     ["check_yaml_consistency", "check_release_yaml_consistency"]
+			steps: [
+				for s in _setUp {s},
+				{name: "Prepare the Kotlin/Native toolchain", run: "mise run ci:konan-bootstrap"},
+				{name: "Linux tests", run: "mise run ci:test-linux"},
+			]
+		}
+		macos: #KotlinNativeJob & {
+			"runs-on": runners.macos
+			needs:     ["linux"]
+			steps: [
+				for s in _setUp {s},
+				{name: "macOS tests and lint", run: "mise run ci:test-macos"},
+			]
+		}
+		// There is no mingwX64 product target yet, so this job cannot run the Kotlin/Native suite.
+		// It still installs the pinned toolchain and runs the portable script tests.
+		windows: {
+			"runs-on":         runners.windows
+			needs:             ["linux"]
+			"timeout-minutes": timeouts.windows
+			steps: [
+				commonSteps.checkout,
+				commonSteps.mise,
+				{name: "Script tests", shell: "bash", run: "mise run test-scripts"},
+			]
+		}
+		gate: {
+			name:      "pipeline / gate"
+			"runs-on": runners.linux
+			needs:     ["linux", "macos", "windows"]
+			if:        "always()"
+			steps: [{
+				name: "All required jobs passed"
+				run: """
+					test "${{ needs.linux.result }}" = success
+					test "${{ needs.macos.result }}" = success
+					test "${{ needs.windows.result }}" = success
+					"""
+			}]
+		}
+	}
+}
