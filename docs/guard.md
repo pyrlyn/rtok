@@ -10,7 +10,7 @@ Code: `rtok/src/nativeMain/kotlin/rtok/plugins/guard/`.
 - **Keys.** Read: `read\t<path>[\t<offset>:<limit>:<pages>]`, the path resolved lexically against the hook cwd
   (`..` or a relative path without cwd → no key). Bash: `bash\t[<cwd>\t]<command>` for read-only commands only
   (ls, cat, head, tail, grep, rg, find, tree, wc, jq, print-only sed, awk without writers, listing git forms,
-  `cargo metadata`); whitespace is normalised, the `rtok run --` wrap and the POSIX run guard are stripped,
+  `cargo metadata`); whitespace is normalised, the `rtok run --` wrap and the legacy POSIX run guard are stripped,
   absolute `cd … &&` hops are kept verbatim, relative hops are never keyed. A sub-agent's key carries its id.
 - **Invalidation.** A mutating Bash clears every `bash` and `read` key; Edit/Write clear `bash` keys and that
   file's `read\t<path>` keys (all reads when the path has no identity); a `cd` hop clears `bash` keys.
