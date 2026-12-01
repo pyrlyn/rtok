@@ -105,7 +105,7 @@ class ServerTest {
 
     @Test fun pingRepliesWithTheDisplayName() {
         val (cfg, _) = diskConfig("mcp-ping")
-        Server.open(cfg, "mcp-t6").use { s -> assertEquals("MCP Claude жив", text(call(s, "ping", """{"agent":"Claude"}"""))) }
+        Server.open(cfg, "mcp-t6").use { s -> assertEquals("MCP Claude is alive", text(call(s, "ping", """{"agent":"Claude"}"""))) }
     }
 
     @Test fun failedCallSetsIsErrorAndNeverDoublesThePrefix() {
@@ -145,7 +145,7 @@ class ServerTest {
 
     @Test fun oneShotCallUsesTheSameInvokeAsToolsCall() {
         val (cfg, _) = diskConfig("mcp-oneshot")
-        assertEquals("MCP x жив", Mcp.call(cfg, "ping", Json.parseToJsonElement("""{"agent":"x"}""")))
+        assertEquals("MCP x is alive", Mcp.call(cfg, "ping", Json.parseToJsonElement("""{"agent":"x"}""")))
         assertEquals("unknown tool: nope", runCatching { Mcp.call(cfg, "nope", null) }.exceptionOrNull()?.message)
     }
 

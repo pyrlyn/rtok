@@ -30,7 +30,7 @@ object Tools {
     val PING =
         ToolDef(
             "ping",
-            "Alive check. Returns MCP <agent> жив for the host display name.",
+            "Alive check. Returns MCP <agent> is alive for the host display name.",
             StrictJson.parse("""{"type":"object","properties":{"agent":{"type":"string"}}}"""),
         )
 
@@ -129,7 +129,7 @@ object Tools {
             }
         }
 
-    fun pingText(agent: String) = "MCP $agent жив"
+    fun pingText(agent: String) = "MCP $agent is alive"
 
     private fun expand(
         cx: Runtime,
