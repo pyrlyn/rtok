@@ -21,8 +21,6 @@ Day to day, prefer the mise tasks: `mise run test-smart` and `mise run build-sma
 full or an affected Gradle run). `mise run test` is the full host suite. Other targets:
 `-Prtok.allTargets=true`. Toolchain details: [toolchain.md](toolchain.md).
 
-Translations of the setup docs: [Русский](docs/ru/README.md), [Українська](docs/uk/README.md).
-
 ## CI is defined in CUE
 
 GitHub Actions CI is written in [CUE](https://cuelang.org), not YAML: the source is typed and

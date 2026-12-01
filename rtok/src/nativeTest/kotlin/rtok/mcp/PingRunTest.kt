@@ -55,12 +55,12 @@ class PingRunTest {
         val ok =
             PingRun(probe = { l, a, _ ->
                 seen = l
-                Result.success("MCP $a жив\n")
+                Result.success("MCP $a is alive\n")
             }).check(cfg, t, T)
-        assertTrue(ok.ok && ok.mode == PingRun.SERVER_ONLY && ok.reply == "MCP Windsurf жив", "$ok")
+        assertTrue(ok.ok && ok.mode == PingRun.SERVER_ONLY && ok.reply == "MCP Windsurf is alive", "$ok")
         assertEquals(Launch("/x/rtok", listOf("mcp", "--host", "windsurf"), emptyList()), seen)
         val wrong = PingRun(probe = { _, _, _ -> Result.success("hi") }).check(cfg, t, T)
-        assertEquals("reply was \"hi\", expected \"MCP Windsurf жив\"", wrong.reason)
+        assertEquals("reply was \"hi\", expected \"MCP Windsurf is alive\"", wrong.reason)
         removeDirAll(dir)
     }
 
@@ -69,7 +69,7 @@ class PingRunTest {
         val run =
             PingRun(capture = { bin, args, _ ->
                 asked += bin
-                if (bin == "cursor-agent") throw IllegalStateException("not found") else "MCP Cursor жив\n".also { assertTrue(args[1].contains("agent=\"Cursor\"")) }
+                if (bin == "cursor-agent") throw IllegalStateException("not found") else "MCP Cursor is alive\n".also { assertTrue(args[1].contains("agent=\"Cursor\"")) }
             })
         val r = run.check(Config(), target("cursor", Kind.Cli, "Cursor"), T)
         assertTrue(r.ok && r.mode == "chat", "$r")
@@ -81,8 +81,8 @@ class PingRunTest {
     @Test fun pingReplyNeedsTheListedToolAndTheCallAnswer() {
         fun v(s: String) = Json.parseToJsonElement(s)
         val list = v("""{"id":2,"result":{"tools":[{"name":"ping"}]}}""")
-        val reply = v("""{"id":"3","result":{"content":[{"type":"text","text":" MCP X жив "}]}}""")
-        assertEquals("MCP X жив", PingRun.pingReply(listOf(list, reply), T))
+        val reply = v("""{"id":"3","result":{"content":[{"type":"text","text":" MCP X is alive "}]}}""")
+        assertEquals("MCP X is alive", PingRun.pingReply(listOf(list, reply), T))
         assertEquals("the ping tool is missing", assertFailsWith<PingFailure> { PingRun.pingReply(listOf(reply), T) }.message)
         assertEquals("timed out after 5s", assertFailsWith<PingFailure> { PingRun.pingReply(listOf(list), T) }.message)
         val err = v("""{"id":3,"result":{"isError":true,"content":[{"type":"text","text":"boom"}]}}""")
@@ -90,13 +90,13 @@ class PingRunTest {
     }
 
     @Test fun textAndJsonRendering() {
-        val chat = PingReport("claude", "cli", "Claude Code", "chat", "MCP Claude Code жив", true, null)
-        val server = PingReport("windsurf", "desktop", "Windsurf", PingRun.SERVER_ONLY, "MCP Windsurf жив", true, null)
+        val chat = PingReport("claude", "cli", "Claude Code", "chat", "MCP Claude Code is alive", true, null)
+        val server = PingReport("windsurf", "desktop", "Windsurf", PingRun.SERVER_ONLY, "MCP Windsurf is alive", true, null)
         val bad = PingReport("zed", "desktop", "Zed", PingRun.SERVER_ONLY, "", false, "boom")
-        assertEquals("MCP Claude Code жив\n", PingRun.renderText(listOf(chat)))
+        assertEquals("MCP Claude Code is alive\n", PingRun.renderText(listOf(chat)))
         val many = PingRun.renderText(listOf(chat, server, bad))
-        assertTrue(many.startsWith("Claude Code: MCP Claude Code жив\nPaste into Windsurf:\n"), many)
-        assertTrue("Checked the configured server, not whether Windsurf loaded it: MCP Windsurf жив\n" in many, many)
+        assertTrue(many.startsWith("Claude Code: MCP Claude Code is alive\nPaste into Windsurf:\n"), many)
+        assertTrue("Checked the configured server, not whether Windsurf loaded it: MCP Windsurf is alive\n" in many, many)
         assertTrue(many.endsWith("Paste into Zed:\n${Ping.promptFor("Zed")}\n\nZed: boom\n"), many)
         assertEquals(
             """{"agent":"zed","variant":"desktop","mode":"server-only","reply":"","ok":false,"reason":"boom"}""",

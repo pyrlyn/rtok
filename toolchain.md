@@ -55,8 +55,6 @@ Job order:
 
 The release workflow is unchanged and still triggered by hand.
 
-Translations: [Русский](docs/ru/toolchain.md), [Українська](docs/uk/toolchain.md).
-
 ## Update
 Bump the version in `mise.toml`; for Gradle also run `./gradlew wrapper --gradle-version <v>`.
 The global `~/.config/mise/config.toml` is never touched.
