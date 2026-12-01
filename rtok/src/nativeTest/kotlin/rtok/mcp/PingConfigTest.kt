@@ -54,7 +54,7 @@ class PingConfigTest {
 
     @Test fun headlessHostsHaveAShapeAndPromptNamesTheAgent() {
         Ping.HEADLESS.forEach { assertNotNull(Ping.shapeFor(it.host), it.host) }
-        assertEquals("MCP Claude Code жив", Ping.pingText("Claude Code"))
+        assertEquals("MCP Claude Code is alive", Ping.pingText("Claude Code"))
         assertTrue(Ping.promptFor("Codex CLI").contains("agent=\"Codex CLI\""))
     }
 }

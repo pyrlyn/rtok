@@ -68,7 +68,7 @@ object Ping {
         )
 
     /** The ping tool's reply; the display name is what `agents list` prints. */
-    fun pingText(agent: String) = "MCP $agent жив"
+    fun pingText(agent: String) = "MCP $agent is alive"
 
     fun promptFor(display: String) = "Call the rtok MCP tool \"ping\" with agent=\"$display\" and reply with its result only, nothing else."
 

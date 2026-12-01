@@ -2,8 +2,7 @@
 
 ## Environment
 - Install the pinned toolchain with `mise install` (versions in `mise.toml`). Details:
-  [toolchain.md](toolchain.md). Translations: [docs/ru/AGENTS.md](docs/ru/AGENTS.md),
-  [docs/uk/AGENTS.md](docs/uk/AGENTS.md).
+  [toolchain.md](toolchain.md).
 - Run builds and tests through mise: `mise run <task>` or `mise exec -- <command>`. Do not
   install JDK, Kotlin, Gradle, Python or the other tools by hand or with Homebrew.
 
@@ -34,6 +33,9 @@
 
 ## Higher-level rules
 - If an `AGENTS.md` or `CLAUDE.md` exists higher in the tree, follow it too; on conflict, ask the creator.
+
+## Language
+- Documentation, comments and user-facing strings are English only.
 
 ## Git
 - Commit locally in small green steps. Do not push `main` and never force-push; every change ends in a PR.

@@ -17,7 +17,7 @@ class McpPingE2eSpec :
                     )
                     s.rtok("mcp", "ping", "windsurf", "--timeout", "30").also {
                         it.code shouldBe 0
-                        it.out shouldContain "Checked the configured server, not whether Windsurf loaded it: MCP Windsurf жив"
+                        it.out shouldContain "Checked the configured server, not whether Windsurf loaded it: MCP Windsurf is alive"
                     }
                     s.rtok("mcp", "ping", "windsurf", "--json", "--timeout", "30").out shouldContain "\"ok\":true"
                 }
