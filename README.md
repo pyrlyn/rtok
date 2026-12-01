@@ -28,16 +28,27 @@ validated against the official GitHub Actions schema (`cue.dev/x/githubactions`)
 timeouts and SHA-pinned actions are named once and reused, so a typo or a wrong type fails before
 anything runs.
 
-- Source: `ci/cue/` (`ci.cue` for the workflow, `actions.cue` for the pinned actions,
-  `cue.mod/module.cue` for the module). The CUE CLI is pinned in `mise.toml`.
+- Source: `ci/cue/` (`ci.cue` for the workflow, `cue.mod/module.cue` for the module). The CUE CLI
+  is pinned in `mise.toml`.
+- Shared parts: the checkout, mise install and cache steps and their SHA-pinned actions come from
+  the shared module [`github.com/pyrlyn/ci@v0`](https://github.com/pyrlyn/ci) (`import
+  "github.com/pyrlyn/ci/steps"`: `#Checkout`, `#MiseInstall`, `#Cache`). Runners, the jobs, the
+  Kotlin/Native toolchain, cache keys and tests stay in `ci.cue`. Bump an action in pyrlyn/ci.
+- How the shared module is resolved: CUE fetches dependencies from an OCI registry, and the module
+  is not published yet. Until then `ci/cue/cue.mod/local-module.cue` replaces it with a checkout of
+  pyrlyn/ci at the commit pinned in `scripts/ci/cue-ci.sh`, which the script fetches into
+  `ci/cue/.deps/` (git-ignored). Once `v0.1.0` is on GHCR, the replace and the fetch go away and
+  `mise.toml` sets `CUE_REGISTRY=github.com/pyrlyn=ghcr.io/pyrlyn,registry.cue.works`.
 - Output: `.github/workflows/ci.yml`. It is generated; never edit it by hand.
-- Regenerate after changing the CUE: `mise run ci:gen` (it runs `cue vet` and
-  `cue export . -e workflows.ci --out yaml` in `ci/cue`; see `scripts/ci/cue-ci.sh`). Commit both.
+- Regenerate after changing the CUE or the pinned pyrlyn/ci commit: `mise run ci:gen` (it fetches
+  the shared module, runs `cue vet` and `cue export . -e workflows.ci --out yaml` in `ci/cue`; see
+  `scripts/ci/cue-ci.sh`). Commit both.
 - The `check_yaml_consistency` job runs `mise run ci:check` and fails when `ci.yml` does not match
   the CUE source.
 
 A standalone, table-driven illustration of the same Linux-gate then macOS+Windows pipeline lives in
-[`ci/cue-example/`](ci/cue-example/). It is its own CUE module and is not used to generate `ci.yml`.
+[`ci/cue-example/`](ci/cue-example/). It is its own CUE module, takes its
+steps from the same shared module, and is not used to generate `ci.yml`.
 
 Details: [toolchain.md](toolchain.md#ci).
 

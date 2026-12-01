@@ -2,7 +2,10 @@
 // never edit the YAML by hand. The `check_yaml_consistency` job fails when it is out of date.
 package ci
 
-import "cue.dev/x/githubactions"
+import (
+	"cue.dev/x/githubactions"
+	"github.com/pyrlyn/ci/steps"
+)
 
 // Runners. macos-15 is Apple Silicon; Intel macOS is not supported.
 runners: {
@@ -40,18 +43,18 @@ sharedBuilds: {
 // in mise.toml, its targets the bootstrap project.
 _konanCacheKey: "konan-${{ runner.os }}-"
 
+// Action pins and the step shapes come from the shared module github.com/pyrlyn/ci (package steps);
+// what each step does here (which repo, which cache key) is rtok's own.
 commonSteps: {
-	checkout: {uses: actions.checkout.ref}
-	packages: {
-		uses: actions.checkout.ref
+	checkout: steps.#Checkout
+	packages: steps.#Checkout & {
 		with: {repository: sharedRepo.repository, ref: sharedRepo.ref, path: sharedRepo.path}
 	}
 	// Installs every tool in mise.toml (JDK, Kotlin, Gradle, Python, Rust, CMake, Ninja, tree-sitter, CUE),
 	// so CI and developers build with the same versions; mise-action caches the installs.
 	// Rust (wasm demo guest for the WASM plugin tests) comes from this pin too, not a separate action.
-	mise: {uses: actions.mise.ref}
-	konanCache: {
-		uses: actions.cache.ref
+	mise: steps.#MiseInstall
+	konanCache: steps.#Cache & {
 		with: {
 			path:           "~/.konan"
 			key:            "\(_konanCacheKey)${{ hashFiles('mise.toml', 'scripts/ci/konan-bootstrap/**') }}"
