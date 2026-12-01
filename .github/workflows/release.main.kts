@@ -119,7 +119,7 @@ workflow(
     sourceFile = __FILE__,
     targetFileName = "release.yml",
     preamble = Preamble.WithOriginalAfter("DO NOT EDIT: generated from release.main.kts; edit that file and run it to regenerate."),
-    // A consistency job here would only run on a release; ci.main.kts checks release.yml on every push and PR instead.
+    // A consistency job here would only run on a release; the CI workflow (ci/cue) checks release.yml on every push and PR instead.
     consistencyCheckJobConfig = ConsistencyCheckJobConfig.Disabled,
 ) {
     val checks =
