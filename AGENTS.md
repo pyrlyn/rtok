@@ -1,5 +1,12 @@
 # Agent rules for rtok
 
+## Environment
+- Install the pinned toolchain with `mise install` (versions in `mise.toml`). Details:
+  [toolchain.md](toolchain.md). Translations: [docs/ru/AGENTS.md](docs/ru/AGENTS.md),
+  [docs/uk/AGENTS.md](docs/uk/AGENTS.md).
+- Run builds and tests through mise: `mise run <task>` or `mise exec -- <command>`. Do not
+  install JDK, Kotlin, Gradle, Python or the other tools by hand or with Homebrew.
+
 ## Builds and tests: use the smart tasks
 - Default: `mise run test-smart` (tests) and `mise run build-smart` (build). The script
   `scripts/smart.py` picks the run itself and prints the decision and the reason.
@@ -12,8 +19,8 @@
 - Otherwise it runs **AFFECTED**: the changed modules plus every module that depends on them.
 - Diff base: `--base <ref>`, else `$SMART_BASE`, else `git merge-base HEAD origin/main`; uncommitted
   and untracked files count too. `mise run test-affected` / `build-affected` force the affected run.
-- **Always run a full run before a release or a merge**: `./gradlew macosArm64Test cliTest e2eTest`
-  (and `./gradlew :rtok:linkReleaseExecutableMacosArm64` for a release).
+- **Always run a full run before a release or a merge**: `mise run test`
+  (and `mise run release` for a release binary).
 
 ## Testing
 - Packages/libraries contain only tests of the package itself. Tests that verify the app

@@ -8,13 +8,20 @@ and can proxy model APIs so prompts and tool results use fewer tokens. It includ
 
 ## Quick start
 
+Install [mise](https://mise.jdx.dev), then from the repo root:
+
 ```bash
-mise install                                        # JDK, Kotlin, Gradle, Rust, cmake, tree-sitter CLI
-./gradlew macosArm64Test                            # build and test (macOS arm64)
-./gradlew :rtok:linkReleaseExecutableMacosArm64     # -> rtok/build/bin/macosArm64/releaseExecutable/rtok.kexe
+mise install                                              # pins in mise.toml: JDK, Kotlin, Gradle, Python, Rust, cmake, ninja, tree-sitter CLI
+mise exec -- ./gradlew macosArm64Test                     # build and test (macOS arm64)
+mise exec -- ./gradlew :rtok:linkReleaseExecutableMacosArm64
+# -> rtok/build/bin/macosArm64/releaseExecutable/rtok.kexe
 ```
 
-Other targets: `-Prtok.allTargets=true`. Toolchain details: [toolchain.md](toolchain.md).
+Day to day, prefer the mise tasks: `mise run test-smart` and `mise run build-smart` (they pick a
+full or an affected Gradle run). `mise run test` is the full host suite. Other targets:
+`-Prtok.allTargets=true`. Toolchain details: [toolchain.md](toolchain.md).
+
+Translations of the setup docs: [Русский](docs/ru/README.md), [Українська](docs/uk/README.md).
 
 ## Documentation
 
