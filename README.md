@@ -11,7 +11,7 @@ and can proxy model APIs so prompts and tool results use fewer tokens. It includ
 Install [mise](https://mise.jdx.dev), then from the repo root:
 
 ```bash
-mise install                                              # pins in mise.toml: JDK, Kotlin, Gradle, Python, Rust, cmake, ninja, tree-sitter CLI
+mise install                                              # pins in mise.toml: JDK, Kotlin, Gradle, Python, Rust, cmake, ninja, tree-sitter CLI, CUE
 mise exec -- ./gradlew macosArm64Test                     # build and test (macOS arm64)
 mise exec -- ./gradlew :rtok:linkReleaseExecutableMacosArm64
 # -> rtok/build/bin/macosArm64/releaseExecutable/rtok.kexe
@@ -23,13 +23,25 @@ full or an affected Gradle run). `mise run test` is the full host suite. Other t
 
 Translations of the setup docs: [Русский](docs/ru/README.md), [Українська](docs/uk/README.md).
 
-## CUE CI experiment
+## CI is defined in CUE
 
-[`ci/cue/`](ci/cue/) is an illustrative CUE description of the current GitHub Actions CI, built on the mise-based setup. It is not a replacement for the production workflow in [`.github/workflows/ci.main.kts`](.github/workflows/ci.main.kts).
+GitHub Actions CI is written in [CUE](https://cuelang.org), not YAML: the source is typed and
+validated against the official GitHub Actions schema (`cue.dev/x/githubactions`), and runners,
+timeouts and SHA-pinned actions are named once and reused, so a typo or a wrong type fails before
+anything runs.
 
-CUE adds a typed `#Workflow` schema ([`cue.dev/x/githubactions`](https://cue.dev/docs/getting-started-with-github-actions-cue/)), a single OS/target table from which the Linux, macOS and Windows jobs are computed (Linux is the platform gate; macOS and Windows then run in parallel), and `cue vet` before a push. Action `with` inputs and `${{ }}` expressions stay untyped strings, and using CUE means another toolchain (`cue`) next to mise.
+- Source: `ci/cue/` (`ci.cue` for the workflow, `actions.cue` for the pinned actions,
+  `cue.mod/module.cue` for the module). The CUE CLI is pinned in `mise.toml`.
+- Output: `.github/workflows/ci.yml`. It is generated; never edit it by hand.
+- Regenerate after changing the CUE: `mise run ci:gen` (it runs `cue vet` and
+  `cue export . -e workflows.ci --out yaml` in `ci/cue`; see `scripts/ci/cue-ci.sh`). Commit both.
+- The `check_yaml_consistency` job runs `mise run ci:check` and fails when `ci.yml` does not match
+  the CUE source.
 
-The hand-written YAML at [`.github/workflows/ci-cue.yml`](.github/workflows/ci-cue.yml) is meant to match `cue export` and only runs on `workflow_dispatch`. It was not generated locally because `cue` is not installed on the authoring machine; a consistency job in that workflow installs CUE via mise on the runner and diffs the export. The expensive platform jobs stay off unless the `run_qa` input is set.
+A standalone, table-driven illustration of the same Linux-gate then macOS+Windows pipeline lives in
+[`ci/cue-example/`](ci/cue-example/). It is its own CUE module and is not used to generate `ci.yml`.
+
+Details: [toolchain.md](toolchain.md#ci).
 
 ## Documentation
 

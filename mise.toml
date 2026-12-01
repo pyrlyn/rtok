@@ -3,13 +3,14 @@
 # Keep `gradle` in step with gradle/wrapper/gradle-wrapper.properties.
 [tools]
 java = "temurin-25.0.5+8.0.LTS"   # JDK for Gradle and the Kotlin daemon
-kotlin = "2.4.21"                 # CLI compiler for .main.kts CI scripts; matches the Gradle plugin
+kotlin = "2.4.21"                 # CLI compiler for release.main.kts; matches the Gradle plugin
 gradle = "9.8.2"                  # same as the wrapper
 python = "3.12.15"                # scripts/smart.py, coverage, size_check, and scripts unit tests
 rust = "1.99.1"                   # builds the Rust wasm demo guest (wasm32-unknown-unknown) used by WASM plugin tests
 cmake = "4.4.4"                   # native C builds (tree-sitter grammars, zstd)
 ninja = "1.13.2"
 tree-sitter = "0.27.1"            # tree-sitter CLI: regenerates grammar parser.c where needed
+cue = "0.18.0"                    # CUE CLI: ci/cue -> .github/workflows/ci.yml (mise run ci:gen)
 
 # Smart runs (scripts/smart.py): FULL or AFFECTED, decided from the git diff; see AGENTS.md.
 [tasks.test-smart]
@@ -55,3 +56,26 @@ run = "python3 scripts/size_check.py"
 [tasks.test-scripts]
 description = "Unit tests of scripts/smart.py"
 run = "python3 -m unittest discover -s scripts"
+
+# CI (ci/cue, toolchain.md). ci.yml is generated from CUE; these are also the commands the CI jobs run.
+[tasks."ci:gen"]
+description = "Vet ci/cue and regenerate .github/workflows/ci.yml"
+run = "bash scripts/ci/cue-ci.sh gen"
+[tasks."ci:check"]
+description = "Vet ci/cue, regenerate ci.yml and fail when it differs from the committed file"
+run = "bash scripts/ci/cue-ci.sh check"
+# buildSrc CrossCc needs Kotlin/Native's clang and sysroot in ~/.konan while the build is still configuring, and
+# only linking a Kotlin/Native target downloads them, so a throwaway project does that first (a no-op once cached).
+[tasks."ci:konan-bootstrap"]
+description = "Download the Kotlin/Native toolchain for the Linux targets into ~/.konan"
+run = "KOTLIN_VERSION=$(mise current kotlin) ./gradlew -p scripts/ci/konan-bootstrap linkDebugExecutableLinuxX64 linkDebugExecutableLinuxArm64 --console=plain"
+# On a Linux x64 host cliTest and e2eTest pick linuxX64; allTargets adds the linux targets to the build.
+# Lint stays off here: the test tasks depend on ktlintCheck and detekt of every source set, macOS ones included, and
+# those pull in the macOS C compile (xcrun), which a Linux host cannot run. ci:test-macos lints.
+# --continue reports every failing Linux test group at once instead of stopping at the first.
+[tasks."ci:test-linux"]
+description = "Linux CI suite: linuxX64Test, cliTest and e2eTest for all targets, lint off"
+run = "./gradlew -Prtok.allTargets=true linuxX64Test cliTest e2eTest -x ktlintCheck -x detekt --continue --console=plain"
+[tasks."ci:test-macos"]
+description = "macOS CI suite: macosArm64Test, cliTest and e2eTest (with lint)"
+run = "./gradlew macosArm64Test cliTest e2eTest --console=plain"
