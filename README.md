@@ -23,6 +23,14 @@ full or an affected Gradle run). `mise run test` is the full host suite. Other t
 
 Translations of the setup docs: [Русский](docs/ru/README.md), [Українська](docs/uk/README.md).
 
+## CUE CI experiment
+
+[`ci/cue/`](ci/cue/) is an illustrative CUE description of the current GitHub Actions CI, built on the mise-based setup. It is not a replacement for the production workflow in [`.github/workflows/ci.main.kts`](.github/workflows/ci.main.kts).
+
+CUE adds a typed `#Workflow` schema ([`cue.dev/x/githubactions`](https://cue.dev/docs/getting-started-with-github-actions-cue/)), a single OS/target table from which the Linux, macOS and Windows jobs are computed (Linux is the platform gate; macOS and Windows then run in parallel), and `cue vet` before a push. Action `with` inputs and `${{ }}` expressions stay untyped strings, and using CUE means another toolchain (`cue`) next to mise.
+
+The hand-written YAML at [`.github/workflows/ci-cue.yml`](.github/workflows/ci-cue.yml) is meant to match `cue export` and only runs on `workflow_dispatch`. It was not generated locally because `cue` is not installed on the authoring machine; a consistency job in that workflow installs CUE via mise on the runner and diffs the export. The expensive platform jobs stay off unless the `run_qa` input is set.
+
 ## Documentation
 
 All pages, grouped, are listed in [docs/README.md](docs/README.md). The main ones:

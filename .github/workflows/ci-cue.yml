@@ -1,0 +1,113 @@
+name: CI (CUE example)
+"on":
+  workflow_dispatch:
+    inputs:
+      run_qa:
+        description: Also run the Linux, macOS and Windows QA jobs (expensive; this workflow is an example, not production CI)
+        default: false
+        type: boolean
+jobs:
+  cue_consistency:
+    name: Check CUE export consistency
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: jdx/mise-action@v5.2.4
+        with:
+          install: false
+          cache: false
+      - name: Install CUE and verify export
+        run: |
+          set -euo pipefail
+          mise install cue@0.18.0
+          mise exec cue@0.18.0 -- cue version
+          cd ci/cue
+          mise exec cue@0.18.0 -- cue mod tidy
+          mise exec cue@0.18.0 -- cue vet -c
+          mise exec cue@0.18.0 -- cue export --out yaml -e workflows.ci --outfile "${RUNNER_TEMP}/ci-cue.yml"
+          diff -u ../../.github/workflows/ci-cue.yml "${RUNNER_TEMP}/ci-cue.yml"
+    timeout-minutes: 10
+  linux:
+    needs:
+      - cue_consistency
+    runs-on: ubuntu-latest
+    env:
+      SHARED_SETTINGS_DIR: "${{ github.workspace }}/packages/shared-settings"
+      KOTLIN_WASM_DIR: "${{ github.workspace }}/packages/pyrlyn-wasm"
+      KOTLIN_SNAPSHOT_DIR: "${{ github.workspace }}/packages/pyrlyn-snapshot"
+      KOTLIN_WEBGL_DIR: "${{ github.workspace }}/packages/pyrlyn-webgl"
+      KOTLIN_KIT_DIR: "${{ github.workspace }}/packages/pyrlyn-kit"
+      KOTLIN_TASKBOARD_DIR: "${{ github.workspace }}/packages/pyrlyn-taskboard"
+    if: "${{ inputs.run_qa }}"
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: pyrlyn/packages
+          ref: cc286918bf40a71aa09dd5cfcf6497fc173d36de
+          path: packages
+      - uses: jdx/mise-action@v5.2.4
+      - uses: actions/cache@v6.1.0
+        with:
+          path: ~/.konan
+          key: "konan-${{ runner.os }}-${{ hashFiles('mise.toml', 'scripts/ci/konan-bootstrap/**') }}"
+          restore-keys: "konan-${{ runner.os }}-"
+      - name: Prepare the Kotlin/Native toolchain
+        run: KOTLIN_VERSION=$(mise current kotlin) mise exec -- ./gradlew -p scripts/ci/konan-bootstrap linkDebugExecutableLinuxX64 linkDebugExecutableLinuxArm64 --console=plain
+      - run: mise exec -- ./gradlew -Prtok.allTargets=true linuxX64Test cliTest e2eTest -x ktlintCheck -x detekt --continue --console=plain
+    timeout-minutes: 120
+  macos:
+    needs:
+      - linux
+    runs-on: macos-15
+    env:
+      SHARED_SETTINGS_DIR: "${{ github.workspace }}/packages/shared-settings"
+      KOTLIN_WASM_DIR: "${{ github.workspace }}/packages/pyrlyn-wasm"
+      KOTLIN_SNAPSHOT_DIR: "${{ github.workspace }}/packages/pyrlyn-snapshot"
+      KOTLIN_WEBGL_DIR: "${{ github.workspace }}/packages/pyrlyn-webgl"
+      KOTLIN_KIT_DIR: "${{ github.workspace }}/packages/pyrlyn-kit"
+      KOTLIN_TASKBOARD_DIR: "${{ github.workspace }}/packages/pyrlyn-taskboard"
+    if: "${{ inputs.run_qa }}"
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: pyrlyn/packages
+          ref: cc286918bf40a71aa09dd5cfcf6497fc173d36de
+          path: packages
+      - uses: jdx/mise-action@v5.2.4
+      - uses: actions/cache@v6.1.0
+        with:
+          path: ~/.konan
+          key: "konan-${{ runner.os }}-${{ hashFiles('mise.toml', 'scripts/ci/konan-bootstrap/**') }}"
+          restore-keys: "konan-${{ runner.os }}-"
+      - run: mise exec -- ./gradlew macosArm64Test cliTest e2eTest --console=plain
+    timeout-minutes: 120
+  windows:
+    needs:
+      - linux
+    runs-on: windows-latest
+    if: "${{ inputs.run_qa }}"
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: jdx/mise-action@v5.2.4
+      - name: Script tests
+        run: mise run test-scripts
+        shell: bash
+    timeout-minutes: 30
+  gate:
+    name: pipeline / gate
+    needs:
+      - linux
+      - macos
+      - windows
+    runs-on: ubuntu-latest
+    if: "${{ always() && inputs.run_qa }}"
+    steps:
+      - name: All required jobs passed
+        run: |
+          test "${{ needs.linux.result }}" = success
+          test "${{ needs.macos.result }}" = success
+          test "${{ needs.windows.result }}" = success
+permissions:
+  contents: read

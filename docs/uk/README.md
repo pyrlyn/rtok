@@ -24,6 +24,14 @@ mise exec -- ./gradlew :rtok:linkReleaseExecutableMacosArm64
 тестів хоста. Інші цілі: `-Prtok.allTargets=true`. Подробиці toolchain:
 [toolchain.md](toolchain.md) (англійський оригінал: [toolchain.md](../../toolchain.md)).
 
+## Експеримент: CI на CUE
+
+[`ci/cue/`](../../ci/cue/) — навчальний опис поточного CI в GitHub Actions мовою CUE, поверх уже прийнятої схеми з mise. Це не заміна робочого воркфлоу в [`.github/workflows/ci.main.kts`](../../.github/workflows/ci.main.kts).
+
+CUE дає типізовану схему `#Workflow` ([`cue.dev/x/githubactions`](https://cue.dev/docs/getting-started-with-github-actions-cue/)), одну таблицю ОС і цілей, з якої обчислюються завдання Linux, macOS і Windows (спочатку Linux як гейт, далі macOS і Windows паралельно), і перевірку `cue vet` перед пушем. Входи екшенів (`with`) і вирази `${{ }}` лишаються нетипізованими рядками, а для CUE потрібна ще одна утиліта (`cue`) поруч із mise.
+
+YAML у [`.github/workflows/ci-cue.yml`](../../.github/workflows/ci-cue.yml) написаний вручну так, щоб збігатися з `cue export`, і запускається лише за `workflow_dispatch`. Локально його не генерували: `cue` на машині, де готували приклад, не встановлено. Перевірочне завдання в цьому воркфлоу ставить CUE через mise на раннері й звіряє експорт. Дорогі завдання за платформами не стартують, доки не ввімкнено вхід `run_qa`.
+
 ## Документація
 
 Усі сторінки, за групами, перелічені в [docs/README.md](../README.md). Основні:
