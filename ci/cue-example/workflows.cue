@@ -2,21 +2,23 @@
 // This is not the production source. Production lives in ci/cue/ and
 // generates .github/workflows/ci.yml with `mise run ci:gen`.
 //
-//   cue vet -c ./ci/cue-example
-//   cue export ./ci/cue-example --out yaml -e workflows.example
+//   cd ci/cue-example
+//   cue vet -c .
+//   cue export . --out yaml -e workflows.example
 //
-// Action pins below match ci/cue/actions.cue (commit SHAs). Test steps
+// Checkout, mise and cache steps (and their SHA pins) come from the shared
+// module github.com/pyrlyn/ci, like production. Run `mise run ci:gen` once
+// first: it fetches that module into ci/cue/.deps, which
+// cue.mod/local-module.cue points at until the module is published. Test steps
 // use the same mise tasks as production (`ci:test-linux`, `ci:test-macos`,
 // `test-scripts`). The interesting difference is that the Linux, macOS
 // and Windows jobs are computed from a typed OS table.
 package example
 
-import "cue.dev/x/githubactions"
-
-// SHA pins, same as production ci/cue/actions.cue.
-_checkout: "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"
-_mise:     "jdx/mise-action@6be3c7ed4c21d4f76b208d351d95aac273ebb76d"
-_cache:    "actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9"
+import (
+	"cue.dev/x/githubactions"
+	"github.com/pyrlyn/ci/steps"
+)
 
 _packagesRef: "cc286918bf40a71aa09dd5cfcf6497fc173d36de"
 
@@ -90,10 +92,9 @@ _oses: {
 	}
 }
 
-_checkoutRtok: {uses: _checkout}
+_checkoutRtok: steps.#Checkout
 
-_checkoutPackages: {
-	uses: _checkout
+_checkoutPackages: steps.#Checkout & {
 	with: {
 		repository: "pyrlyn/packages"
 		ref:        _packagesRef
@@ -101,10 +102,9 @@ _checkoutPackages: {
 	}
 }
 
-_installMise: {uses: _mise}
+_installMise: steps.#MiseInstall
 
-_cacheKonan: {
-	uses: _cache
+_cacheKonan: steps.#Cache & {
 	with: {
 		path:           "~/.konan"
 		key:            "konan-${{ runner.os }}-${{ hashFiles('mise.toml', 'scripts/ci/konan-bootstrap/**') }}"

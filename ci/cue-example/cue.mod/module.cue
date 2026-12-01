@@ -7,4 +7,7 @@ deps: {
 		v:       "v0.12.0"
 		default: true
 	}
+	"github.com/pyrlyn/ci@v0": {
+		v: "v0.1.0"
+	}
 }
