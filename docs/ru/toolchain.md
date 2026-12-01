@@ -24,29 +24,26 @@ mise run test-smart   # повседневные тесты; `mise run test` —
 | Инструмент | Зачем |
 |---|---|
 | java (Temurin LTS) | запускает Gradle и демон Kotlin |
-| kotlin | CLI `kotlin` для `release.main.kts` (workflow релиза); та же версия, что у плагина Gradle |
+| kotlin | CLI `kotlin` для CI-скриптов `.main.kts`; та же версия, что у плагина Gradle |
 | gradle | совпадает с `gradle/wrapper/gradle-wrapper.properties` (точка входа по-прежнему wrapper) |
 | python | `scripts/smart.py`, `coverage.py`, `size_check.py` и `mise run test-scripts` |
 | rust | собирает Rust wasm-демо, которым пользуются тесты WASM-плагинов |
 | cmake, ninja | нативные сборки C (грамматики tree-sitter, zstd) |
 | tree-sitter | CLI, чтобы заново сгенерировать `parser.c` грамматики, когда это нужно |
-| cue | CLI CUE: генерирует `.github/workflows/ci.yml` из `ci/cue/` (`mise run ci:gen`) |
 
 Не в mise: у zstd нет пакета mise; его исходники на C собирает Gradle cinterop.
 mold и rust-lld в этот toolchain не входят.
 
 ## CI
 
-`.github/workflows/ci.yml` генерируется из пакета CUE в `ci/cue/` командой `mise run ci:gen`
-(`cue vet`, затем `cue export`; YAML вручную не редактируют). Пакет проверяет workflow
-официальной схемой `cue.dev/x/githubactions`; actions закреплены по SHA коммитов в
-`ci/cue/actions.cue`. Каждый job ставит зафиксированные инструменты через `jdx/mise-action`
-(`mise install`) и запускает все команды через mise (задачи `mise run ci:*` или `mise exec -- ...`). Сам Gradle берётся из
+`.github/workflows/ci.yml` генерируется из `.github/workflows/ci.main.kts` (YAML вручную не
+редактируют). Каждый job ставит зафиксированные инструменты через `jdx/mise-action`
+(`mise install`) и запускает все команды как `mise exec -- ...`. Сам Gradle берётся из
 wrapper в окружении mise; `gradle/actions/setup-gradle` не используется.
 
 Порядок job:
 
-1. `check_yaml_consistency` (`mise run ci:check`: проверка CUE, перегенерация, падение при diff), затем `check_release_yaml_consistency` (Linux).
+1. `check_yaml_consistency`, затем `check_release_yaml_consistency` (Linux).
 2. `linux` (`ubuntu-latest`): готовит toolchain Kotlin/Native, затем
    `linuxX64Test cliTest e2eTest` с `-Prtok.allTargets=true`. Этот job — платформенный шлюз.
 3. `macos` (`macos-15`) и `windows` (`windows-latest`) стартуют только после зелёного `linux`

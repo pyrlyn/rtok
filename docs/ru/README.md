@@ -13,7 +13,7 @@ rtok стоит между агентами и их инструментами: 
 Установите [mise](https://mise.jdx.dev) и из корня репозитория:
 
 ```bash
-mise install                                              # версии в mise.toml: JDK, Kotlin, Gradle, Python, Rust, cmake, ninja, tree-sitter CLI, CUE
+mise install                                              # версии в mise.toml: JDK, Kotlin, Gradle, Python, Rust, cmake, ninja, tree-sitter CLI
 mise exec -- ./gradlew macosArm64Test                     # сборка и тесты (macOS arm64)
 mise exec -- ./gradlew :rtok:linkReleaseExecutableMacosArm64
 # -> rtok/build/bin/macosArm64/releaseExecutable/rtok.kexe
@@ -23,23 +23,6 @@ mise exec -- ./gradlew :rtok:linkReleaseExecutableMacosArm64
 (они сами выбирают полный или затронутый прогон Gradle). `mise run test` — полный набор
 тестов хоста. Другие цели: `-Prtok.allTargets=true`. Подробности toolchain:
 [toolchain.md](toolchain.md) (английский оригинал: [toolchain.md](../../toolchain.md)).
-
-## CI описан на CUE
-
-CI в GitHub Actions написан на [CUE](https://cuelang.org), а не на YAML: исходник типизирован и
-проверяется официальной схемой GitHub Actions (`cue.dev/x/githubactions`), а раннеры, таймауты и
-закреплённые по SHA actions названы один раз и переиспользуются, так что опечатка или неверный тип
-падают до запуска.
-
-- Исходник: `ci/cue/` (`ci.cue` — workflow, `actions.cue` — закреплённые actions,
-  `cue.mod/module.cue` — модуль). CLI CUE закреплён в `mise.toml`.
-- Результат: `.github/workflows/ci.yml`. Он генерируется; вручную его не редактируют.
-- После правки CUE: `mise run ci:gen` (запускает `cue vet` и `cue export . -e workflows.ci --out yaml`
-  в `ci/cue`; см. `scripts/ci/cue-ci.sh`). Коммитьте оба файла.
-- Job `check_yaml_consistency` запускает `mise run ci:check` и падает, если `ci.yml` не совпадает с
-  исходником на CUE.
-
-Подробнее: [toolchain.md](toolchain.md#ci).
 
 ## Документация
 
