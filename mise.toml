@@ -5,6 +5,7 @@
 java = "temurin-25.0.5+8.0.LTS"   # JDK for Gradle and the Kotlin daemon
 kotlin = "2.4.21"                 # CLI compiler for .main.kts CI scripts; matches the Gradle plugin
 gradle = "9.8.2"                  # same as the wrapper
+python = "3.12.15"                # scripts/smart.py, coverage, size_check, and scripts unit tests
 rust = "1.99.1"                   # builds the Rust wasm demo guest (wasm32-unknown-unknown) used by WASM plugin tests
 cmake = "4.4.4"                   # native C builds (tree-sitter grammars, zstd)
 ninja = "1.13.2"
@@ -24,6 +25,14 @@ run = "python3 scripts/smart.py test --affected"
 description = "Assemble changed modules and their dependents only"
 run = "python3 scripts/smart.py build --affected"
 
+# Full host suite (macOS arm64 locally). Run before a merge or a release.
+[tasks.test]
+description = "Full host test suite: unit tests, CLI specs and e2e"
+run = "./gradlew macosArm64Test cliTest e2eTest"
+[tasks.build]
+description = "Assemble the host target"
+run = "./gradlew assemble"
+
 # Dev-only coverage (scripts/coverage.py, toolchain.md). Never used by product or release builds.
 [tasks.coverage]
 description = "Line coverage: Kover (JVM build of common-only modules) + llvm-cov for the vendored tree-sitter C"
@@ -41,3 +50,8 @@ run = "./gradlew :rtok:linkReleaseExecutableMacosArm64 -Prtok.release.fast=true"
 [tasks.size-check]
 description = "Link the release binary and fail when it exceeds the size budget"
 run = "python3 scripts/size_check.py"
+
+# Portable tests of the Python helper scripts; this is what the Windows CI job runs.
+[tasks.test-scripts]
+description = "Unit tests of scripts/smart.py"
+run = "python3 -m unittest discover -s scripts"

@@ -13,8 +13,10 @@ come from Maven Central. The build system is Gradle.
 
 ## Enable
 ```sh
-mise install          # installs the pinned JDK, Kotlin, Gradle, Rust, cmake, ninja, tree-sitter CLI
-./gradlew build       # with mise activated in the shell, or: mise exec -- ./gradlew build
+mise install          # installs every tool pinned in mise.toml
+mise exec -- ./gradlew build
+# or, with mise activated in the shell: ./gradlew build
+mise run test-smart   # day-to-day tests; `mise run test` is the full host suite
 ```
 
 | Tool | Why |
@@ -22,11 +24,35 @@ mise install          # installs the pinned JDK, Kotlin, Gradle, Rust, cmake, ni
 | java (Temurin LTS) | runs Gradle and the Kotlin daemon |
 | kotlin | `kotlin` CLI for the `.main.kts` CI scripts; same version as the Gradle plugin |
 | gradle | matches `gradle/wrapper/gradle-wrapper.properties` (the wrapper stays the entry point) |
+| python | `scripts/smart.py`, `coverage.py`, `size_check.py`, and `mise run test-scripts` |
 | rust | builds the Rust wasm demo guest used by WASM plugin tests |
 | cmake, ninja | native C builds (tree-sitter grammars, zstd) |
 | tree-sitter | CLI to regenerate a grammar's `parser.c` when needed |
 
 Not in mise: zstd has no mise package; its C sources are built by Gradle cinterop.
+mold and rust-lld are not part of this toolchain.
+
+## CI
+
+`.github/workflows/ci.yml` is generated from `.github/workflows/ci.main.kts` (do not edit the YAML
+by hand). Each job installs the pinned tools with `jdx/mise-action` (`mise install`) and runs every
+command with `mise exec -- ...`. Gradle itself comes from the wrapper, under the mise environment;
+`gradle/actions/setup-gradle` is not used.
+
+Job order:
+
+1. `check_yaml_consistency` and then `check_release_yaml_consistency` (Linux).
+2. `linux` (`ubuntu-latest`): prepares the Kotlin/Native toolchain, then
+   `linuxX64Test cliTest e2eTest` with `-Prtok.allTargets=true`. This job is the platform gate.
+3. `macos` (`macos-15`) and `windows` (`windows-latest`) start only after `linux` is green, and
+   run in parallel. macOS runs `macosArm64Test cliTest e2eTest` (this is also the lint job).
+   Windows runs `mise run test-scripts` (`python3 -m unittest discover -s scripts`). The product
+   has no `mingwX64` target yet, so the Kotlin/Native suite cannot run on Windows.
+4. `pipeline / gate` succeeds only when `linux`, `macos` and `windows` all succeeded.
+
+The release workflow is unchanged and still triggered by hand.
+
+Translations: [Русский](docs/ru/toolchain.md), [Українська](docs/uk/toolchain.md).
 
 ## Update
 Bump the version in `mise.toml`; for Gradle also run `./gradlew wrapper --gradle-version <v>`.
