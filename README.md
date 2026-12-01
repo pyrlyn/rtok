@@ -47,7 +47,8 @@ anything runs.
   the CUE source.
 
 A standalone, table-driven illustration of the same Linux-gate then macOS+Windows pipeline lives in
-[`ci/cue-example/`](ci/cue-example/). It is its own CUE module and is not used to generate `ci.yml`.
+[`ci/cue-example/`](ci/cue-example/). It is its own CUE module, takes its
+steps from the same shared module, and is not used to generate `ci.yml`.
 
 Details: [toolchain.md](toolchain.md#ci).
 
