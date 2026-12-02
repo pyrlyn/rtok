@@ -1,35 +1,36 @@
 #!/usr/bin/env python3
-"""Draw one token-comparison chart per tool as docs/compare/charts/rtok-vs-<id>.{svg,png}.
+"""Draw one token-comparison chart per tool as docs/compare/charts/rtok-vs-<id>.svg.
 
-stdlib only: no new third-party packages. `benchcharts` is not importable in a
-stock environment, and the earlier ad-hoc pair charts used pyrlyn-charts, which
-this pipeline does not require. SVG and PNG are written with the standard
-library so the same inputs always produce identical bytes (no timestamps, no
-tIME chunks, zlib level 9).
+Also redraws the five cross-tool summary charts (shell-tokens, json-toon,
+outline, repo-map, graph-queries) from the same results JSONL, in the same
+style. Output is SVG only: this script never writes or renders PNG.
+
+stdlib only. The visual style is a verbatim mirror of pyrlyn/benchcharts
+(pyrlyn-charts 0.1.0, commit 185ae4578c3ce4db594e1494c71e60ecb1d8e8eb) —
+see the style-token block below. Tokens are inlined so this script stays
+stdlib-only when copied into pyrlyn/rtok, which does not vendor benchcharts.
+The same inputs always produce identical SVG bytes (no timestamps, no
+prefers-color-scheme, no <style> or scripts).
 
 Chart kinds
-  measured     grouped horizontal bars: raw vs rtok vs competitor, with % kept
+  measured     grouped horizontal bars: raw vs rtok vs competitor, with
+               accent ratio badges vs the raw baseline
   not_measured RAW before/after for rtok on that tool's surfaces; the
-               competitor slot is labelled "not measured" and has no token bar
+               competitor slot is a dashed bar labelled "not measured",
+               in the same bar geometry
 """
 from __future__ import annotations
 
 import argparse
-import json
-import struct
+import math
 import sys
-import zlib
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
-from const import (  # noqa: E402
-    DATE_DEFAULT,
-    RTOK_VERSION_DEFAULT,
-    SEED_DEFAULT,
-)
+from const import DATE_DEFAULT, RTOK_VERSION_DEFAULT, SEED_DEFAULT  # noqa: E402
 from generate_pages import (  # noqa: E402
     first_tool,
     load_json,
@@ -39,64 +40,102 @@ from generate_pages import (  # noqa: E402
 )
 
 # ---------------------------------------------------------------------------
-# Named layout and colour constants
+# Style tokens
+#
+# Mirrored from pyrlyn/benchcharts (package pyrlyn-charts 0.1.0),
+# git commit 185ae4578c3ce4db594e1494c71e60ecb1d8e8eb
+#   https://github.com/pyrlyn/benchcharts
+#   src/pyrlyn_charts/theme.py   — palette, type, spacing
+#   src/pyrlyn_charts/svg.py     — hairline cards (rx 12, rule opacity 0.32)
+#   src/pyrlyn_charts/chart.py   — kicker, title, legend chips
+#   src/pyrlyn_charts/bars.py    — bar height/gap, value labels, ratio badges
+#   src/pyrlyn_charts/fmt.py     — tick / value / ratio formatting
+#
+# These mid-tone colours are chosen to read on both #ffffff and #0d1117.
+# Do not add prefers-color-scheme: inside an <img> SVG it follows the OS,
+# not the GitHub theme.
 # ---------------------------------------------------------------------------
 
-CANVAS_WIDTH = 1100
-PAD_L = 16
-PAD_R = 16
-PAD_TOP = 20
-PAD_BOTTOM = 36
-TITLE_Y = 36
-SUB_Y = 56
-LEGEND_Y = 78
-LABEL_COL = 300
-BAR_AREA = 560
-VALUE_COL = 200
-VALUE_GAP = 8
+# theme.py
+COLOR_OURS = "#3B7DF0"  # accent; 3.9:1 on white, 4.9:1 on #0d1117
+COLOR_BASE = "#8B949E"  # baseline gray; 3.1:1 on white, 6.2:1 on #0d1117
+COLOR_KEY = "#727B87"   # legend-key / text gray
+COLOR_TEXT = "#727B87"  # 4.3:1 on #ffffff, 4.4:1 on #0d1117
+COLOR_RULE = "#8B949E"  # hairlines and card outlines, always at low opacity
+FONT_MONO = (
+    "'IBM Plex Mono', 'JetBrains Mono', ui-monospace, 'SF Mono', "
+    "SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', "
+    "monospace"
+)
+FONT_SANS = (
+    "Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, "
+    "'Helvetica Neue', Arial, sans-serif"
+)
+CHAR = 0.6        # monospace advance, in em (theme.py)
+SANS_CHAR = 0.58  # conservative average sans advance, in em
+MARGIN = 32       # around the whole chart
+PAD = 20          # inside a card
+CARD_GAP = 20     # between cards
+RX = 3.5          # bar end radius
+
+# svg.py / chart.py / bars.py geometry
+CARD_RX = 12
+CARD_STROKE_OPACITY = 0.32
+LEGEND_CHIP_H = 26
+LEGEND_CHIP_RX = 13
+LEGEND_STROKE_OPACITY = 0.4
+LEGEND_DOT_R = 4.5
+LEGEND_OUTLINE_W = 10.5
+LEGEND_OUTLINE_H = 8.5
+LEGEND_OUTLINE_RX = 2.5
+LEGEND_GAP = 8
+LEGEND_PAD_X = 0.5
+FILL_OPACITY_OUTLINE = 0.16
+STROKE_WIDTH_OUTLINE = 1.5
+AXIS_ZERO_OPACITY = 0.5
+AXIS_GRID_OPACITY = 0.28
+AXIS_DASHARRAY = "2 4"
 BAR_H = 14
-BAR_GAP = 6
-GROUP_GAP = 12
-TICK_H = 18
-FOOT_GAP = 16
-# PLOT_TOP is computed after wrapping the subtitle.
-PLOT_TOP_MIN = 100
+BAR_GAP = 3
+GROUP_GAP = 8
+LABEL_FS = 12
+LINE_H = 15
+HEAD_H = PAD + 46
+AXIS_H = 52
+HEADER_H = 26
+TITLE_FS = 24
+SUBTITLE_FS = 13
+SUBTITLE_LINE = 18
+KICKER_FS = 10.5
+FOOTNOTE_FS = 12
+FOOTNOTE_LINE = 19
+CHIP_NOTE_FS = 10.5
+CARD_TITLE_FS = 14
+UNIT_FS = 10.5
+BADGE_FS = 10.5
+BADGE_H = 16
+BADGE_RX = 8
+BADGE_FILL_OPACITY = 0.14
+VALUE_GAP = 7
+CHART_WIDTH = 960
+MIN_BAR_W = 2
+MIN_PLOT_W = 60
+NOT_MEASURED_BAR_W = 48
+NOT_MEASURED_DASHARRAY = "3 3"
 
-COLOR_BG = (255, 255, 255)
-COLOR_TEXT = (0x24, 0x29, 0x2F)
-COLOR_MUTED = (0x57, 0x60, 0x6A)
-COLOR_GRID = (0xD0, 0xD7, 0xDE)
-COLOR_AXIS = (0x8B, 0x94, 0x9E)
-COLOR_RAW = (0x8B, 0x94, 0x9E)
-COLOR_RTOK = (0x3B, 0x7D, 0xF0)
-COLOR_COMP = (0xD9, 0x77, 0x06)
-COLOR_HATCH = (0x8B, 0x94, 0x9E)
+# Allowed SVG paint / font values (used by tests).
+STYLE_COLORS = frozenset({COLOR_OURS, COLOR_BASE, COLOR_KEY, COLOR_TEXT, COLOR_RULE, "none"})
+STYLE_FONTS = frozenset({FONT_MONO, FONT_SANS})
 
-HEX_BG = "#FFFFFF"
-HEX_TEXT = "#24292F"
-HEX_MUTED = "#57606A"
-HEX_GRID = "#D0D7DE"
-HEX_AXIS = "#8B949E"
-HEX_RAW = "#8B949E"
-HEX_RTOK = "#3B7DF0"
-HEX_COMP = "#D97706"
-
-CHART_STEM_PREFIX = "rtok-vs-"
 KIND_MEASURED = "measured"
 KIND_NOT_MEASURED = "not_measured"
 NOT_MEASURED_LABEL = "not measured"
-ZLIB_LEVEL = 9
-PNG_RGB = 2  # colour type: 8-bit RGB, no alpha
-FONT_SCALE_BODY = 2
-FONT_SCALE_TITLE = 3
-GLYPH_W = 5
-GLYPH_H = 7
-GLYPH_PAD = 1
-LABEL_MAX_CHARS = 28
-
+CHART_STEM_PREFIX = "rtok-vs-"
+KICKER = "RTOK · COMPARISON"
 FOOTNOTE = (
-    f"tiktoken o200k_base | corpus 12ebeb97 | seed {SEED_DEFAULT} | "
-    f"rtok {RTOK_VERSION_DEFAULT} | {DATE_DEFAULT} | lower tokens is better"
+    f"tiktoken o200k_base · corpus rust rtok 12ebeb97 (c14 fixture, seed {SEED_DEFAULT}) · "
+    f"rtok {RTOK_VERSION_DEFAULT} · Europe/Kiev, {DATE_DEFAULT}. "
+    "Lower tokens is better. Fidelity is in the pair page, not this chart."
 )
 
 SURFACE_SHORT = {
@@ -116,374 +155,216 @@ SURFACE_SHORT = {
     "catalog_rtok": "rtok tools/list",
 }
 
-# 5x7 glyphs, five column bytes, bit 0 = top row. ASCII subset used on charts.
-# fmt: off
-FONT_5X7: dict[str, tuple[int, int, int, int, int]] = {
-    " ": (0, 0, 0, 0, 0),
-    "!": (0, 0, 0x5F, 0, 0),
-    "#": (0x14, 0x3E, 0x14, 0x3E, 0x14),
-    "%": (0x23, 0x13, 0x08, 0x64, 0x62),
-    "(": (0, 0x1C, 0x22, 0x41, 0),
-    ")": (0, 0x41, 0x22, 0x1C, 0),
-    "*": (0x2A, 0x1C, 0x3E, 0x1C, 0x2A),
-    "+": (0x08, 0x08, 0x3E, 0x08, 0x08),
-    ",": (0, 0x50, 0x30, 0, 0),
-    "-": (0x08, 0x08, 0x08, 0x08, 0x08),
-    ".": (0, 0x60, 0x60, 0, 0),
-    "/": (0x20, 0x10, 0x08, 0x04, 0x02),
-    "0": (0x3E, 0x51, 0x49, 0x45, 0x3E),
-    "1": (0, 0x42, 0x7F, 0x40, 0),
-    "2": (0x42, 0x61, 0x51, 0x49, 0x46),
-    "3": (0x21, 0x41, 0x45, 0x4B, 0x31),
-    "4": (0x18, 0x14, 0x12, 0x7F, 0x10),
-    "5": (0x27, 0x45, 0x45, 0x45, 0x39),
-    "6": (0x3C, 0x4A, 0x49, 0x49, 0x30),
-    "7": (0x01, 0x71, 0x09, 0x05, 0x03),
-    "8": (0x36, 0x49, 0x49, 0x49, 0x36),
-    "9": (0x06, 0x49, 0x49, 0x29, 0x1E),
-    ":": (0, 0x36, 0x36, 0, 0),
-    "<": (0x08, 0x14, 0x22, 0x41, 0),
-    "=": (0x14, 0x14, 0x14, 0x14, 0x14),
-    ">": (0, 0x41, 0x22, 0x14, 0x08),
-    "?": (0x02, 0x01, 0x51, 0x09, 0x06),
-    "A": (0x7E, 0x11, 0x11, 0x11, 0x7E),
-    "B": (0x7F, 0x49, 0x49, 0x49, 0x36),
-    "C": (0x3E, 0x41, 0x41, 0x41, 0x22),
-    "D": (0x7F, 0x41, 0x41, 0x22, 0x1C),
-    "E": (0x7F, 0x49, 0x49, 0x49, 0x41),
-    "F": (0x7F, 0x09, 0x09, 0x09, 0x01),
-    "G": (0x3E, 0x41, 0x49, 0x49, 0x7A),
-    "H": (0x7F, 0x08, 0x08, 0x08, 0x7F),
-    "I": (0, 0x41, 0x7F, 0x41, 0),
-    "J": (0x20, 0x40, 0x41, 0x3F, 0x01),
-    "K": (0x7F, 0x08, 0x14, 0x22, 0x41),
-    "L": (0x7F, 0x40, 0x40, 0x40, 0x40),
-    "M": (0x7F, 0x02, 0x0C, 0x02, 0x7F),
-    "N": (0x7F, 0x04, 0x08, 0x10, 0x7F),
-    "O": (0x3E, 0x41, 0x41, 0x41, 0x3E),
-    "P": (0x7F, 0x09, 0x09, 0x09, 0x06),
-    "Q": (0x3E, 0x41, 0x51, 0x21, 0x5E),
-    "R": (0x7F, 0x09, 0x19, 0x29, 0x46),
-    "S": (0x26, 0x49, 0x49, 0x49, 0x32),
-    "T": (0x01, 0x01, 0x7F, 0x01, 0x01),
-    "U": (0x3F, 0x40, 0x40, 0x40, 0x3F),
-    "V": (0x1F, 0x20, 0x40, 0x20, 0x1F),
-    "W": (0x3F, 0x40, 0x38, 0x40, 0x3F),
-    "X": (0x63, 0x14, 0x08, 0x14, 0x63),
-    "Y": (0x07, 0x08, 0x70, 0x08, 0x07),
-    "Z": (0x61, 0x51, 0x49, 0x45, 0x43),
-    "[": (0, 0x7F, 0x41, 0x41, 0),
-    "]": (0, 0x41, 0x41, 0x7F, 0),
-    "_": (0x40, 0x40, 0x40, 0x40, 0x40),
-    "a": (0x20, 0x54, 0x54, 0x54, 0x78),
-    "b": (0x7F, 0x48, 0x44, 0x44, 0x38),
-    "c": (0x38, 0x44, 0x44, 0x44, 0x20),
-    "d": (0x38, 0x44, 0x44, 0x48, 0x7F),
-    "e": (0x38, 0x54, 0x54, 0x54, 0x18),
-    "f": (0x08, 0x7E, 0x09, 0x01, 0x02),
-    "g": (0x08, 0x54, 0x54, 0x54, 0x3C),
-    "h": (0x7F, 0x08, 0x04, 0x04, 0x78),
-    "i": (0, 0x44, 0x7D, 0x40, 0),
-    "j": (0x20, 0x40, 0x44, 0x3D, 0),
-    "k": (0x7F, 0x10, 0x28, 0x44, 0),
-    "l": (0, 0x41, 0x7F, 0x40, 0),
-    "m": (0x7C, 0x04, 0x18, 0x04, 0x78),
-    "n": (0x7C, 0x08, 0x04, 0x04, 0x78),
-    "o": (0x38, 0x44, 0x44, 0x44, 0x38),
-    "p": (0x7C, 0x14, 0x14, 0x14, 0x08),
-    "q": (0x08, 0x14, 0x14, 0x18, 0x7C),
-    "r": (0x7C, 0x08, 0x04, 0x04, 0x08),
-    "s": (0x48, 0x54, 0x54, 0x54, 0x20),
-    "t": (0x04, 0x3F, 0x44, 0x40, 0x20),
-    "u": (0x3C, 0x40, 0x40, 0x20, 0x7C),
-    "v": (0x1C, 0x20, 0x40, 0x20, 0x1C),
-    "w": (0x3C, 0x40, 0x30, 0x40, 0x3C),
-    "x": (0x44, 0x28, 0x10, 0x28, 0x44),
-    "y": (0x0C, 0x50, 0x50, 0x50, 0x3C),
-    "z": (0x44, 0x64, 0x54, 0x4C, 0x44),
-    "~": (0x08, 0x04, 0x08, 0x10, 0x08),
-    "'": (0, 0x07, 0x00, 0, 0),
-    "|": (0, 0, 0x7F, 0, 0),
-}
-# fmt: on
+SUMMARY_CHARTS = [
+    "shell-tokens",
+    "json-toon",
+    "outline",
+    "repo-map",
+    "graph-queries",
+]
 
 
-def chart_stem(tool_id: str) -> str:
-    return f"{CHART_STEM_PREFIX}{tool_id}"
+# ---------------------------------------------------------------------------
+# Formatting (fmt.py at the same commit)
+# ---------------------------------------------------------------------------
 
 
-def xml_escape(text: str) -> str:
+def fmt_value(v, decimals=None) -> str:
+    if v is None:
+        return "n/a"
+    if decimals is not None:
+        return f"{v:,.{decimals}f}"
+    a = abs(v)
+    if a >= 1000:
+        return f"{v:,.0f}"
+    if a >= 100:
+        return f"{v:.0f}"
+    if a >= 10:
+        return f"{v:.1f}"
+    if a >= 0.1:
+        return f"{v:.2f}"
+    if a == 0:
+        return "0"
+    return f"{v:.3g}"
+
+
+def fmt_ratio(r: float) -> str:
+    """Ratio to the raw baseline for the accent badge: 0.31× / 1.27× / 12×."""
+    if r >= 10:
+        return f"{r:.0f}\u00d7"
+    if r < 0.01:
+        return "<0.01\u00d7"
+    return f"{r:.2f}\u00d7"
+
+
+def fmt_tick(v, tick_max) -> str:
+    if v == 0:
+        return "0"
+    if tick_max >= 1e6:
+        return f"{v / 1e6:g}M"
+    if tick_max >= 1e4:
+        return f"{v / 1e3:g}k"
+    if abs(v - round(v)) < 1e-9:
+        return f"{v:,.0f}"
+    return f"{v:g}"
+
+
+def nice_ticks(vmax, target=4) -> list[float]:
+    if not vmax or vmax <= 0:
+        return [0, 1]
+    raw = vmax / target
+    mag = 10 ** math.floor(math.log10(raw))
+    step = next(m * mag for m in (1, 2, 2.5, 5, 10) if m * mag >= raw)
+    n = math.ceil(vmax / step - 1e-9)
+    return [round(i * step, 10) for i in range(n + 1)]
+
+
+def esc(s) -> str:
     return (
-        text.replace("&", "&amp;")
+        str(s)
+        .replace("&", "&amp;")
         .replace("<", "&lt;")
         .replace(">", "&gt;")
         .replace('"', "&quot;")
     )
 
 
-def shorten(label: str, limit: int = LABEL_MAX_CHARS) -> str:
-    label = " ".join(label.split())
-    if len(label) <= limit:
-        return label
-    return label[: limit - 3] + "..."
+def mono_w(s, size) -> float:
+    return len(str(s)) * CHAR * size
 
 
-def text_width(s: str, scale: int) -> int:
-    return len(s) * (GLYPH_W + GLYPH_PAD) * scale
+def sans_w(s, size, bold=False) -> float:
+    return len(str(s)) * (SANS_CHAR + (0.03 if bold else 0)) * size
 
 
-def fit_label(label: str, max_px: int, scale: int = FONT_SCALE_BODY) -> str:
-    label = " ".join(label.split())
-    if text_width(label, scale) <= max_px:
-        return label
-    ellipsis = "..."
-    keep = label
-    while keep and text_width(keep + ellipsis, scale) > max_px:
-        keep = keep[:-1]
-    return (keep + ellipsis) if keep else ellipsis
+def num(x) -> str:
+    """Deterministic SVG coordinate: integers unadorned, otherwise one decimal."""
+    if isinstance(x, int) or (isinstance(x, float) and x == int(x)):
+        return str(int(x))
+    return f"{x:.1f}"
 
 
-def wrap_text(s: str, max_px: int, scale: int = FONT_SCALE_BODY) -> list[str]:
-    words = s.split()
+# ---------------------------------------------------------------------------
+# SVG primitives (svg.py / chart.py at the same commit)
+# ---------------------------------------------------------------------------
+
+
+def txt(x, y, s, size, fill=COLOR_TEXT, anchor="start", bold=False, sans=False, caps=False):
+    a = [f'x="{num(x)}"', f'y="{num(y)}"', f'font-size="{size}"']
+    if sans:
+        a.append(f'font-family="{FONT_SANS}"')
+    if bold:
+        a.append('font-weight="700"')
+    if caps:
+        a.append('letter-spacing="0.8"')
+        s = str(s).upper()
+    if anchor != "start":
+        a.append(f'text-anchor="{anchor}"')
+    a.append(f'fill="{fill}"')
+    return f'<text {" ".join(a)}>{esc(s)}</text>'
+
+
+def card(out: list[str], x, y, w, h) -> None:
+    """Hairline card outline, transparent fill."""
+    out.append(
+        f'<rect x="{num(x + 0.5)}" y="{num(y + 0.5)}" width="{num(w - 1)}" '
+        f'height="{num(h - 1)}" rx="{CARD_RX}" fill="none" stroke="{COLOR_RULE}" '
+        f'stroke-opacity="{CARD_STROKE_OPACITY}"/>'
+    )
+
+
+def card_head(out: list[str], x, y, title, note) -> None:
+    out.append(txt(x + PAD, y + PAD + 11, title, CARD_TITLE_FS, bold=True, sans=True))
+    if note:
+        out.append(txt(x + PAD, y + PAD + 30, note, CHIP_NOTE_FS, sans=True, caps=True))
+
+
+def legend_chip(out: list[str], x, y, name, color, style="solid") -> float:
+    """One legend chip; returns its width. style: solid | outline | dashed."""
+    cw = 34 + sans_w(name, 12)
+    out.append(
+        f'<rect x="{num(x + LEGEND_PAD_X)}" y="{num(y + LEGEND_PAD_X)}" width="{cw:.1f}" '
+        f'height="{LEGEND_CHIP_H}" rx="{LEGEND_CHIP_RX}" fill="none" '
+        f'stroke="{COLOR_RULE}" stroke-opacity="{LEGEND_STROKE_OPACITY}"/>'
+    )
+    if style == "outline":
+        out.append(
+            f'<rect x="{num(x + 12.75)}" y="{num(y + 8.75)}" width="{LEGEND_OUTLINE_W}" '
+            f'height="{LEGEND_OUTLINE_H}" rx="{LEGEND_OUTLINE_RX}" fill="{color}" '
+            f'fill-opacity="{FILL_OPACITY_OUTLINE}" stroke="{color}" '
+            f'stroke-width="{STROKE_WIDTH_OUTLINE}"/>'
+        )
+    elif style == "dashed":
+        out.append(
+            f'<rect x="{num(x + 12.75)}" y="{num(y + 8.75)}" width="{LEGEND_OUTLINE_W}" '
+            f'height="{LEGEND_OUTLINE_H}" rx="{LEGEND_OUTLINE_RX}" fill="none" '
+            f'stroke="{color}" stroke-width="{STROKE_WIDTH_OUTLINE}" '
+            f'stroke-dasharray="{NOT_MEASURED_DASHARRAY}"/>'
+        )
+    else:
+        out.append(
+            f'<circle cx="{num(x + 18)}" cy="{num(y + 13)}" r="{LEGEND_DOT_R}" fill="{color}"/>'
+        )
+    out.append(txt(x + 30, y + 17.2, name, 12, sans=True))
+    return cw
+
+
+def wrap_label(label: str, limit_px: float, size: int, max_lines: int = 3) -> list[str]:
+    label = " ".join(str(label).split())
+    if mono_w(label, size) <= limit_px:
+        return [label]
+    words = label.replace("/", "/ ").replace(":", ": ").split()
     lines: list[str] = []
     cur = ""
     for word in words:
         trial = word if not cur else f"{cur} {word}"
-        if text_width(trial, scale) <= max_px:
-            cur = trial
-            continue
-        if cur:
+        if cur and mono_w(trial, size) > limit_px:
             lines.append(cur)
-        cur = word
+            cur = word
+        else:
+            cur = trial
     if cur:
         lines.append(cur)
-    return lines or [s]
+    if len(lines) > max_lines:
+        head, last = lines[: max_lines - 1], lines[max_lines - 1]
+        while last and mono_w(last + "...", size) > limit_px:
+            last = last[:-1]
+        lines = head + [last + "..."]
+    return lines or [label]
 
 
-def fmt_int(n: int) -> str:
-    return f"{n:,}"
-
-
-def fmt_kept(value: int | None, raw: int | None) -> str:
-    if value is None or raw in (None, 0):
-        return ""
-    pct = 100.0 * value / raw
-    if 0 < pct < 0.1:
-        return " (<0.1%)"
-    return f" ({pct:.1f}%)"
-
-
-def pretty_tick(n: int) -> str:
-    if n == 0:
-        return "0"
-    if n >= 1_000_000:
-        q = n / 1_000_000
-        return f"{q:.1f}M" if q != int(q) else f"{int(q)}M"
-    if n >= 1_000:
-        q = n / 1_000
-        return f"{q:.1f}k" if q != int(q) else f"{int(q)}k"
-    return fmt_int(n)
-
-
-def nice_max(values: list[int]) -> int:
-    peak = max(values) if values else 1
-    if peak <= 0:
-        return 1
-    import math
-
-    exp = int(math.floor(math.log10(peak)))
-    base = 10**exp
-    frac = peak / base
-    if frac <= 1:
-        nice = 1
-    elif frac <= 2:
-        nice = 2
-    elif frac <= 5:
-        nice = 5
-    else:
-        nice = 10
-    return int(nice * base)
+def wrap_sans(s: str, limit_px: float, size: int) -> list[str]:
+    s = s or ""
+    if sans_w(s, size) <= limit_px:
+        return [s]
+    lines, cur = [], ""
+    for word in s.split(" "):
+        cand = f"{cur} {word}" if cur else word
+        if cur and sans_w(cand, size) > limit_px:
+            lines.append(cur)
+            cur = word
+        else:
+            cur = cand
+    return lines + ([cur] if cur else [])
 
 
 # ---------------------------------------------------------------------------
-# PNG (stdlib zlib) and 5x7 bitmap text
+# Data (pair pages)
 # ---------------------------------------------------------------------------
 
 
-def _png_chunk(tag: bytes, data: bytes) -> bytes:
-    crc = zlib.crc32(tag + data) & 0xFFFFFFFF
-    return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", crc)
+def chart_stem(tool_id: str) -> str:
+    return f"{CHART_STEM_PREFIX}{tool_id}"
 
 
-def write_png(path: Path, width: int, height: int, rgb: bytearray) -> None:
-    raw = bytearray()
-    stride = width * 3
-    for y in range(height):
-        raw.append(0)
-        raw.extend(rgb[y * stride : (y + 1) * stride])
-    compressed = zlib.compress(bytes(raw), ZLIB_LEVEL)
-    ihdr = struct.pack(">IIBBBBB", width, height, 8, PNG_RGB, 0, 0, 0)
-    path.write_bytes(
-        b"\x89PNG\r\n\x1a\n"
-        + _png_chunk(b"IHDR", ihdr)
-        + _png_chunk(b"IDAT", compressed)
-        + _png_chunk(b"IEND", b"")
-    )
-
-
-class Canvas:
-    """RGB pixel buffer plus an SVG element list, filled in lockstep."""
-
-    def __init__(self, width: int, height: int) -> None:
-        self.width = width
-        self.height = height
-        self.rgb = bytearray(width * height * 3)
-        self.svg: list[str] = []
-        self.fill_rect(0, 0, width, height, COLOR_BG, HEX_BG, svg=False)
-        self.svg.append(
-            f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
-            f'viewBox="0 0 {width} {height}" role="img">'
-        )
-
-    def _idx(self, x: int, y: int) -> int:
-        return (y * self.width + x) * 3
-
-    def fill_rect(
-        self,
-        x: int,
-        y: int,
-        w: int,
-        h: int,
-        rgb: tuple[int, int, int],
-        hex_color: str,
-        *,
-        svg: bool = True,
-        rx: int = 0,
-    ) -> None:
-        x0 = max(0, x)
-        y0 = max(0, y)
-        x1 = min(self.width, x + w)
-        y1 = min(self.height, y + h)
-        r, g, b = rgb
-        for yy in range(y0, y1):
-            off = (yy * self.width + x0) * 3
-            for xx in range(x0, x1):
-                self.rgb[off] = r
-                self.rgb[off + 1] = g
-                self.rgb[off + 2] = b
-                off += 3
-        if svg and w > 0 and h > 0:
-            rx_attr = f' rx="{rx}"' if rx else ""
-            self.svg.append(
-                f'<rect x="{x}" y="{y}" width="{w}" height="{h}"{rx_attr} fill="{hex_color}"/>'
-            )
-
-    def stroke_rect(
-        self,
-        x: int,
-        y: int,
-        w: int,
-        h: int,
-        hex_color: str,
-        rgb: tuple[int, int, int],
-        dash: bool = False,
-    ) -> None:
-        # 1px border on the PNG; dashed SVG uses stroke-dasharray.
-        for i in range(w):
-            if not dash or (i // 3) % 2 == 0:
-                self._dot(x + i, y, rgb)
-                self._dot(x + i, y + h - 1, rgb)
-        for j in range(h):
-            if not dash or (j // 3) % 2 == 0:
-                self._dot(x, y + j, rgb)
-                self._dot(x + w - 1, y + j, rgb)
-        dash_attr = ' stroke-dasharray="3 3"' if dash else ""
-        self.svg.append(
-            f'<rect x="{x + 0.5:.1f}" y="{y + 0.5:.1f}" width="{max(w - 1, 0)}" '
-            f'height="{max(h - 1, 0)}" fill="none" stroke="{hex_color}" '
-            f'stroke-width="1"{dash_attr}/>'
-        )
-
-    def _dot(self, x: int, y: int, rgb: tuple[int, int, int]) -> None:
-        if 0 <= x < self.width and 0 <= y < self.height:
-            i = self._idx(x, y)
-            self.rgb[i], self.rgb[i + 1], self.rgb[i + 2] = rgb
-
-    def hline(self, x0: int, x1: int, y: int, rgb: tuple[int, int, int], hex_color: str, dash: bool = False) -> None:
-        for x in range(x0, x1):
-            if not dash or (x // 4) % 2 == 0:
-                self._dot(x, y, rgb)
-        dash_attr = ' stroke-dasharray="4 4"' if dash else ""
-        self.svg.append(
-            f'<line x1="{x0}" y1="{y}" x2="{x1}" y2="{y}" stroke="{hex_color}"'
-            f'{dash_attr} stroke-width="1"/>'
-        )
-
-    def vline(self, x: int, y0: int, y1: int, rgb: tuple[int, int, int], hex_color: str, dash: bool = False) -> None:
-        for y in range(y0, y1):
-            if not dash or (y // 4) % 2 == 0:
-                self._dot(x, y, rgb)
-        dash_attr = ' stroke-dasharray="4 4"' if dash else ""
-        self.svg.append(
-            f'<line x1="{x}" y1="{y0}" x2="{x}" y2="{y1}" stroke="{hex_color}"'
-            f'{dash_attr} stroke-width="1"/>'
-        )
-
-    def text(
-        self,
-        x: int,
-        y: int,
-        s: str,
-        rgb: tuple[int, int, int],
-        hex_color: str,
-        scale: int = FONT_SCALE_BODY,
-        *,
-        anchor: str = "start",
-        weight: str = "normal",
-    ) -> None:
-        # y is the text baseline for SVG; bitmap is drawn with top at y - glyph_h*scale + 1
-        glyph_w = (GLYPH_W + GLYPH_PAD) * scale
-        width = text_width(s, scale)
-        px = x
-        if anchor == "end":
-            px = x - width
-        elif anchor == "middle":
-            px = x - width // 2
-        top = y - GLYPH_H * scale + 1
-        for ch in s:
-            glyph = FONT_5X7.get(ch) or FONT_5X7.get(ch.upper()) or FONT_5X7.get("?")
-            for col, bits in enumerate(glyph):
-                for row in range(GLYPH_H):
-                    if bits & (1 << row):
-                        for dy in range(scale):
-                            for dx in range(scale):
-                                self._dot(px + col * scale + dx, top + row * scale + dy, rgb)
-            px += glyph_w
-        font_size = 10 if scale <= 2 else 16
-        anchor_attr = "" if anchor == "start" else f' text-anchor="{anchor}"'
-        weight_attr = ' font-weight="700"' if weight == "bold" else ""
-        self.svg.append(
-            f'<text x="{x}" y="{y}" font-size="{font_size}" '
-            f'font-family="sans-serif"{anchor_attr}{weight_attr} fill="{hex_color}">'
-            f"{xml_escape(s)}</text>"
-        )
-
-
-# ---------------------------------------------------------------------------
-# Data
-# ---------------------------------------------------------------------------
-
-
-def _tokens(item: dict | None) -> int | None:
-    if not item:
-        return None
-    if item.get("error"):
+def _tokens(item: dict | None):
+    if not item or item.get("error"):
         return None
     tok = item.get("tokens")
     return int(tok) if tok is not None else None
 
 
-def _match_competitor(row: dict, names: list[str]) -> dict | None:
+def _match_competitor(row: dict, names: list[str]):
     item = first_tool(row, names) if names else None
     if item is not None:
         return item
@@ -496,7 +377,7 @@ def _match_competitor(row: dict, names: list[str]) -> dict | None:
     return None
 
 
-def _match_rtok(row: dict, names: list[str]) -> dict | None:
+def _match_rtok(row: dict, names: list[str]):
     item = first_tool(row, names)
     if item is not None:
         return item
@@ -507,9 +388,8 @@ def _match_rtok(row: dict, names: list[str]) -> dict | None:
 
 
 def rows_from_spec(spec: dict, results_dir: Path) -> list[dict]:
-    """Pull numeric raw/rtok/competitor triples from a table spec."""
     out: list[dict] = []
-    default_rtok: int | None = None
+    default_rtok = None
     for extra in spec.get("extra_rows") or []:
         if extra.get("rtok") is not None and extra.get("tool") is None:
             if "overview" in (extra.get("case") or ""):
@@ -551,12 +431,9 @@ def rows_from_spec(spec: dict, results_dir: Path) -> list[dict]:
                 out.append(rec)
     for extra in spec.get("extra_rows") or []:
         if extra.get("tool_cell") and extra.get("tool") is None and extra.get("rtok") is not None:
-            # rtok-only annotation row (e.g. overview); already used as default_rtok
             if "overview" in (extra.get("case") or ""):
                 continue
-        raw = extra.get("raw")
-        rtok = extra.get("rtok")
-        comp = extra.get("tool")
+        raw, rtok, comp = extra.get("raw"), extra.get("rtok"), extra.get("tool")
         if raw is None and rtok is None and comp is None:
             continue
         out.append(
@@ -572,12 +449,10 @@ def rows_from_spec(spec: dict, results_dir: Path) -> list[dict]:
 
 
 def series_for_tool(tool: dict, surfaces: dict, results_dir: Path) -> tuple[str, list[dict]]:
-    name = tool.get("name") or tool["id"]
     if tool.get("status") == "measured":
         rows: list[dict] = []
         for spec in tool.get("tables") or []:
             rows.extend(rows_from_spec(spec, results_dir))
-        # Drop exact duplicate (case, raw, rtok, competitor) rows from overlapping tables.
         seen: set[tuple] = set()
         unique: list[dict] = []
         for rec in rows:
@@ -588,7 +463,6 @@ def series_for_tool(tool: dict, surfaces: dict, results_dir: Path) -> tuple[str,
             unique.append(rec)
         if unique:
             return KIND_MEASURED, unique
-        # Fall through to surfaces if a measured tool had no numeric rows.
     reason_rows: list[dict] = []
     surf_map = surfaces["surfaces"]
     for key in tool.get("surfaces") or ["shell_12"]:
@@ -607,186 +481,516 @@ def series_for_tool(tool: dict, surfaces: dict, results_dir: Path) -> tuple[str,
 
 
 # ---------------------------------------------------------------------------
-# Layout + draw
+# Bar panel + chart frame
 # ---------------------------------------------------------------------------
 
 
-def group_height() -> int:
-    return 3 * BAR_H + 2 * BAR_GAP + GROUP_GAP
+def _group_h(n_bars: int, n_label_lines: int) -> float:
+    h = n_bars * (BAR_H + BAR_GAP) - BAR_GAP
+    if n_label_lines > 1:
+        h = max(h, n_label_lines * LINE_H)
+    return h + GROUP_GAP
 
 
-def layout_height(n_groups: int, n_sub_lines: int, n_foot_lines: int) -> int:
-    plot_top = PLOT_TOP_MIN + max(0, n_sub_lines - 1) * 16
-    plot_h = max(n_groups, 1) * group_height() + TICK_H
-    return plot_top + plot_h + FOOT_GAP + n_foot_lines * 16 + PAD_BOTTOM
+def draw_panel(out, x, y, w, title, note, unit, groups, series, kind) -> float:
+    """Draw one faint rounded card of grouped bars. Returns the card height.
 
+    groups: list of {label, values: {series_key: int|None}, missing: set of keys}
+    series: list of {key, name, color, style} where style is solid|outline|dashed
+    """
+    labels = [g["label"] for g in groups]
+    # Wrap labels against 40% of the inner width (bars.py label_max=0.4).
+    iw = w - 2 * PAD
+    limit = iw * 0.4 - 14
+    wrapped = {id(g): wrap_label(g["label"], limit, LABEL_FS) for g in groups}
+    body = 0.0
+    for g in groups:
+        nbar = sum(
+            1
+            for s in series
+            if g["values"].get(s["key"]) is not None or s["key"] in g.get("missing", ())
+        )
+        # Always reserve a row for every series so measured and not-measured
+        # charts share the same group geometry.
+        nbar = len(series)
+        body += _group_h(nbar, len(wrapped[id(g)]))
+    height = HEAD_H + body - GROUP_GAP + AXIS_H
+    card(out, x, y, w, height)
+    card_head(out, x, y, title, note)
 
-def draw_chart(
-    title: str,
-    subtitle: str,
-    competitor_name: str,
-    kind: str,
-    rows: list[dict],
-) -> Canvas:
-    inner_w = CANVAS_WIDTH - PAD_L - PAD_R
-    sub_lines = wrap_text(subtitle, inner_w, FONT_SCALE_BODY)
-    foot_lines = wrap_text(FOOTNOTE, inner_w, FONT_SCALE_BODY)
-    height = layout_height(max(len(rows), 1), len(sub_lines), len(foot_lines))
-    plot_top = PLOT_TOP_MIN + max(0, len(sub_lines) - 1) * 16
-    # Shift legend and plot down if the subtitle wrapped.
-    legend_y = LEGEND_Y + max(0, len(sub_lines) - 1) * 16
-    plot_top = legend_y + 22
-    height = plot_top + max(len(rows), 1) * group_height() + TICK_H + FOOT_GAP + len(foot_lines) * 16 + PAD_BOTTOM
-
-    c = Canvas(CANVAS_WIDTH, height)
-    c.svg[0] = (
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{CANVAS_WIDTH}" height="{height}" '
-        f'viewBox="0 0 {CANVAS_WIDTH} {height}" role="img" aria-label="{xml_escape(title)}">'
-    )
-    c.svg.append(f"<title>{xml_escape(title)}</title>")
-
-    c.text(PAD_L, TITLE_Y, fit_label(title, inner_w, FONT_SCALE_TITLE), COLOR_TEXT, HEX_TEXT, FONT_SCALE_TITLE, weight="bold")
-    y = SUB_Y
-    for line in sub_lines:
-        c.text(PAD_L, y, line, COLOR_MUTED, HEX_MUTED, FONT_SCALE_BODY)
-        y += 16
-
-    lx = PAD_L
-    legend = [
-        ("raw", COLOR_RAW, HEX_RAW, False),
-        ("rtok", COLOR_RTOK, HEX_RTOK, False),
-        (
-            competitor_name if kind == KIND_MEASURED else NOT_MEASURED_LABEL,
-            COLOR_COMP,
-            HEX_COMP,
-            kind != KIND_MEASURED,
-        ),
-    ]
-    for label, rgb, hx, hollow in legend:
-        if hollow:
-            c.stroke_rect(lx, legend_y - 10, 12, 10, hx, rgb, dash=True)
-        else:
-            c.fill_rect(lx, legend_y - 10, 12, 10, rgb, hx, rx=2)
-        c.text(lx + 16, legend_y, label, COLOR_MUTED, HEX_MUTED, FONT_SCALE_BODY)
-        lx += 16 + text_width(label, FONT_SCALE_BODY) + 18
-
+    ix = x + PAD
+    label_bits = [line for g in groups for line in wrapped[id(g)]]
+    for s in series:
+        # Series names drawn at the bar (not used as group labels here).
+        pass
+    gutter = max([mono_w(s, LABEL_FS) for s in label_bits] or [0]) + 14
     values = [
         v
-        for rec in rows
-        for v in (rec.get("raw"), rec.get("rtok"), rec.get("competitor"))
-        if isinstance(v, int) and v > 0
+        for g in groups
+        for v in g["values"].values()
+        if isinstance(v, (int, float)) and v > 0
     ]
-    xmax = nice_max(values)
-    axis_x = PAD_L + LABEL_COL
-    axis_y0 = plot_top
-    gh = group_height()
-    axis_y1 = axis_y0 + len(rows) * gh
-    c.vline(axis_x, axis_y0, axis_y1, COLOR_AXIS, HEX_AXIS)
-    for frac, dashed in ((0.0, False), (0.25, True), (0.5, True), (0.75, True), (1.0, False)):
-        x = axis_x + int(round(BAR_AREA * frac))
-        c.vline(
-            x,
-            axis_y0,
-            axis_y1,
-            COLOR_GRID if dashed else COLOR_AXIS,
-            HEX_GRID if dashed else HEX_AXIS,
-            dash=dashed,
-        )
-        tick = int(round(xmax * frac))
-        c.text(x, axis_y1 + 14, pretty_tick(tick), COLOR_MUTED, HEX_MUTED, FONT_SCALE_BODY, anchor="middle")
-
-    def bar_w(value: int) -> int:
-        if value <= 0:
-            return 0
-        return max(int(round(BAR_AREA * (value / xmax))), 2)
-
-    value_x = axis_x + BAR_AREA + VALUE_GAP
-    series = (
-        ("raw", COLOR_RAW, HEX_RAW),
-        ("rtok", COLOR_RTOK, HEX_RTOK),
-        ("competitor", COLOR_COMP, HEX_COMP),
+    # Value-label column width (direct labels just after the bar).
+    val_strings = []
+    for g in groups:
+        for s in series:
+            v = g["values"].get(s["key"])
+            if v is not None:
+                val_strings.append(fmt_value(v))
+            elif s["key"] in g.get("missing", ()):
+                val_strings.append(NOT_MEASURED_LABEL)
+    val_w = max([mono_w(s, LABEL_FS) for s in val_strings] or [0]) + 10
+    chips = any(s["key"] == "rtok" for s in series) and any(
+        isinstance(g["values"].get("raw"), (int, float)) and g["values"]["raw"] for g in groups
     )
-    label_max = LABEL_COL - 12
-    for i, rec in enumerate(rows):
-        gy = axis_y0 + i * gh
-        # Case label, vertically centered on the group.
-        label_y = gy + (3 * BAR_H + 2 * BAR_GAP) // 2 + 4
-        c.text(
-            axis_x - 8,
-            label_y,
-            fit_label(rec["case"], label_max, FONT_SCALE_BODY),
-            COLOR_TEXT,
-            HEX_TEXT,
-            FONT_SCALE_BODY,
-            anchor="end",
+    chip_w = 52 if chips else 0
+    px0 = ix + gutter
+    pw = max(iw - gutter - val_w - chip_w, MIN_PLOT_W)
+    vmax = max(values) if values else 1
+    ticks = nice_ticks(vmax, target=4)
+    tmax = ticks[-1] if ticks else 1
+
+    def sx(v: float) -> float:
+        return px0 + pw * v / tmax
+
+    body_y = y + HEAD_H
+    body_h = body - GROUP_GAP
+    for t in ticks:
+        gx = sx(t)
+        if t == 0:
+            out.append(
+                f'<line x1="{num(gx)}" y1="{num(body_y - 4)}" x2="{num(gx)}" '
+                f'y2="{num(body_y + body_h + 4)}" stroke="{COLOR_RULE}" '
+                f'stroke-opacity="{AXIS_ZERO_OPACITY}"/>'
+            )
+        else:
+            out.append(
+                f'<line x1="{num(gx)}" y1="{num(body_y - 4)}" x2="{num(gx)}" '
+                f'y2="{num(body_y + body_h + 4)}" stroke="{COLOR_RULE}" '
+                f'stroke-opacity="{AXIS_GRID_OPACITY}" stroke-dasharray="{AXIS_DASHARRAY}"/>'
+            )
+        out.append(txt(round(gx, 1), body_y + body_h + 20, fmt_tick(t, tmax), CHIP_NOTE_FS, anchor="middle"))
+    if unit:
+        out.append(
+            txt(round(px0 + pw / 2, 1), body_y + body_h + 40, unit, UNIT_FS, sans=True, anchor="middle")
         )
-        for si, (key, rgb, hx) in enumerate(series):
-            by = gy + si * (BAR_H + BAR_GAP)
-            val = rec.get(key)
-            missing = key == "competitor" and rec.get("competitor_missing")
-            if missing:
-                c.stroke_rect(axis_x, by, 48, BAR_H, HEX_AXIS, COLOR_HATCH, dash=True)
-                c.text(value_x, by + BAR_H - 2, NOT_MEASURED_LABEL, COLOR_MUTED, HEX_MUTED, FONT_SCALE_BODY)
-                continue
-            if val is None:
-                continue
-            w = bar_w(int(val))
-            c.fill_rect(axis_x, by, w, BAR_H, rgb, hx, rx=2)
-            kept = fmt_kept(int(val), rec.get("raw") if key != "raw" else None)
-            caption = f"{fmt_int(int(val))}{kept}"
-            c.text(value_x, by + BAR_H - 2, caption, COLOR_TEXT, HEX_TEXT, FONT_SCALE_BODY)
 
-    foot_y = axis_y1 + TICK_H + FOOT_GAP
-    for line in foot_lines:
-        c.text(PAD_L, foot_y, line, COLOR_MUTED, HEX_MUTED, FONT_SCALE_BODY)
-        foot_y += 16
+    cy = body_y
+    for g in groups:
+        lines = wrapped[id(g)]
+        gh = _group_h(len(series), len(lines)) - GROUP_GAP
+        if g["label"]:
+            first = cy + gh / 2 + 4 - (len(lines) - 1) * LINE_H / 2
+            for li, line in enumerate(lines):
+                out.append(txt(px0 - 10, first + li * LINE_H, line, LABEL_FS, anchor="end"))
+        by = cy
+        raw = g["values"].get("raw")
+        for s in series:
+            col = s["color"]
+            style = s["style"]
+            ty = by + BAR_H / 2 + 4
+            rx = min(RX, BAR_H / 2)
+            val = g["values"].get(s["key"])
+            missing = s["key"] in g.get("missing", ()) or (s["key"] == "competitor" and val is None and kind == KIND_NOT_MEASURED)
+            if missing and val is None:
+                out.append(
+                    f'<rect x="{num(px0 + 0.75)}" y="{num(by + 0.75)}" '
+                    f'width="{num(NOT_MEASURED_BAR_W - 1.5)}" height="{num(BAR_H - 1.5)}" '
+                    f'rx="{rx}" fill="none" stroke="{COLOR_RULE}" '
+                    f'stroke-width="{STROKE_WIDTH_OUTLINE}" '
+                    f'stroke-dasharray="{NOT_MEASURED_DASHARRAY}"/>'
+                )
+                out.append(txt(round(px0 + NOT_MEASURED_BAR_W + VALUE_GAP, 1), ty, NOT_MEASURED_LABEL, LABEL_FS))
+            elif val is None:
+                pass
+            else:
+                bw = max(pw * (val / tmax), MIN_BAR_W)
+                if style == "outline":
+                    out.append(
+                        f'<rect x="{num(px0 + 0.75)}" y="{num(by + 0.75)}" '
+                        f'width="{max(bw - 1.5, 0.5):.1f}" height="{num(BAR_H - 1.5)}" '
+                        f'rx="{rx}" fill="{col}" fill-opacity="{FILL_OPACITY_OUTLINE}" '
+                        f'stroke="{col}" stroke-width="{STROKE_WIDTH_OUTLINE}"/>'
+                    )
+                else:
+                    out.append(
+                        f'<rect x="{num(px0)}" y="{num(by)}" width="{num(round(bw, 1))}" '
+                        f'height="{BAR_H}" rx="{rx}" fill="{col}"/>'
+                    )
+                fill = COLOR_OURS if s["key"] == "rtok" else COLOR_TEXT
+                bold = s["key"] == "rtok" and style == "solid"
+                out.append(txt(round(px0 + bw + VALUE_GAP, 1), ty, fmt_value(val), LABEL_FS, fill=fill, bold=bold))
+                # Accent ratio badge vs the raw baseline (rtok only, as in bars.py).
+                if chips and s["key"] == "rtok" and isinstance(raw, (int, float)) and raw and val is not None:
+                    r = fmt_ratio(val / raw)
+                    cw = mono_w(r, BADGE_FS) + 12
+                    cxr = ix + iw
+                    out.append(
+                        f'<rect x="{num(cxr - cw)}" y="{num(by + BAR_H / 2 - 8)}" width="{num(cw)}" '
+                        f'height="{BADGE_H}" rx="{BADGE_RX}" fill="{COLOR_OURS}" '
+                        f'fill-opacity="{BADGE_FILL_OPACITY}"/>'
+                    )
+                    out.append(
+                        txt(round(cxr - cw / 2, 1), by + BAR_H / 2 + 3.8, r, BADGE_FS,
+                            fill=COLOR_OURS, anchor="middle", bold=True)
+                    )
+            by += BAR_H + BAR_GAP
+        cy += gh + GROUP_GAP
+    return height
 
-    c.svg.append("</svg>")
-    return c
+
+def draw_chart_svg(
+    title: str,
+    subtitle: str,
+    footnote: str,
+    legend: list[tuple[str, str, str]],
+    panels: list[tuple[str, str, str, list, list, str]],
+    kicker: str = KICKER,
+    width: int = CHART_WIDTH,
+) -> str:
+    """Assemble kicker, title, subtitle, legend chips, one column of cards, footnote.
+
+    legend items are (name, color, style).
+    panels items are (title, note, unit, groups, series, kind).
+    """
+    inner = width - 2 * MARGIN
+    out: list[str] = []
+    y = MARGIN
+    if kicker:
+        out.append(txt(MARGIN, y + 8, kicker, KICKER_FS, fill=COLOR_OURS, sans=True, caps=True, bold=True))
+    out.append(txt(MARGIN, y + 38, title, TITLE_FS, sans=True, bold=True))
+    sub = wrap_sans(subtitle, inner, SUBTITLE_FS)
+    for i, line in enumerate(sub):
+        out.append(txt(MARGIN, y + 62 + SUBTITLE_LINE * i, line, SUBTITLE_FS, sans=True))
+    y += 82 + SUBTITLE_LINE * (len(sub) - 1)
+    if legend:
+        lx = MARGIN
+        for name, color, style in legend:
+            lx += legend_chip(out, lx, y, name, color, style) + LEGEND_GAP
+        y += LEGEND_CHIP_H
+    y += 26
+    for title_p, note, unit, groups, series, kind in panels:
+        h = draw_panel(out, MARGIN, y, inner, title_p, note, unit, groups, series, kind)
+        y += h + CARD_GAP
+    if footnote:
+        y += 2
+        for line in wrap_sans(footnote, inner, FOOTNOTE_FS):
+            out.append(txt(MARGIN, y + 10, line, FOOTNOTE_FS, sans=True))
+            y += FOOTNOTE_LINE
+        H = int(math.ceil(y + MARGIN - 6))
+    else:
+        H = int(math.ceil(y - CARD_GAP + MARGIN))
+    head = (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{H}" '
+        f'viewBox="0 0 {width} {H}" role="img" aria-label="{esc(title)}" '
+        f'font-family="{FONT_MONO}">\n'
+        f"<title>{esc(title)}</title>\n"
+    )
+    return head + "\n".join(out) + "\n</svg>\n"
 
 
-def svg_bytes(canvas: Canvas) -> bytes:
-    return ("\n".join(canvas.svg) + "\n").encode("utf-8")
+def pair_series(comp_name: str, kind: str) -> list[dict]:
+    """raw (base solid), rtok (ours solid), competitor (base outline or dashed)."""
+    comp_style = "dashed" if kind == KIND_NOT_MEASURED else "outline"
+    return [
+        {"key": "raw", "name": "raw", "color": COLOR_BASE, "style": "solid"},
+        {"key": "rtok", "name": "rtok", "color": COLOR_OURS, "style": "solid"},
+        {"key": "competitor", "name": comp_name, "color": COLOR_BASE, "style": comp_style},
+    ]
 
 
-def write_chart(canvas: Canvas, stem_path: Path) -> None:
-    svg_path = stem_path.with_suffix(".svg")
-    png_path = stem_path.with_suffix(".png")
-    svg_path.write_bytes(svg_bytes(canvas))
-    write_png(png_path, canvas.width, canvas.height, canvas.rgb)
+def rows_to_groups(rows: list[dict], kind: str) -> list[dict]:
+    groups = []
+    for rec in rows:
+        missing = set()
+        if rec.get("competitor_missing") or (
+            kind == KIND_NOT_MEASURED and rec.get("competitor") is None
+        ):
+            missing.add("competitor")
+        groups.append(
+            {
+                "label": rec["case"],
+                "values": {
+                    "raw": rec.get("raw"),
+                    "rtok": rec.get("rtok"),
+                    "competitor": rec.get("competitor"),
+                },
+                "missing": missing,
+            }
+        )
+    return groups
 
 
-def build_all(root: Path) -> list[tuple[str, str, Path, Path]]:
-    """Return (id, kind, svg, png) for every tool. Overwrites existing pair charts."""
-    here = HERE
-    data_dir = here / "data"
+def render_pair(tool: dict, kind: str, rows: list[dict]) -> str:
+    name = tool.get("name") or tool["id"]
+    comp_name = name
+    if kind == KIND_MEASURED:
+        for spec in tool.get("tables") or []:
+            if spec.get("competitor_label") or spec.get("competitor"):
+                comp_name = spec.get("competitor_label") or spec.get("competitor")
+                break
+    else:
+        comp_name = NOT_MEASURED_LABEL
+    series = pair_series(comp_name, kind)
+    if kind == KIND_MEASURED:
+        subtitle = (
+            "tokens (tiktoken o200k_base). Bars show raw, rtok, and the competitor. "
+            "The accent badge is rtok as a ratio of the raw baseline."
+        )
+        note = "LOWER TOKENS IS BETTER"
+    else:
+        subtitle = (
+            "rtok RAW before/after on the closest measured surface. "
+            "The competitor slot is not measured."
+        )
+        note = "COMPETITOR NOT MEASURED ON THIS CORPUS"
+    legend = [
+        ("raw", COLOR_BASE, "solid"),
+        ("rtok", COLOR_OURS, "solid"),
+        (comp_name, COLOR_BASE, "dashed" if kind == KIND_NOT_MEASURED else "outline"),
+    ]
+    groups = rows_to_groups(rows, kind)
+    return draw_chart_svg(
+        title=f"rtok vs {name}",
+        subtitle=subtitle,
+        footnote=FOOTNOTE,
+        legend=legend,
+        panels=[("Tokens", note, "tokens (o200k_base)", groups, series, kind)],
+    )
+
+
+# ---------------------------------------------------------------------------
+# Summary charts (same results JSONL, same style tokens)
+# ---------------------------------------------------------------------------
+
+
+def _tool_tokens(row: dict, *names: str):
+    for n in names:
+        item = first_tool(row, [n])
+        tok = _tokens(item)
+        if tok is not None:
+            return tok
+    for cand in row.get("results") or []:
+        t = cand.get("tool") or ""
+        if any(t == n or t.startswith(n) for n in names):
+            return _tokens(cand)
+    return None
+
+
+def summary_shell(results_dir: Path) -> str:
+    rows = load_jsonl(results_dir / "shell.jsonl")
+    git, other = [], []
+    for row in rows:
+        rec = {
+            "label": row["case"],
+            "values": {
+                "raw": raw_of(row),
+                "rtok": _tool_tokens(row, "rtok"),
+                "sqz": _tool_tokens(row, "sqz"),
+                "rtk": _tool_tokens(row, "rtk"),
+            },
+            "missing": set(),
+        }
+        (git if row["case"].startswith("git ") else other).append(rec)
+    series = [
+        {"key": "raw", "name": "raw", "color": COLOR_BASE, "style": "solid"},
+        {"key": "rtok", "name": "rtok", "color": COLOR_OURS, "style": "solid"},
+        {"key": "sqz", "name": "sqz", "color": COLOR_BASE, "style": "outline"},
+        {"key": "rtk", "name": "rtk", "color": COLOR_KEY, "style": "solid"},
+    ]
+    legend = [
+        ("raw", COLOR_BASE, "solid"),
+        ("rtok", COLOR_OURS, "solid"),
+        ("sqz", COLOR_BASE, "outline"),
+        ("rtk", COLOR_KEY, "solid"),
+    ]
+    return draw_chart_svg(
+        title="Shell output tokens: raw vs rtok vs rtk vs sqz",
+        subtitle="Same c14 shell cases and seeded worktree. rtok run --no-ref, sqz compress --cmd, rtk <stem>.",
+        footnote=FOOTNOTE,
+        legend=legend,
+        panels=[
+            ("Git", "LOWER IS BETTER", "tokens (o200k_base)", git, series, KIND_MEASURED),
+            ("Other commands", "LOWER IS BETTER", "tokens (o200k_base)", other, series, KIND_MEASURED),
+        ],
+    )
+
+
+def summary_json(results_dir: Path) -> str:
+    rows = load_jsonl(results_dir / "json_toon.jsonl")
+    groups = [
+        {
+            "label": row["case"],
+            "values": {
+                "raw": raw_of(row),
+                "rtok": _tool_tokens(row, "rtok"),
+                "toon": _tool_tokens(row, "toon"),
+            },
+            "missing": set(),
+        }
+        for row in rows
+    ]
+    series = [
+        {"key": "raw", "name": "raw", "color": COLOR_BASE, "style": "solid"},
+        {"key": "rtok", "name": "rtok", "color": COLOR_OURS, "style": "solid"},
+        {"key": "toon", "name": "TOON", "color": COLOR_BASE, "style": "outline"},
+    ]
+    return draw_chart_svg(
+        title="JSON fixtures: rtok vs official TOON",
+        subtitle="Five fixtures including web/package.json. Leaf-kept fidelity is on the pair page.",
+        footnote=FOOTNOTE,
+        legend=[("raw", COLOR_BASE, "solid"), ("rtok", COLOR_OURS, "solid"), ("TOON", COLOR_BASE, "outline")],
+        panels=[("JSON", "LOWER TOKENS IS BETTER", "tokens (o200k_base)", groups, series, KIND_MEASURED)],
+    )
+
+
+def summary_outline(results_dir: Path) -> str:
+    rows = load_jsonl(results_dir / "outline.jsonl")
+    groups = [
+        {
+            "label": row["case"],
+            "values": {
+                "raw": raw_of(row),
+                "rtok": _tool_tokens(row, "rtok"),
+                "ctags": _tool_tokens(row, "universal-ctags", "ctags"),
+            },
+            "missing": set(),
+        }
+        for row in rows
+    ]
+    series = [
+        {"key": "raw", "name": "raw", "color": COLOR_BASE, "style": "solid"},
+        {"key": "rtok", "name": "rtok", "color": COLOR_OURS, "style": "solid"},
+        {"key": "ctags", "name": "ctags", "color": COLOR_BASE, "style": "outline"},
+    ]
+    return draw_chart_svg(
+        title="Source outline: raw vs rtok vs ctags",
+        subtitle="src/plugins/json_tree/mod.rs. rtok is a cmd/read filter; ctags is a symbol table.",
+        footnote=FOOTNOTE,
+        legend=[("raw", COLOR_BASE, "solid"), ("rtok", COLOR_OURS, "solid"), ("ctags", COLOR_BASE, "outline")],
+        panels=[("Outline", "DIFFERENT ARTIFACTS", "tokens (o200k_base)", groups, series, KIND_MEASURED)],
+    )
+
+
+def summary_repo(results_dir: Path) -> str:
+    rows = load_jsonl(results_dir / "repo_pack.jsonl")
+    overview = 158
+    groups = []
+    for row in rows:
+        case = row["case"]
+        tok = None
+        if row.get("results"):
+            tok = row["results"][0].get("tokens")
+        groups.append(
+            {
+                "label": case,
+                "values": {
+                    "raw": raw_of(row),
+                    "rtok": overview,
+                    "tool": tok,
+                },
+                "missing": set(),
+            }
+        )
+    series = [
+        {"key": "raw", "name": "raw src/**/*.rs", "color": COLOR_BASE, "style": "solid"},
+        {"key": "rtok", "name": "rtok overview", "color": COLOR_OURS, "style": "solid"},
+        {"key": "tool", "name": "map / pack", "color": COLOR_BASE, "style": "outline"},
+    ]
+    return draw_chart_svg(
+        title="Repository maps and packers",
+        subtitle="Raw is tiktoken o200k_base over src/**/*.rs. rtok is graph export --level overview (158 tokens).",
+        footnote=FOOTNOTE,
+        legend=[
+            ("raw src/**/*.rs", COLOR_BASE, "solid"),
+            ("rtok overview", COLOR_OURS, "solid"),
+            ("map / pack", COLOR_BASE, "outline"),
+        ],
+        panels=[("Repo maps", "ORIENTATION VS SOURCE PACK", "tokens (o200k_base)", groups, series, KIND_MEASURED)],
+    )
+
+
+def summary_graph(results_dir: Path) -> str:
+    rows = load_jsonl(results_dir / "graph.jsonl")
+    groups = []
+    for row in rows:
+        case = row["case"]
+        if case == "export:symbols":
+            continue  # 8M-token dump, not an orientation/query chart
+        rtok = None
+        for cand in row.get("results") or []:
+            t = cand.get("tool") or ""
+            if "review" in case and "graph review" in t:
+                rtok = _tokens(cand)
+                break
+            if t.startswith("rtok") and "filter" not in t:
+                rtok = _tokens(cand)
+        if rtok is None:
+            rtok = _tool_tokens(row, "rtok")
+        groups.append(
+            {
+                "label": case,
+                "values": {"raw": raw_of(row), "rtok": rtok},
+                "missing": set(),
+            }
+        )
+    series = [
+        {"key": "raw", "name": "git grep / diff", "color": COLOR_BASE, "style": "solid"},
+        {"key": "rtok", "name": "rtok graph", "color": COLOR_OURS, "style": "solid"},
+    ]
+    return draw_chart_svg(
+        title="rtok graph queries vs git grep and diff",
+        subtitle="Raw is git grep -n -w <sym> -- src, or git diff HEAD~5 HEAD. export:symbols is omitted.",
+        footnote=FOOTNOTE,
+        legend=[("git grep / diff", COLOR_BASE, "solid"), ("rtok graph", COLOR_OURS, "solid")],
+        panels=[("Graph queries", "LOWER TOKENS IS BETTER", "tokens (o200k_base)", groups, series, KIND_MEASURED)],
+    )
+
+
+SUMMARY_BUILDERS = {
+    "shell-tokens": summary_shell,
+    "json-toon": summary_json,
+    "outline": summary_outline,
+    "repo-map": summary_repo,
+    "graph-queries": summary_graph,
+}
+
+
+# ---------------------------------------------------------------------------
+# Drive
+# ---------------------------------------------------------------------------
+
+
+def write_svg(path: Path, svg: str) -> None:
+    path.write_text(svg, encoding="utf-8", newline="\n")
+
+
+def build_all(root: Path) -> list[tuple[str, str, Path]]:
+    """Write every pair chart and the five summary charts. SVG only."""
+    data_dir = HERE / "data"
     surfaces = load_json(data_dir / "surfaces.json")
     tools = load_tools(data_dir)
     out_dir = root / "docs" / "compare" / "charts"
     out_dir.mkdir(parents=True, exist_ok=True)
     results_dir = root / "docs" / "compare" / "results"
-    written: list[tuple[str, str, Path, Path]] = []
+    written: list[tuple[str, str, Path]] = []
     for tool in tools:
         kind, rows = series_for_tool(tool, surfaces, results_dir)
-        name = tool.get("name") or tool["id"]
-        comp_name = name if kind == KIND_MEASURED else NOT_MEASURED_LABEL
-        # Prefer a short competitor legend: the tool id's display name.
-        if kind == KIND_MEASURED:
-            # First table may name the competitor explicitly.
-            for spec in tool.get("tables") or []:
-                if spec.get("competitor_label") or spec.get("competitor"):
-                    comp_name = spec.get("competitor_label") or spec.get("competitor")
-                    break
-        title = f"rtok vs {name}"
-        if kind == KIND_MEASURED:
-            subtitle = "tokens (tiktoken o200k_base) | bars show raw, rtok, and the competitor | % is tokens kept vs raw"
-        else:
-            subtitle = "rtok RAW before/after on the closest measured surface | competitor is not measured"
-        canvas = draw_chart(title, subtitle, comp_name, kind, rows)
-        stem = out_dir / chart_stem(tool["id"])
-        write_chart(canvas, stem)
-        written.append((tool["id"], kind, stem.with_suffix(".svg"), stem.with_suffix(".png")))
-        print(f"wrote {stem.with_suffix('.svg').relative_to(root)} ({kind}, {len(rows)} groups)")
+        svg = render_pair(tool, kind, rows)
+        path = out_dir / f"{chart_stem(tool['id'])}.svg"
+        write_svg(path, svg)
+        written.append((tool["id"], kind, path))
+        print(f"wrote {path.relative_to(root)} ({kind}, {len(rows)} groups)")
+    for stem, builder in SUMMARY_BUILDERS.items():
+        svg = builder(results_dir)
+        path = out_dir / f"{stem}.svg"
+        write_svg(path, svg)
+        written.append((stem, "summary", path))
+        print(f"wrote {path.relative_to(root)} (summary)")
+    # Drop leftover PNGs so a rerun cannot leave mixed output behind.
+    for png in sorted(out_dir.glob("*.png")):
+        png.unlink()
+        print(f"removed leftover {png.relative_to(root)}")
     return written
 
 
@@ -796,9 +1000,14 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     root = args.root.resolve()
     written = build_all(root)
-    n_meas = sum(1 for _i, k, _s, _p in written if k == KIND_MEASURED)
-    n_miss = sum(1 for _i, k, _s, _p in written if k == KIND_NOT_MEASURED)
-    print(f"charts: {len(written)} tools ({n_meas} measured, {n_miss} not measured)")
+    n_pair = sum(1 for _i, k, _p in written if k in {KIND_MEASURED, KIND_NOT_MEASURED})
+    n_sum = sum(1 for _i, k, _p in written if k == "summary")
+    n_meas = sum(1 for _i, k, _p in written if k == KIND_MEASURED)
+    n_miss = sum(1 for _i, k, _p in written if k == KIND_NOT_MEASURED)
+    print(
+        f"charts: {n_pair} pair SVG ({n_meas} measured, {n_miss} not measured), "
+        f"{n_sum} summary SVG; no PNG written"
+    )
     return 0
 
 

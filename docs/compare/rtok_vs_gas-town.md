@@ -33,7 +33,7 @@ Research background only (not this campaign's numbers): [research.md @ 33bcb6f](
 
 ## Chart
 
-![rtok vs gas-town token comparison](charts/rtok-vs-gas-town.png)
+![rtok vs gas-town token comparison](charts/rtok-vs-gas-town.svg)
 
 ## RAW before / after
 

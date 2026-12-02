@@ -449,11 +449,11 @@ def render_page(tool: dict, surfaces: dict, results_dir: Path, date: str, charts
         parts.append("See RAW before / after.")
         parts.append("")
 
-    chart = f"rtok-vs-{tool['id']}.png"
-    png = charts_dir / chart
-    if not png.exists():
+    chart = f"rtok-vs-{tool['id']}.svg"
+    svg = charts_dir / chart
+    if not svg.exists():
         raise FileNotFoundError(
-            f"missing chart {png}; run scripts/compare/make_charts.py first"
+            f"missing chart {svg}; run scripts/compare/make_charts.py first"
         )
     parts.append("## Chart")
     parts.append("")
@@ -514,12 +514,12 @@ def render_summary_charts(charts_dir: Path | None) -> list[str]:
     """Return markdown lines for the summary charts that exist in charts_dir."""
     if charts_dir is None:
         return []
-    present = [(stem, title) for stem, title in SUMMARY_CHARTS if (charts_dir / f"{stem}.png").exists()]
+    present = [(stem, title) for stem, title in SUMMARY_CHARTS if (charts_dir / f"{stem}.svg").exists()]
     if not present:
         return []
     lines = ["## Summary charts", ""]
     for stem, title in present:
-        lines += [f"### {title}", "", f"![{title}](charts/{stem}.png)", ""]
+        lines += [f"### {title}", "", f"![{title}](charts/{stem}.svg)", ""]
     return lines
 
 

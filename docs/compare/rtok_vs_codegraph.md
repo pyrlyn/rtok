@@ -36,7 +36,7 @@ Research background only (not this campaign's numbers): [research.md @ 33bcb6f](
 
 ## Chart
 
-![rtok vs codegraph token comparison](charts/rtok-vs-codegraph.png)
+![rtok vs codegraph token comparison](charts/rtok-vs-codegraph.svg)
 
 ## RAW before / after
 

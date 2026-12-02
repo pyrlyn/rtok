@@ -34,7 +34,7 @@ Research background only (not this campaign's numbers): [research.md @ 33bcb6f](
 
 ## Chart
 
-![rtok vs aider repo map token comparison](charts/rtok-vs-aider-repo-map.png)
+![rtok vs aider repo map token comparison](charts/rtok-vs-aider-repo-map.svg)
 
 ## RAW before / after
 

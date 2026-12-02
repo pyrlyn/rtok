@@ -33,7 +33,7 @@ Research background only (not this campaign's numbers): [research.md @ 33bcb6f](
 
 ## Chart
 
-![rtok vs LiteLLM token comparison](charts/rtok-vs-litellm.png)
+![rtok vs LiteLLM token comparison](charts/rtok-vs-litellm.svg)
 
 ## RAW before / after
 

@@ -48,7 +48,7 @@ Research background only (not this campaign's numbers): [research.md @ 33bcb6f](
 
 ## Chart
 
-![rtok vs caveman token comparison](charts/rtok-vs-caveman.png)
+![rtok vs caveman token comparison](charts/rtok-vs-caveman.svg)
 
 ## RAW before / after
 

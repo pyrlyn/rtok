@@ -33,7 +33,7 @@ Research background only (not this campaign's numbers): [research.md @ 33bcb6f](
 
 ## Chart
 
-![rtok vs mcp_agent_mail token comparison](charts/rtok-vs-mcp-agent-mail.png)
+![rtok vs mcp_agent_mail token comparison](charts/rtok-vs-mcp-agent-mail.svg)
 
 ## RAW before / after
 

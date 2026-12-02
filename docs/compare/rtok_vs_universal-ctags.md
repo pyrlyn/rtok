@@ -40,7 +40,7 @@ Research background only (not this campaign's numbers): [research.md @ 33bcb6f](
 
 ## Chart
 
-![rtok vs universal-ctags token comparison](charts/rtok-vs-universal-ctags.png)
+![rtok vs universal-ctags token comparison](charts/rtok-vs-universal-ctags.svg)
 
 ## RAW before / after
 

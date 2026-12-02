@@ -33,7 +33,7 @@ Research background only (not this campaign's numbers): [research.md @ 33bcb6f](
 
 ## Chart
 
-![rtok vs CASR token comparison](charts/rtok-vs-casr.png)
+![rtok vs CASR token comparison](charts/rtok-vs-casr.svg)
 
 ## RAW before / after
 

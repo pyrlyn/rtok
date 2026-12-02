@@ -34,7 +34,7 @@ Research background only (not this campaign's numbers): [research.md @ 33bcb6f](
 
 ## Chart
 
-![rtok vs mcpproxy-go token comparison](charts/rtok-vs-mcpproxy-go.png)
+![rtok vs mcpproxy-go token comparison](charts/rtok-vs-mcpproxy-go.svg)
 
 ## RAW before / after
 

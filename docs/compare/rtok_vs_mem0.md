@@ -33,7 +33,7 @@ Research background only (not this campaign's numbers): [research.md @ 33bcb6f](
 
 ## Chart
 
-![rtok vs mem0 token comparison](charts/rtok-vs-mem0.png)
+![rtok vs mem0 token comparison](charts/rtok-vs-mem0.svg)
 
 ## RAW before / after
 

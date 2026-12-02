@@ -38,7 +38,7 @@ Research background only (not this campaign's numbers): [research.md @ 33bcb6f](
 
 ## Chart
 
-![rtok vs TOON token comparison](charts/rtok-vs-toon.png)
+![rtok vs TOON token comparison](charts/rtok-vs-toon.svg)
 
 ## RAW before / after
 

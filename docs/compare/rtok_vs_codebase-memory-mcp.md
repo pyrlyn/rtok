@@ -45,7 +45,7 @@ Research background only (not this campaign's numbers): [research.md @ 33bcb6f](
 
 ## Chart
 
-![rtok vs codebase-memory-mcp token comparison](charts/rtok-vs-codebase-memory-mcp.png)
+![rtok vs codebase-memory-mcp token comparison](charts/rtok-vs-codebase-memory-mcp.svg)
 
 ## RAW before / after
 

@@ -33,7 +33,7 @@ Research background only (not this campaign's numbers): [research.md @ 33bcb6f](
 
 ## Chart
 
-![rtok vs git-bug token comparison](charts/rtok-vs-git-bug.png)
+![rtok vs git-bug token comparison](charts/rtok-vs-git-bug.svg)
 
 ## RAW before / after
 

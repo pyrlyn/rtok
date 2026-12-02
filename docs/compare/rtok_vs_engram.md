@@ -36,7 +36,7 @@ Research background only (not this campaign's numbers): [research.md @ 33bcb6f](
 
 ## Chart
 
-![rtok vs engram token comparison](charts/rtok-vs-engram.png)
+![rtok vs engram token comparison](charts/rtok-vs-engram.svg)
 
 ## RAW before / after
 

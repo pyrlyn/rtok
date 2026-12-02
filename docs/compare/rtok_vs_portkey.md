@@ -33,7 +33,7 @@ Research background only (not this campaign's numbers): [research.md @ 33bcb6f](
 
 ## Chart
 
-![rtok vs Portkey token comparison](charts/rtok-vs-portkey.png)
+![rtok vs Portkey token comparison](charts/rtok-vs-portkey.svg)
 
 ## RAW before / after
 

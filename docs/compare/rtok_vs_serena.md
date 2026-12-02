@@ -37,7 +37,7 @@ Research background only (not this campaign's numbers): [research.md @ 33bcb6f](
 
 ## Chart
 
-![rtok vs serena token comparison](charts/rtok-vs-serena.png)
+![rtok vs serena token comparison](charts/rtok-vs-serena.svg)
 
 ## RAW before / after
 

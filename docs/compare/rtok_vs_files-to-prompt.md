@@ -32,7 +32,7 @@ Research background only (not this campaign's numbers): [research.md @ 33bcb6f](
 
 ## Chart
 
-![rtok vs files-to-prompt token comparison](charts/rtok-vs-files-to-prompt.png)
+![rtok vs files-to-prompt token comparison](charts/rtok-vs-files-to-prompt.svg)
 
 ## RAW before / after
 

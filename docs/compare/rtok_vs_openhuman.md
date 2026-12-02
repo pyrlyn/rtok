@@ -33,7 +33,7 @@ Research background only (not this campaign's numbers): [research.md @ 33bcb6f](
 
 ## Chart
 
-![rtok vs OpenHuman token comparison](charts/rtok-vs-openhuman.png)
+![rtok vs OpenHuman token comparison](charts/rtok-vs-openhuman.svg)
 
 ## RAW before / after
 

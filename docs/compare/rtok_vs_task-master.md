@@ -33,7 +33,7 @@ Research background only (not this campaign's numbers): [research.md @ 33bcb6f](
 
 ## Chart
 
-![rtok vs Task Master token comparison](charts/rtok-vs-task-master.png)
+![rtok vs Task Master token comparison](charts/rtok-vs-task-master.svg)
 
 ## RAW before / after
 

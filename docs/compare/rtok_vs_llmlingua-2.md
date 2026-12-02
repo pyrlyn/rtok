@@ -35,7 +35,7 @@ Research background only (not this campaign's numbers): [research.md @ 33bcb6f](
 
 ## Chart
 
-![rtok vs LLMLingua-2 token comparison](charts/rtok-vs-llmlingua-2.png)
+![rtok vs LLMLingua-2 token comparison](charts/rtok-vs-llmlingua-2.svg)
 
 ## RAW before / after
 

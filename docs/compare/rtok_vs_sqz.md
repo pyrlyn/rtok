@@ -45,7 +45,7 @@ Research background only (not this campaign's numbers): [research.md @ 33bcb6f](
 
 ## Chart
 
-![rtok vs sqz token comparison](charts/rtok-vs-sqz.png)
+![rtok vs sqz token comparison](charts/rtok-vs-sqz.svg)
 
 ## RAW before / after
 

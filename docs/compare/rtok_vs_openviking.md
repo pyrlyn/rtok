@@ -33,7 +33,7 @@ Research background only (not this campaign's numbers): [research.md @ 33bcb6f](
 
 ## Chart
 
-![rtok vs OpenViking token comparison](charts/rtok-vs-openviking.png)
+![rtok vs OpenViking token comparison](charts/rtok-vs-openviking.svg)
 
 ## RAW before / after
 

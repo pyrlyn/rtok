@@ -66,7 +66,7 @@ Research background only (not this campaign's numbers): [research.md @ 33bcb6f](
 
 ## Chart
 
-![rtok vs rtk token comparison](charts/rtok-vs-rtk.png)
+![rtok vs rtk token comparison](charts/rtok-vs-rtk.svg)
 
 ## RAW before / after
 

@@ -16,8 +16,9 @@ python3 scripts/compare/run_all.py
 ```
 
 This fetches (or reuses) the pinned corpus, runs the benches it can run,
-writes `docs/compare/results/`, draws one `docs/compare/charts/rtok-vs-<id>.svg`
-and `.png` per tool, and overwrites the Markdown pages deterministically. There are no append-only result files: a rerun replaces
+writes `docs/compare/results/`, draws one `docs/compare/charts/rtok-vs-<id>.svg` per tool (and the five
+summary SVGs) and overwrites the Markdown pages deterministically. Charts are
+SVG only; there is no PNG output. There are no append-only result files: a rerun replaces
 the same paths, and a shorter tool list cannot leave a stale `rtok_vs_*.md`.
 
 Redraw charts and regenerate pages only, using the results already in the tree:
@@ -41,10 +42,18 @@ python3 scripts/compare/generate_pages.py
 ```
 
 `make_charts.py` also runs under `--skip-bench`. It writes a deterministic SVG
-and PNG for every tool (stdlib only: no pyrlyn-charts / benchcharts
-dependency). Measured tools get a raw vs rtok vs competitor bar chart with
-kept %. Tools that were not measured get a rtok RAW before/after chart with
-the competitor bar labelled `not measured`.
+for every tool and for the five summary charts (stdlib only). The visual
+style is a verbatim mirror of [pyrlyn/benchcharts](https://github.com/pyrlyn/benchcharts)
+pyrlyn-charts 0.1.0 (`src/pyrlyn_charts/theme.py` and the card/bar/legend
+geometry in `svg.py` / `chart.py` / `bars.py`, commit
+`185ae4578c3ce4db594e1494c71e60ecb1d8e8eb`). Tokens are inlined so this
+pipeline does not require that package when copied into pyrlyn/rtok.
+
+Measured tools get a raw vs rtok vs competitor bar chart with accent ratio
+badges vs the raw baseline. Tools that were not measured get a rtok RAW
+before/after chart with the competitor slot a dashed bar labelled
+`not measured`, in the same bar geometry. Pages and `index.md` embed the
+`.svg` files only.
 
 Check charts and determinism:
 
@@ -119,11 +128,10 @@ leaves the committed JSONL in place or writes an explicit error / not-measured
 reason. It never fills tokens with a guess.
 
 Python packages beyond tiktoken are not required for benches or for charts.
-`scripts/compare/make_charts.py` writes SVG and PNG with the standard library
-only (zlib-compressed PNG, no `tIME` chunk, no clocks). It does not import
-pyrlyn-charts or benchcharts. Summary charts already in `docs/compare/charts/`
-(`shell-tokens`, `json-toon`, `outline`, `repo-map`, `graph-queries`) are left
-untouched; pair charts `rtok-vs-<id>.{svg,png}` are overwritten.
+`scripts/compare/make_charts.py` writes SVG only (transparent background, no
+clocks, no `prefers-color-scheme`). Pair charts `rtok-vs-<id>.svg` and the
+five summary SVGs are overwritten on each run. Leftover `.png` files in
+`docs/compare/charts/` are deleted if present.
 
 ## Layout
 
@@ -131,7 +139,7 @@ untouched; pair charts `rtok-vs-<id>.{svg,png}` are overwritten.
 scripts/compare/README.md           this how-to
 scripts/compare/run_all.py          one-command wrapper
 scripts/compare/run_bench.py        fetch corpus, run tools, write results
-scripts/compare/make_charts.py      results + tool data → one SVG/PNG per tool
+scripts/compare/make_charts.py      results + tool data → one SVG per tool + summary SVGs
 scripts/compare/generate_pages.py   results + tool data → Markdown
 scripts/compare/test_make_charts.py one chart per page + byte-identical rerun
 scripts/compare/const.py            pins and archive URLs
@@ -141,7 +149,7 @@ scripts/compare/data/tools/<id>.json  per-tool metadata and better/worse prose
 docs/compare/index.md
 docs/compare/rtok_vs_<tool>.md
 docs/compare/results/               JSON / JSONL from the campaign (overwritten on a suite rerun)
-docs/compare/charts/                rtok-vs-<id>.{svg,png} plus summary charts
+docs/compare/charts/                rtok-vs-<id>.svg plus summary SVGs (no PNG)
 .compare-work/                      local corpus cache (do not commit)
 ```
 

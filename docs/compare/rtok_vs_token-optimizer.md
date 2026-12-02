@@ -35,7 +35,7 @@ Research background only (not this campaign's numbers): [research.md @ 33bcb6f](
 
 ## Chart
 
-![rtok vs token-optimizer token comparison](charts/rtok-vs-token-optimizer.png)
+![rtok vs token-optimizer token comparison](charts/rtok-vs-token-optimizer.svg)
 
 ## RAW before / after
 

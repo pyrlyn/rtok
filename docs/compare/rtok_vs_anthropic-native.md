@@ -34,7 +34,7 @@ Research background only (not this campaign's numbers): [research.md @ 33bcb6f](
 
 ## Chart
 
-![rtok vs Anthropic native context token comparison](charts/rtok-vs-anthropic-native.png)
+![rtok vs Anthropic native context token comparison](charts/rtok-vs-anthropic-native.svg)
 
 ## RAW before / after
 

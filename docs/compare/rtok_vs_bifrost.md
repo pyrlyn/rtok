@@ -33,7 +33,7 @@ Research background only (not this campaign's numbers): [research.md @ 33bcb6f](
 
 ## Chart
 
-![rtok vs bifrost token comparison](charts/rtok-vs-bifrost.png)
+![rtok vs bifrost token comparison](charts/rtok-vs-bifrost.svg)
 
 ## RAW before / after
 

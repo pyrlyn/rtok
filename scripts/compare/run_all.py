@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One-command compare pipeline: run benches, then draw one chart per tool, then generate every rtok_vs_*.md and index.md.
+"""One-command compare pipeline: run benches, then draw SVG charts, then generate every rtok_vs_*.md and index.md.
 
 From the repository root:
 
@@ -67,7 +67,7 @@ def main(argv: list[str] | None = None) -> int:
     rc = run_script(gen, ["--root", str(root), "--date", args.date])
     if rc != 0:
         return rc
-    print("done: docs/compare/charts/rtok-vs-<id>.{svg,png}, docs/compare/rtok_vs_*.md, index.md", flush=True)
+    print("done: docs/compare/charts/*.svg, docs/compare/rtok_vs_*.md, index.md", flush=True)
     return 0
 
 

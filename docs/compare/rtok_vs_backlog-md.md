@@ -33,7 +33,7 @@ Research background only (not this campaign's numbers): [research.md @ 33bcb6f](
 
 ## Chart
 
-![rtok vs Backlog.md token comparison](charts/rtok-vs-backlog-md.png)
+![rtok vs Backlog.md token comparison](charts/rtok-vs-backlog-md.svg)
 
 ## RAW before / after
 

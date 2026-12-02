@@ -33,7 +33,7 @@ Research background only (not this campaign's numbers): [research.md @ 33bcb6f](
 
 ## Chart
 
-![rtok vs beads token comparison](charts/rtok-vs-beads.png)
+![rtok vs beads token comparison](charts/rtok-vs-beads.svg)
 
 ## RAW before / after
 

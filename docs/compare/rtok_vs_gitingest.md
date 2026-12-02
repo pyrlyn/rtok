@@ -32,7 +32,7 @@ Research background only (not this campaign's numbers): [research.md @ 33bcb6f](
 
 ## Chart
 
-![rtok vs gitingest token comparison](charts/rtok-vs-gitingest.png)
+![rtok vs gitingest token comparison](charts/rtok-vs-gitingest.svg)
 
 ## RAW before / after
 

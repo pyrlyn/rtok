@@ -20,23 +20,23 @@ Research background: [research.md](https://github.com/pyrlyn-archive/rtok-experi
 
 ### Shell output tokens: raw vs rtok vs rtk vs sqz
 
-![Shell output tokens: raw vs rtok vs rtk vs sqz](charts/shell-tokens.png)
+![Shell output tokens: raw vs rtok vs rtk vs sqz](charts/shell-tokens.svg)
 
 ### JSON fixtures: rtok vs official TOON
 
-![JSON fixtures: rtok vs official TOON](charts/json-toon.png)
+![JSON fixtures: rtok vs official TOON](charts/json-toon.svg)
 
 ### Source outline: raw vs rtok vs ctags
 
-![Source outline: raw vs rtok vs ctags](charts/outline.png)
+![Source outline: raw vs rtok vs ctags](charts/outline.svg)
 
 ### Repository maps and packers
 
-![Repository maps and packers](charts/repo-map.png)
+![Repository maps and packers](charts/repo-map.svg)
 
 ### rtok graph queries vs git grep and diff
 
-![rtok graph queries vs git grep and diff](charts/graph-queries.png)
+![rtok graph queries vs git grep and diff](charts/graph-queries.svg)
 
 ## Pages
 

@@ -33,7 +33,7 @@ Research background only (not this campaign's numbers): [research.md @ 33bcb6f](
 
 ## Chart
 
-![rtok vs repomix token comparison](charts/rtok-vs-repomix.png)
+![rtok vs repomix token comparison](charts/rtok-vs-repomix.svg)
 
 ## RAW before / after
 

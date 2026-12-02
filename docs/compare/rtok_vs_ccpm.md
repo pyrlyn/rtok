@@ -33,7 +33,7 @@ Research background only (not this campaign's numbers): [research.md @ 33bcb6f](
 
 ## Chart
 
-![rtok vs CCPM token comparison](charts/rtok-vs-ccpm.png)
+![rtok vs CCPM token comparison](charts/rtok-vs-ccpm.svg)
 
 ## RAW before / after
 

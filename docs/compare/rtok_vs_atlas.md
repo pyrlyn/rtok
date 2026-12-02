@@ -36,7 +36,7 @@ Research background only (not this campaign's numbers): [research.md @ 33bcb6f](
 
 ## Chart
 
-![rtok vs atlas token comparison](charts/rtok-vs-atlas.png)
+![rtok vs atlas token comparison](charts/rtok-vs-atlas.svg)
 
 ## RAW before / after
 

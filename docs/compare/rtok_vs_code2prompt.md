@@ -32,7 +32,7 @@ Research background only (not this campaign's numbers): [research.md @ 33bcb6f](
 
 ## Chart
 
-![rtok vs code2prompt token comparison](charts/rtok-vs-code2prompt.png)
+![rtok vs code2prompt token comparison](charts/rtok-vs-code2prompt.svg)
 
 ## RAW before / after
 

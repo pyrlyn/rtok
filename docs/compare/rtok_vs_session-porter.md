@@ -33,7 +33,7 @@ Research background only (not this campaign's numbers): [research.md @ 33bcb6f](
 
 ## Chart
 
-![rtok vs session-porter token comparison](charts/rtok-vs-session-porter.png)
+![rtok vs session-porter token comparison](charts/rtok-vs-session-porter.svg)
 
 ## RAW before / after
 

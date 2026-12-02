@@ -37,7 +37,7 @@ Research background only (not this campaign's numbers): [research.md @ 33bcb6f](
 
 ## Chart
 
-![rtok vs lean-ctx token comparison](charts/rtok-vs-lean-ctx.png)
+![rtok vs lean-ctx token comparison](charts/rtok-vs-lean-ctx.svg)
 
 ## RAW before / after
 

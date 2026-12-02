@@ -52,7 +52,7 @@ Research background only (not this campaign's numbers): [research.md @ 33bcb6f](
 
 ## Chart
 
-![rtok vs headroom token comparison](charts/rtok-vs-headroom.png)
+![rtok vs headroom token comparison](charts/rtok-vs-headroom.svg)
 
 ## RAW before / after
 

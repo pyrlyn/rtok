@@ -33,7 +33,7 @@ Research background only (not this campaign's numbers): [research.md @ 33bcb6f](
 
 ## Chart
 
-![rtok vs Vibe Kanban token comparison](charts/rtok-vs-vibe-kanban.png)
+![rtok vs Vibe Kanban token comparison](charts/rtok-vs-vibe-kanban.svg)
 
 ## RAW before / after
 
