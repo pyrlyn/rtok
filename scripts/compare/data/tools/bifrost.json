@@ -1,0 +1,22 @@
+{
+  "id": "bifrost",
+  "name": "bifrost",
+  "tool_url": "https://github.com/maximhq/bifrost",
+  "category": "gateways",
+  "not_measured_reason": "bifrost is an LLM gateway with routing and a semantic response cache, not a local token-reduction tool on a fixed corpus. There is no offline, corpus-level token measurement that would be fair. Not run.",
+  "intro": "bifrost (maximhq) is a Go LLM gateway (routing, plugins, semantic cache). It is not a local agent token-reduction stack. No token measurement was attempted. rtok's measured shell surface is shown only so this page still has a RAW before/after for rtok.",
+  "surfaces": [
+    "shell_12"
+  ],
+  "better": [
+    "rtok measures and reduces command/JSON/graph tokens locally (shell 12 cases: 163,497 → 14,460, 8.8% kept). bifrost does not claim that job and was not measured as if it did.",
+    "A semantic cache that hits on a coding-agent context is a category risk (contexts rarely repeat exactly); rtok's default is reduction and measurement, not answer caching."
+  ],
+  "worse": [
+    "bifrost is a production router/gateway. rtok is not, and does not replace routing, flex/batch tiers, or a semantic cache.",
+    "Token-reduction numbers do not make rtok a better gateway."
+  ],
+  "docs_url": "https://github.com/maximhq/bifrost",
+  "status": "not_measured",
+  "tool_version": "not recorded (tool not run in this campaign)"
+}

@@ -1,0 +1,48 @@
+{
+  "id": "atlas",
+  "name": "atlas",
+  "tool_url": "https://github.com/fkenmar/atlas",
+  "docs_url": "https://github.com/fkenmar/atlas",
+  "tool_version": "0.2.1-alpha",
+  "category": "repo-maps",
+  "status": "measured",
+  "intro": "atlas builds a budgeted signature map of a repository. This page measures atlas 0.2.1-alpha at budgets 1024, 2048, and 4096 against rtok `graph export --level overview` (158 tokens) on the same rust rtok tree. Raw is tiktoken o200k_base over every `src/**/*.rs` file (1,465,404 tokens), which is a size reference, not a claim that either tool is a packer.",
+  "method_extra": "rtok overview and atlas maps are different artifacts: rtok's 158-token overview is a short orientation from the code graph; atlas is a budgeted signature map. Compare them as repo-orientation aids, not as interchangeable encodings.",
+  "surfaces": [
+    "repo_overview"
+  ],
+  "tables": [
+    {
+      "title": "Repo orientation vs rust-sources raw",
+      "source": "repo_pack.jsonl",
+      "competitor": "atlas",
+      "case_prefix": "atlas:",
+      "totals": false,
+      "extra_rows": [
+        {
+          "case": "rtok graph export --level overview",
+          "raw": 1465404,
+          "rtok": 158,
+          "tool": null,
+          "tool_cell": "— (rtok surface)",
+          "notes": "Short orientation from the code graph, not a budgeted signature map"
+        }
+      ]
+    }
+  ],
+  "raw_competitor": "Raw `src/**/*.rs` is 1,465,404 tokens. rtok overview is 158 tokens. atlas maps: 1,032 tokens (budget 1024), 2,067 (budget 2048), 4,122 (budget 4096). atlas slightly overshoots the 2048 and 4096 budgets.",
+  "chart": "rtok-vs-atlas.png",
+  "better": [
+    "rtok's overview is much smaller (158 tokens) than any atlas budget measured here (1,032–4,122) when you only need a short orientation.",
+    "rtok's graph also supports impact, review, dead-code, and symbol export on the same index. atlas in this campaign was measured only as a budgeted map.",
+    "rtok is a local CLI/MCP stack with filters and memory; atlas is a specialized repo-map tool."
+  ],
+  "worse": [
+    "atlas lets you pick a token budget and produces a signature map of that scale. rtok overview is not budget-parameterized; 158 tokens may be too small if you wanted a ~2k or ~4k map.",
+    "A budgeted signature map and a graph overview are not the same artifact. If you want atlas-style signatures, rtok overview is not a substitute.",
+    "rtok `graph export --level symbols` on this corpus is 8,091,111 tokens and was omitted from map charts because it is not an orientation map. atlas has no equivalent blow-up in this suite."
+  ],
+  "caveats": [
+    "Raw counts only `.rs` under `src/`. atlas may describe a broader file set in its map."
+  ]
+}

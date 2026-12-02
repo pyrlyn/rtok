@@ -1,0 +1,21 @@
+{
+  "id": "portkey",
+  "name": "Portkey",
+  "tool_url": "https://github.com/Portkey-AI/gateway",
+  "docs_url": "https://portkey.ai/docs",
+  "category": "gateways",
+  "not_measured_reason": "Portkey is an LLM gateway / observability product, not a local token-reduction tool on a fixed corpus. Not measured.",
+  "intro": "Portkey is an LLM gateway. It is not comparable as a local compressor. This page still reports rtok's measured shell surface and states the category difference.",
+  "surfaces": [
+    "shell_12"
+  ],
+  "better": [
+    "rtok has measured local token reduction on this corpus (shell 12 cases: 8.8% kept). Portkey was not, and is not, a local corpus compressor."
+  ],
+  "worse": [
+    "Portkey provides gateway, routing, and observability features rtok does not.",
+    "Do not read rtok's shell savings as a Portkey benchmark."
+  ],
+  "status": "not_measured",
+  "tool_version": "not recorded (tool not run in this campaign)"
+}

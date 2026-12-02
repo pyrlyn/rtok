@@ -1,0 +1,52 @@
+{
+  "id": "caveman",
+  "name": "caveman",
+  "tool_url": "https://github.com/JuliusBrussee/caveman",
+  "docs_url": "https://github.com/JuliusBrussee/caveman",
+  "tool_version": "bin-v5.1.0",
+  "category": "compressing-proxies",
+  "status": "measured",
+  "intro": "caveman offers catalog shrink and an engine compressor. This page measures caveman bin-v5.1.0 two ways: shrinking compact `tools/list` JSON for rtok (41 tools) and codebase-memory-mcp (17 tools), and running the engine on the same log, diff, JSON, and source fixtures used for rtok filters.",
+  "method_extra": "rtok `mcp` wrap is a lossless passthrough of a foreign catalog, so catalog shrink is compared to the raw `tools/list` JSON, not to an rtok-shrunk catalog. Two catalog token counts appear in this campaign (4,517 vs 4,519 for rtok, 4,843 vs 4,845 for CBM) because compact JSON was serialized twice; the caveman run used 4,519 and 4,845.",
+  "surfaces": [
+    "log_app",
+    "diff_head5",
+    "diff_worktree",
+    "json_5",
+    "source_json_tree",
+    "catalog_rtok"
+  ],
+  "tables": [
+    {
+      "title": "Catalog shrink (raw tools/list → caveman-shrink)",
+      "source": "caveman.jsonl",
+      "competitor": "caveman-shrink",
+      "case_prefix": "catalog:",
+      "totals": false
+    },
+    {
+      "title": "Engine vs rtok filters",
+      "source": "caveman.jsonl",
+      "competitor": "caveman-engine",
+      "exclude_cases": [
+        "catalog:rtok",
+        "catalog:cbm"
+      ]
+    }
+  ],
+  "raw_competitor": "Catalog: rtok tools/list 4,519 → caveman-shrink 4,291 (~5% off); CBM tools/list 4,845 → 4,634 (~4.4% off). Engine on `app.log`: raw 48,211 → caveman 28,012 (100% of 154 anchors) vs rtok 1,643 (18%). Engine on `HEAD~5` diff: 30,448 vs rtok 2,038; worktree diff and `deep_config` are engine no-ops. Engine on `json_tree/mod.rs`: 2,615 vs rtok 1,247.",
+  "better": [
+    "On logs and large diffs, rtok shrinks far more than the caveman engine (`app.log` 1,643 vs 28,012; `HEAD~5` 2,038 vs 30,448). The engine left worktree diff and `deep_config` untouched.",
+    "On `json_tree/mod.rs`, rtok is smaller (1,247 vs 2,615), both at 0% of the two file-level anchors.",
+    "rtok is a broader local stack (graph, memory, hooks, measurement). caveman as measured here is catalog shrink plus an engine compressor.",
+    "A ~5% catalog shrink does not change the fact that rtok already has 41 tools in ~4.5k tokens; the engine's payload reductions are the more important comparison, and rtok wins those on this corpus."
+  ],
+  "worse": [
+    "On `app.log`, caveman keeps 100% of 154 anchors at 28,012 tokens while rtok keeps 18% at 1,643. If those log anchors must survive, caveman (or raw) is safer.",
+    "On `nested_api` and `uniform_table`, caveman-engine can be in the same size ballpark as rtok with different leaf-kept rates (`nested_api` 348 at 21% leaves vs rtok 1,248 at 27%; `uniform_table` 577 at 9% vs rtok 357 at 10%). caveman is smaller on `nested_api`; rtok is smaller on `uniform_table`.",
+    "caveman's product story is a compressing proxy / catalog shrink in front of an agent. This page measured offline shrink + engine only, not a live proxy loop."
+  ],
+  "caveats": [
+    "Catalog wrap in rtok is lossless; do not describe rtok as shrinking foreign tools/list in this run."
+  ]
+}

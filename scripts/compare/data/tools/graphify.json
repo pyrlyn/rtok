@@ -1,0 +1,24 @@
+{
+  "id": "graphify",
+  "name": "graphify",
+  "tool_url": "https://github.com/Graphify-Labs/graphify",
+  "category": "code-graphs",
+  "not_measured_reason": "graphify was not installed or run in this campaign. There is no offline, Docker-free measurement on the pinned corpus.",
+  "intro": "graphify is a code-graph product. It was not measured here. The RAW block reports rtok graph on the closest surfaces.",
+  "surfaces": [
+    "graph_estimate",
+    "repo_overview",
+    "graph_review"
+  ],
+  "better": [
+    "rtok graph has measured overview, impact, and review sizes on this corpus (see RAW).",
+    "graphify has no this-campaign number."
+  ],
+  "worse": [
+    "graphify may offer graph features rtok does not; they were not scored.",
+    "No size or fidelity comparison is possible without a run."
+  ],
+  "docs_url": "https://github.com/Graphify-Labs/graphify",
+  "status": "not_measured",
+  "tool_version": "not recorded (tool not run in this campaign)"
+}

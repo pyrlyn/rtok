@@ -1,0 +1,21 @@
+{
+  "id": "litellm",
+  "name": "LiteLLM",
+  "tool_url": "https://github.com/BerriAI/litellm",
+  "docs_url": "https://docs.litellm.ai/",
+  "category": "gateways",
+  "not_measured_reason": "LiteLLM is an LLM proxy/gateway (unified API, routing, budgets), not a local token-reduction tool on a fixed corpus. Not measured.",
+  "intro": "LiteLLM is a proxy/gateway for calling many LLM APIs. It is not a local compressor. rtok's measured shell surface is included for RAW completeness only.",
+  "surfaces": [
+    "shell_12"
+  ],
+  "better": [
+    "rtok reduces and measures local command/JSON/graph tokens (shell 12 cases: 163,497 → 14,460). LiteLLM does not compete on that corpus job."
+  ],
+  "worse": [
+    "LiteLLM is a widely deployed API gateway. rtok is not a LiteLLM replacement.",
+    "No gateway-feature comparison was made."
+  ],
+  "status": "not_measured",
+  "tool_version": "not recorded (tool not run in this campaign)"
+}

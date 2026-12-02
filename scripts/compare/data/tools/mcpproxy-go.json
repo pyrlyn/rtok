@@ -1,0 +1,23 @@
+{
+  "id": "mcpproxy-go",
+  "name": "mcpproxy-go",
+  "tool_url": "https://github.com/smart-mcp-proxy/mcpproxy-go",
+  "category": "compressing-proxies",
+  "not_measured_reason": "mcpproxy-go is an MCP proxy. A fair token measurement needs a live MCP client and server traffic. It was not installed or run in this campaign, and there is no shared offline corpus procedure that would be meaningful without that traffic.",
+  "intro": "mcpproxy-go (smart-mcp-proxy) is an MCP proxy, not a file/command compressor. It was not measured. rtok catalog and shell figures are still reported for context.",
+  "surfaces": [
+    "catalog_rtok",
+    "shell_12"
+  ],
+  "better": [
+    "rtok has measured local catalog size (41 tools / 4,517 tokens) and shell reductions (12 cases, 8.8% kept) without a live proxy loop.",
+    "mcpproxy-go has no this-campaign number."
+  ],
+  "worse": [
+    "mcpproxy-go addresses live MCP proxying (routing, maybe compression of tool traffic). rtok `mcp` wrap in this campaign was a lossless passthrough of foreign catalogs, not a shrinking proxy.",
+    "This page is not a proxy-feature comparison."
+  ],
+  "docs_url": "https://github.com/smart-mcp-proxy/mcpproxy-go",
+  "status": "not_measured",
+  "tool_version": "not recorded (tool not run in this campaign)"
+}

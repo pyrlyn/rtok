@@ -1,0 +1,45 @@
+{
+  "id": "code2prompt",
+  "name": "code2prompt",
+  "tool_url": "https://github.com/mufeedvh/code2prompt",
+  "docs_url": "https://github.com/mufeedvh/code2prompt",
+  "tool_version": "4.2.0",
+  "category": "repo-maps",
+  "status": "measured",
+  "intro": "code2prompt packs a repository into a prompt. This page measures the `code2prompt` 4.2.0 CLI on `src/` against rtok's 158-token graph overview. The conventional upstream is github.com/mufeedvh/code2prompt; the binary itself did not print a repository URL.",
+  "surfaces": [
+    "repo_overview"
+  ],
+  "tables": [
+    {
+      "title": "Packing `src/` vs rtok overview",
+      "source": "repo_pack.jsonl",
+      "competitor": "code2prompt",
+      "case_prefix": "code2prompt:",
+      "totals": false,
+      "extra_rows": [
+        {
+          "case": "rtok graph export --level overview",
+          "raw": 1465404,
+          "rtok": 158,
+          "tool_cell": "— (rtok surface)",
+          "notes": "Orientation map, not a source pack"
+        }
+      ]
+    }
+  ],
+  "raw_competitor": "Raw `src/**/*.rs` is 1,465,404 tokens. rtok overview is 158 tokens. code2prompt `src` is 1,548,125 tokens (larger than rust-only raw because of non-`.rs` files and wrappers).",
+  "chart": "rtok-vs-code2prompt.png",
+  "better": [
+    "rtok overview (158 tokens) is the smaller orientation aid by a very large margin.",
+    "rtok can answer graph queries instead of packing the tree into the prompt.",
+    "A full pack at ~1.55M tokens is not an agent-context bargain on this corpus; rtok's filters and graph are the token-economy path."
+  ],
+  "worse": [
+    "code2prompt exists to dump source into a prompt. rtok overview will not give the model file bodies.",
+    "code2prompt includes more than `src/**/*.rs` in the pack. If you need that dump, rtok does not replace it."
+  ],
+  "caveats": [
+    "Upstream repository was not printed by the CLI banner; the URL is the conventional crate/repo for this CLI name and version."
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "id": "repomix",
+  "name": "repomix",
+  "tool_url": "https://github.com/yamadashy/repomix",
+  "docs_url": "https://github.com/yamadashy/repomix",
+  "tool_version": "1.19.0",
+  "category": "repo-maps",
+  "status": "measured",
+  "intro": "repomix packs a repository into a prompt-sized dump. This page measures repomix 1.19.0 on `src/` (`repomix` and `repomix --compress`) against rtok's 158-token graph overview. Raw is 1,465,404 tokens over `src/**/*.rs` only — packer output can exceed that because it includes non-`.rs` files and wrapper text.",
+  "surfaces": [
+    "repo_overview"
+  ],
+  "tables": [
+    {
+      "title": "Packing `src/` vs rtok overview",
+      "source": "repo_pack.jsonl",
+      "competitor": "repomix",
+      "case_prefix": "repomix:",
+      "totals": false,
+      "extra_rows": [
+        {
+          "case": "rtok graph export --level overview",
+          "raw": 1465404,
+          "rtok": 158,
+          "tool_cell": "— (rtok surface)",
+          "notes": "Orientation map, not a source pack"
+        }
+      ]
+    }
+  ],
+  "raw_competitor": "Raw `src/**/*.rs` is 1,465,404 tokens. rtok overview is 158 tokens. repomix `src` is 1,539,794 tokens; `repomix --compress` is 536,774 tokens. Both packer outputs are larger than rtok overview by orders of magnitude; uncompressed repomix exceeds the rust-only raw because of non-`.rs` files and wrappers.",
+  "chart": "rtok-vs-repomix.png",
+  "better": [
+    "If the goal is a short repo orientation for an agent, rtok overview (158 tokens) is far smaller than repomix (536,774 compressed, 1,539,794 uncompressed).",
+    "rtok can also query a code graph (impact, review) instead of stuffing the tree into the prompt.",
+    "repomix compressed still holds more than half a million tokens on this `src/` — not a substitute for rtok's graph or command filters."
+  ],
+  "worse": [
+    "repomix's job is to pack source into one prompt. rtok overview is not a source pack and cannot replace a dump when the model must see file bodies.",
+    "`--compress` is a packer feature rtok does not offer as a repo-pack CLI.",
+    "repomix includes non-Rust files under `src/` and formatting wrappers; it is a broader pack than the rust-only raw used as the size reference."
+  ]
+}

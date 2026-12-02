@@ -1,0 +1,23 @@
+{
+  "id": "aider-repo-map",
+  "name": "aider repo map",
+  "tool_url": "https://github.com/Aider-AI/aider",
+  "docs_url": "https://aider.chat/docs/repomap.html",
+  "category": "code-graphs",
+  "not_measured_reason": "The rust rtok c14 / related Docker harnesses that previously exercised this tool were not re-run: Docker is not available on the measurement box. No offline CLI measurement was taken in this campaign. Rust rtok c14 token counts exist as dated 2026-10-14 background in the archive but are not copied into this page's primary table. Aider repo map also typically needs a configured Aider/LLM environment; it was not run offline as a standalone map CLI in this campaign.",
+  "intro": "Aider's repo map is a relevance-ranked repository map used inside Aider. It was not re-measured here. rtok's closest measured surface is `graph export --level overview` (158 tokens) plus the rust-sources raw of 1,465,404 tokens.",
+  "surfaces": [
+    "repo_overview",
+    "graph_estimate"
+  ],
+  "better": [
+    "rtok overview is a measured 158-token orientation of this tree, produced offline without an LLM.",
+    "Aider repo map has no this-campaign number."
+  ],
+  "worse": [
+    "Aider repo map is built to rank files for an editing agent and lives inside Aider. rtok overview is a short graph export and is not Aider's map algorithm.",
+    "Without a fresh run, this page cannot say which map is more useful or cheaper inside Aider."
+  ],
+  "status": "not_measured",
+  "tool_version": "not recorded (tool not run in this campaign)"
+}

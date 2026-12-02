@@ -1,0 +1,36 @@
+{
+  "id": "toon",
+  "name": "TOON",
+  "tool_url": "https://github.com/toon-format/toon",
+  "docs_url": "https://github.com/toon-format/toon",
+  "tool_version": "4.4.0",
+  "category": "formats",
+  "status": "measured",
+  "intro": "Official TOON is a lossless encoding for JSON-like data (tabular/structured text). This page measures the `toon` 4.4.0 CLI against rtok's JSON filter on five fixtures, including the corpus `web/package.json`. Leaf keys and values are the fidelity anchors.",
+  "method_extra": "TOON is not a lossy compressor. A fair reading of the table is: rtok may be much smaller because it drops leaves; TOON should stay at 100% leaves. When rtok also stays at 100% leaves, the two can be compared as encodings.",
+  "surfaces": [
+    "json_5"
+  ],
+  "tables": [
+    {
+      "title": "JSON fixtures (leaf anchors)",
+      "source": "json_toon.jsonl",
+      "competitor": "toon"
+    }
+  ],
+  "raw_competitor": "JSON 5 fixtures: raw 32,211 tokens → TOON 16,336 (50.7% kept, 100% leaves on every case), rtok 3,013 (9.4% kept; leaf-kept is 10–100% per case).",
+  "chart": "rtok-vs-toon.png",
+  "better": [
+    "When a lossy JSON shrink is acceptable, rtok is much smaller on the large fixtures: `uniform_table` 357 vs 5,110, `nested_api` 1,248 vs 7,570, `mixed_array` 248 vs 2,687. Across all five fixtures rtok keeps 9.4% versus TOON 50.7%.",
+    "On `web/package.json`, both stay at 100% leaves and rtok is slightly smaller (526 vs 566).",
+    "rtok is a general agent token stack (shell filters, graph, memory, MCP). TOON is a format."
+  ],
+  "worse": [
+    "TOON is lossless on every fixture (100% leaves). rtok drops leaves on `uniform_table` (10%), `nested_api` (27%), and `mixed_array` (23%). If every leaf must survive, TOON (or raw JSON) is the correct tool and rtok's smaller counts are not comparable.",
+    "On `deep_config`, both are lossless and TOON wins on size: 403 tokens versus rtok 634.",
+    "TOON is a formal encoding you can parse back. rtok's JSON filter is a view for a model, not a reversible interchange format."
+  ],
+  "caveats": [
+    "Do not describe official TOON as a lossy compressor. Earlier informal write-ups sometimes blurred that."
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "generated_at": "2026-12-02T20:50:23+00:00",
+  "tz": "Europe/Kiev",
+  "tokenizer": "o200k_base",
+  "tiktoken": "0.12.0",
+  "corpus": {
+    "path": "/workspace/rtok-bench/corpora/work-clean",
+    "sha": "12ebeb972e2bea88bec939a9ca9b436db884de13",
+    "source": "rust rtok at 12ebeb972e2bea88bec939a9ca9b436db884de13, now pinned from https://github.com/pyrlyn-archive/rtok-experimental. The 2026-12-02 box checkout was a local clone of that SHA (the clone's origin remote still pointed at listepo/rtok.git; the archive hosts the same commit).",
+    "files": 1683,
+    "archive": "https://github.com/pyrlyn-archive/rtok-experimental/tree/12ebeb972e2bea88bec939a9ca9b436db884de13"
+  },
+  "tools": {
+    "rtok": "rtok 0.19.0-pre.1",
+    "rtok_release": "https://github.com/pyrlyn/rtok/releases/tag/v0.19.0-pre.1",
+    "sqz": "sqz 2.2.0",
+    "rtk": "rtk 1.3.0",
+    "atlas": "atlas 0.2.1-alpha",
+    "code2prompt": "code2prompt 4.2.0",
+    "repomix": "1.19.0",
+    "toon": "4.4.0",
+    "ctags": "Universal Ctags 5.9.0, Copyright (C) 2015 Universal Ctags Team",
+    "files-to-prompt": "files-to-prompt, version 0.6",
+    "gitingest": "Usage: gitingest [OPTIONS] [SOURCE]"
+  },
+  "host": {
+    "os": "Linux",
+    "release": "6.12.113+",
+    "machine": "x86_64"
+  },
+  "methodology": "Reuse of rust rtok bench/c14 (shell cases, seed 1414, tiktoken o200k_base, fresh HOME per invocation, anchors-kept scorer). rtok is invoked as `rtok run --no-ref -- <cmd>` / `rtok filter --no-ref` so the archive pointer line is not counted. sqz reads the captured raw stdout (`sqz compress --cmd <stem>`). rtk uses the old harness mapping (`rtk git \u2026`, `rtk read` for cat, otherwise `rtk <stem>`).",
+  "zbmk_gap": "zbmk measures wall/CPU/RSS/TTFB/n2n of CLI processes (report format_version 5) and has no field for custom metrics such as tokens in/out or savings %. pyrlyn-charts `zbmk` subcommand only charts those time/memory metrics. This harness records tokens itself and draws charts via the pyrlyn-charts API. A zbmk-shaped JSON is also written with wall_ns filled from this wrapper; token counts are in results/*.jsonl and results/tokens.json, not in zbmk Metrics."
+}

@@ -1,0 +1,25 @@
+{
+  "id": "code-review-graph",
+  "name": "code-review-graph",
+  "tool_url": "https://github.com/tirth8205/code-review-graph",
+  "category": "code-graphs",
+  "not_measured_reason": "The rust rtok c14 / related Docker harnesses that previously exercised this tool were not re-run: Docker is not available on the measurement box. No offline CLI measurement was taken in this campaign. Rust rtok c14 token counts exist as dated 2026-10-14 background in the archive but are not copied into this page's primary table.",
+  "intro": "code-review-graph (tirth8205) is a review / blast-radius graph with a large MCP tool catalog. It was not re-measured in this campaign. rtok graph figures below are from Kotlin 0.19.0-pre.1 on the same corpus.",
+  "surfaces": [
+    "graph_review",
+    "graph_estimate",
+    "graph_register_mcp",
+    "repo_overview"
+  ],
+  "better": [
+    "rtok `graph review --since HEAD~5` is 959 tokens against a 30,586-token raw diff (3.1% kept) on this campaign, plus impact and a 158-token overview.",
+    "rtok's catalog in this run is 41 tools / 4,517 tokens and was measured offline without Docker."
+  ],
+  "worse": [
+    "Earlier research described code-review-graph as having a richer review/blast-radius MCP surface (~30 tools). That breadth was not scored here.",
+    "No this-campaign token number exists for CRG; none is inferred from rust c14."
+  ],
+  "docs_url": "https://github.com/tirth8205/code-review-graph",
+  "status": "not_measured",
+  "tool_version": "not recorded (tool not run in this campaign)"
+}
