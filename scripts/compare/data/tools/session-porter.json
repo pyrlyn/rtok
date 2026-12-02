@@ -1,0 +1,21 @@
+{
+  "id": "session-porter",
+  "name": "session-porter",
+  "tool_url": "https://github.com/liwala/session-porter",
+  "category": "tasks-session-sync",
+  "not_measured_reason": "This is a task, session-sync, or process tool, not a payload compressor or code graph. There is no fair offline token-reduction measurement on the pinned rust rtok corpus. Not run as a compressor.",
+  "intro": "session-porter is a task, session-sync, or process tool, not a token compressor. It was not measured as one. This page exists so the old comparison set is covered from scratch, and so rtok still has a RAW before/after on the campaign's general token-economy surface (shell, 12 cases).",
+  "surfaces": [
+    "shell_12"
+  ],
+  "better": [
+    "rtok has measured local token reduction on this corpus (shell 12 cases: raw 163,497 → 14,460, 8.8% kept). This tool is not a compressor and has no token-reduction number in this campaign."
+  ],
+  "worse": [
+    "session-porter addresses tasks, session hand-off, or process tracking. rtok does not replace that workflow.",
+    "Shell-token savings do not make rtok a better project or session tool."
+  ],
+  "docs_url": "https://github.com/liwala/session-porter",
+  "status": "not_measured",
+  "tool_version": "not recorded (tool not run in this campaign)"
+}

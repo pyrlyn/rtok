@@ -1,0 +1,45 @@
+{
+  "id": "headroom",
+  "name": "headroom",
+  "tool_url": "https://github.com/headroomlabs-ai/headroom",
+  "docs_url": "https://docs.headroomlabs.ai/docs",
+  "tool_version": "0.45.0",
+  "category": "compressing-proxies",
+  "status": "measured",
+  "intro": "headroom is a context-compression product (library, proxy, and hosted wrap). This page measures the fairest offline path that does not need an agent or API keys: the published Python `compress()` API (v0.45.0) on Anthropic-style `tool_result` wraps of the same shell, JSON, and source fixtures used for rtok. User-message text is treated as protected. The default minimum size is 250 tokens; large diffs and source files often no-op as protected or `lossy_unrecoverable` / `ratio_too_high`.",
+  "method_extra": "headroom was not measured as a live proxy or wrap around a coding agent. That path needs a running agent and, for the hosted product, API keys. The 13 shell cases include the `cargo test` golden fixture (`tests/cmd_golden/cargo_test.in`) because `cargo` cannot be executed on this box (no rustup default toolchain).",
+  "surfaces": [
+    "shell_13",
+    "json_5",
+    "source_json_tree",
+    "log_app",
+    "diff_head5",
+    "diff_worktree"
+  ],
+  "tables": [
+    {
+      "title": "Shell, JSON, and source (headroom `compress()`, rtok `--no-ref` filters)",
+      "source": "headroom.jsonl",
+      "competitor": "headroom"
+    }
+  ],
+  "raw_competitor": "Shell 13 cases: raw 163,564 tokens → headroom 113,397 (69.3% kept), rtok 14,476 (8.9% kept). JSON 5 fixtures: raw 32,211 tokens → headroom 11,711 (36.4% kept), rtok 3,013 (9.4% kept). Source `json_tree/mod.rs`: raw 10,154 → headroom 10,154 (no-op), rtok 1,247.",
+  "chart": "rtok-vs-headroom.png",
+  "better": [
+    "On the 13 shell cases as a whole, rtok keeps 8.9% of raw tokens versus headroom's 69.3%. Most of that gap is headroom leaving large logs, diffs, and listings untouched under default `compress()`.",
+    "On repetitive `app.log`, rtok reaches 1,643 tokens (18% of 154 anchors) versus headroom 1,442 tokens at only 10% of those anchors — headroom is slightly smaller here but drops more ERROR/WARN/SHA-style anchors. rtok is the better fidelity/size trade on that log.",
+    "On `git diff HEAD~5 HEAD`, rtok shrinks 30,586 → 2,038 (56% of 57 anchors) while headroom is a no-op at 30,586 (100% anchors). On `git log -n 100` and `git log --stat -n 20`, headroom is also a no-op; rtok keeps 2,718 (89% of 114) and 2,833 (99% of 128).",
+    "On JSON, rtok is much smaller on the large fixtures (`uniform_table` 357 vs 4,820, `nested_api` 1,248 vs 4,114, `mixed_array` 248 vs 1,786) when a lossy shrink is acceptable. On the 5 fixtures together rtok keeps 9.4% versus headroom 36.4%.",
+    "rtok is a local CLI/MCP/filter stack that also covers graph, memory, hooks, and measurement. headroom's offline `compress()` is one compression API and does not provide those surfaces."
+  ],
+  "worse": [
+    "On dirty-worktree `git diff`, headroom is lossless at 2,311 tokens (100% of 30 anchors) while rtok is 870 tokens, also 100% anchors — headroom keeps a larger but fully anchored diff. Prefer headroom (or no filter) when you need the entire patch text and rtok's 870-token view is too tight.",
+    "On `deep_config.json` and `web/package.json`, headroom is smaller than rtok at 100% leaves (510 vs 634, and 481 vs 526). rtok's lossless JSON shrink is weaker on these already-compact objects.",
+    "On `rules.rs` and `json_tree/mod.rs`, headroom barely touches the file (20,419 and 10,154, 100% of the file-level anchors) while rtok's source filter is aggressive (1,909 and 1,247) and keeps 0% of those file anchors. If the model must see the full source, headroom's no-op is the safer default.",
+    "headroom is built as a proxy/wrap with token-budget policy, protected user messages, and a hosted product. rtok does not replace that product surface; this page only compared offline `compress()` to rtok filters."
+  ],
+  "caveats": [
+    "find-path anchors are 0% for both tools because path lists are rewritten (directory grouping / split dir+file), not because the listing is empty.",
+    "Do not read these library numbers as a bill from the hosted headroom proxy."
+  ]
+}

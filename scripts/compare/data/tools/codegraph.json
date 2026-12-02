@@ -1,0 +1,25 @@
+{
+  "id": "codegraph",
+  "name": "codegraph",
+  "tool_url": "https://github.com/colbymchenry/codegraph",
+  "category": "code-graphs",
+  "not_measured_reason": "codegraph was not installed or run in this campaign. The archived rust c14/b3 Docker harness that previously measured it was not re-run (Docker is not on the box). No offline number is recorded.",
+  "intro": "codegraph (colbymchenry) is a code-graph CLI/MCP (explore, callers, nodes). It was not run in this campaign. rtok graph numbers below are still 0.19.0-pre.1 on this corpus.",
+  "surfaces": [
+    "graph_estimate",
+    "graph_register_mcp",
+    "repo_overview",
+    "source_json_tree"
+  ],
+  "better": [
+    "rtok graph was measured offline on this corpus (overview 158; impact `estimate` 1,475 vs grep 6,003; `register_mcp` 1,055 vs 4,526).",
+    "codegraph has no this-campaign number."
+  ],
+  "worse": [
+    "codegraph's explore-style single-tool catalog and CLI callers/node commands were not compared here.",
+    "Archived rust c14/b3 figures are not used as a substitute."
+  ],
+  "docs_url": "https://github.com/colbymchenry/codegraph",
+  "status": "not_measured",
+  "tool_version": "not recorded (tool not run in this campaign)"
+}

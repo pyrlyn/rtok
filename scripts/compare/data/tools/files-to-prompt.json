@@ -1,0 +1,41 @@
+{
+  "id": "files-to-prompt",
+  "name": "files-to-prompt",
+  "tool_url": "https://github.com/simonw/files-to-prompt",
+  "docs_url": "https://github.com/simonw/files-to-prompt",
+  "tool_version": "0.6",
+  "category": "repo-maps",
+  "status": "measured",
+  "intro": "files-to-prompt (simonw, version 0.6) concatenates files into a prompt. This page measures it on `src/` against rtok's 158-token graph overview.",
+  "surfaces": [
+    "repo_overview"
+  ],
+  "tables": [
+    {
+      "title": "Packing `src/` vs rtok overview",
+      "source": "repo_pack.jsonl",
+      "competitor": "files-to-prompt",
+      "case_prefix": "files-to-prompt:",
+      "totals": false,
+      "extra_rows": [
+        {
+          "case": "rtok graph export --level overview",
+          "raw": 1465404,
+          "rtok": 158,
+          "tool_cell": "— (rtok surface)",
+          "notes": "Orientation map, not a source pack"
+        }
+      ]
+    }
+  ],
+  "raw_competitor": "Raw `src/**/*.rs` is 1,465,404 tokens. rtok overview is 158 tokens. files-to-prompt `src` is 1,542,531 tokens (larger than rust-only raw because of non-`.rs` files and wrappers).",
+  "chart": "rtok-vs-files-to-prompt.png",
+  "better": [
+    "rtok overview (158 tokens) is far smaller than a full `src/` pack (1,542,531 tokens) when you only need orientation.",
+    "rtok's graph and command filters are token-economy tools; a straight file dump is not."
+  ],
+  "worse": [
+    "files-to-prompt does what it says: it dumps files. rtok overview is not a dump and cannot replace one.",
+    "The tool is small and predictable. rtok is a larger stack to install and learn for the same 'put these files in a prompt' job."
+  ]
+}

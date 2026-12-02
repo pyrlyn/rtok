@@ -1,0 +1,23 @@
+{
+  "id": "anthropic-native",
+  "name": "Anthropic native context",
+  "tool_url": "https://docs.anthropic.com/",
+  "docs_url": "https://docs.anthropic.com/",
+  "category": "platform",
+  "not_measured_reason": "Anthropic's native context/compaction and prompt-caching APIs require paid API keys and a live model. They are not a local CLI on this corpus. Not measured in this campaign.",
+  "intro": "Anthropic's native context management (compaction, prompt caching, and related platform features) is not a local tool. It was not measured. rtok RAW figures are the campaign's local filter/graph numbers.",
+  "surfaces": [
+    "shell_12",
+    "json_5"
+  ],
+  "better": [
+    "rtok can be run and measured offline on a pinned corpus (shell 8.8% kept, JSON 9.4% kept) without API keys.",
+    "Platform compaction was not measured, so there is no number to prefer over rtok's local figures."
+  ],
+  "worse": [
+    "Native Anthropic context features can apply at the API/platform layer to any transcript. rtok cannot replace provider-side caching or compaction.",
+    "A fair comparison would need billed API runs; those were not done."
+  ],
+  "status": "not_measured",
+  "tool_version": "not recorded (tool not run in this campaign)"
+}

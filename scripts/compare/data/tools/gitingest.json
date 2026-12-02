@@ -1,0 +1,44 @@
+{
+  "id": "gitingest",
+  "name": "gitingest",
+  "tool_url": "https://github.com/coderamp-labs/gitingest",
+  "docs_url": "https://gitingest.com",
+  "tool_version": "not printed by CLI (invoked as `gitingest`; no version line)",
+  "category": "repo-maps",
+  "status": "measured",
+  "intro": "gitingest (coderamp-labs, also gitingest.com) turns a repo or directory into a prompt-oriented ingest. This page measures the local `gitingest` CLI on `src/` against rtok's 158-token graph overview. The CLI did not print a version string; none is invented here.",
+  "surfaces": [
+    "repo_overview"
+  ],
+  "tables": [
+    {
+      "title": "Packing `src/` vs rtok overview",
+      "source": "repo_pack.jsonl",
+      "competitor": "gitingest",
+      "case_prefix": "gitingest:",
+      "totals": false,
+      "extra_rows": [
+        {
+          "case": "rtok graph export --level overview",
+          "raw": 1465404,
+          "rtok": 158,
+          "tool_cell": "— (rtok surface)",
+          "notes": "Orientation map, not a source pack"
+        }
+      ]
+    }
+  ],
+  "raw_competitor": "Raw `src/**/*.rs` is 1,465,404 tokens. rtok overview is 158 tokens. gitingest `src` is 1,542,121 tokens (larger than rust-only raw because of non-`.rs` files and wrappers).",
+  "chart": "rtok-vs-gitingest.png",
+  "better": [
+    "rtok overview (158 tokens) is far smaller than gitingest's 1,542,121-token pack when you only need orientation.",
+    "rtok can query a graph rather than ingesting the tree."
+  ],
+  "worse": [
+    "gitingest's job is ingest/dump (and a hosted form at gitingest.com). rtok overview is not an ingest dump.",
+    "The hosted gitingest product was not measured; only the local CLI on `src/` was."
+  ],
+  "caveats": [
+    "tool_version is unknown because the CLI printed only a usage line."
+  ]
+}

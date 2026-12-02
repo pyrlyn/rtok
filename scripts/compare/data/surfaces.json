@@ -1,0 +1,111 @@
+{
+  "campaign": "2026-12-02",
+  "rtok_version": "0.19.0-pre.1",
+  "corpus_sha": "12ebeb972e2bea88bec939a9ca9b436db884de13",
+  "seed": 1414,
+  "tokenizer": "tiktoken o200k_base",
+  "note": "All figures are from the 2026-12-02 box campaign (Kotlin rtok 0.19.0-pre.1). They are not rust rtok c14 token counts.",
+  "surfaces": {
+    "shell_12": {
+      "label": "Shell (12 first-round cases)",
+      "raw": 163497,
+      "rtok": 14460,
+      "kept_pct": 8.8,
+      "source": "docs/compare/results/shell.jsonl"
+    },
+    "shell_13": {
+      "label": "Shell (13 cases, including cargo-test golden fixture)",
+      "raw": 163564,
+      "rtok": 14476,
+      "kept_pct": 8.9,
+      "source": "docs/compare/results/headroom.jsonl"
+    },
+    "json_5": {
+      "label": "JSON (5 fixtures, including web/package.json)",
+      "raw": 32211,
+      "rtok": 3013,
+      "kept_pct": 9.4,
+      "source": "docs/compare/results/json_toon.jsonl"
+    },
+    "source_json_tree": {
+      "label": "Source file src/plugins/json_tree/mod.rs",
+      "raw": 10154,
+      "rtok": 1247,
+      "kept_pct": 12.3,
+      "source": "docs/compare/results/outline.jsonl"
+    },
+    "source_rules": {
+      "label": "Source file src/plugins/cmd/rules.rs (cat)",
+      "raw": 20433,
+      "rtok": 1909,
+      "kept_pct": 9.3,
+      "source": "docs/compare/results/shell.jsonl"
+    },
+    "log_app": {
+      "label": "Log cat app.log (repetitive)",
+      "raw": 48211,
+      "rtok": 1643,
+      "kept_pct": 3.4,
+      "source": "docs/compare/results/shell.jsonl"
+    },
+    "diff_head5": {
+      "label": "git diff HEAD~5 HEAD",
+      "raw": 30586,
+      "rtok": 2038,
+      "kept_pct": 6.7,
+      "source": "docs/compare/results/shell.jsonl"
+    },
+    "diff_worktree": {
+      "label": "git diff (dirty worktree)",
+      "raw": 2775,
+      "rtok": 870,
+      "kept_pct": 31.4,
+      "source": "docs/compare/results/shell.jsonl"
+    },
+    "repo_overview": {
+      "label": "Repo orientation (raw = all src/**/*.rs; rtok = graph export --level overview)",
+      "raw": 1465404,
+      "rtok": 158,
+      "kept_pct": 0.011,
+      "source": "docs/compare/results/repo_pack.jsonl and graph.jsonl"
+    },
+    "graph_estimate": {
+      "label": "Graph callers:estimate (raw = git grep -n -w estimate -- src; rtok = graph impact --depth 1)",
+      "raw": 6003,
+      "rtok": 1475,
+      "kept_pct": 24.6,
+      "source": "docs/compare/results/graph.jsonl"
+    },
+    "graph_register_mcp": {
+      "label": "Graph callers:register_mcp (raw = git grep -n -w register_mcp -- src; rtok = graph impact --depth 1)",
+      "raw": 4526,
+      "rtok": 1055,
+      "kept_pct": 23.3,
+      "source": "docs/compare/results/graph.jsonl"
+    },
+    "graph_review": {
+      "label": "Graph review HEAD~5 (raw = git diff HEAD~5 HEAD; rtok = graph review --since HEAD~5)",
+      "raw": 30586,
+      "rtok": 959,
+      "kept_pct": 3.1,
+      "source": "docs/compare/results/graph.jsonl"
+    },
+    "memory_search": {
+      "label": "Memory (20 notes, 698 body tokens; 20 keyword searches, tokens = sum of rtok mem_search replies; hits = expected title present)",
+      "raw": 698,
+      "rtok": 355,
+      "kept_pct": null,
+      "hits": "10/20",
+      "source": "docs/compare/results/memory.jsonl",
+      "prose": "20 fact bodies: 698 tokens. rtok mem_search over 20 queries produced 355 tokens of replies and hit the expected title in 10 of 20 queries."
+    },
+    "catalog_rtok": {
+      "label": "rtok MCP tools/list (compact JSON)",
+      "raw": 4517,
+      "rtok": 4517,
+      "kept_pct": 100.0,
+      "n_tools": 41,
+      "source": "docs/compare/results/cbm_graph.jsonl"
+    }
+  }
+}

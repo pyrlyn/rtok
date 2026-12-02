@@ -1,0 +1,66 @@
+---
+date: 2026-12-02
+rtok_version: 0.19.0-pre.1
+tool_version: not recorded (tool not run in this campaign)
+tool_url: https://github.com/smart-mcp-proxy/mcpproxy-go
+docs_url: https://github.com/smart-mcp-proxy/mcpproxy-go
+corpus_sha: 12ebeb972e2bea88bec939a9ca9b436db884de13
+seed: 1414
+tokenizer: tiktoken o200k_base
+---
+
+# rtok vs mcpproxy-go
+
+mcpproxy-go (smart-mcp-proxy) is an MCP proxy, not a file/command compressor. It was not measured. rtok catalog and shell figures are still reported for context.
+
+## Method
+
+This page is generated from the 2026-12-02 campaign: official Kotlin [rtok](https://github.com/pyrlyn/rtok) **0.19.0-pre.1** ([release](https://github.com/pyrlyn/rtok/releases/tag/v0.19.0-pre.1)) run on the rust rtok corpus pinned at [12ebeb97](https://github.com/pyrlyn-archive/rtok-experimental/tree/12ebeb972e2bea88bec939a9ca9b436db884de13) in the archived research repo [pyrlyn-archive/rtok-experimental](https://github.com/pyrlyn-archive/rtok-experimental). Seed **1414**, tokenizer **tiktoken o200k_base**. Each tool invocation uses a fresh `HOME` when the harness starts a subprocess. rtok command filters are invoked with `--no-ref` so the archive-pointer line is not counted.
+
+Fidelity, when a cell includes an anchors figure, is **anchors-kept**: the share of distinct expected substrings still present in the tool output. For shell/git cases those anchors are SHAs (first 7 hex chars), `src|crates|tests|docs` paths, `untracked_NN.txt` names, and `ERROR`/`WARN` lines. For JSON, anchors are leaf keys and values. This is not an LLM eval. Path-list cases can report 0% anchors even when the listing is still useful, because filters rewrite paths (directory grouping, split dir/file).
+
+Research background only (not this campaign's numbers): [research.md @ 33bcb6f](https://github.com/pyrlyn-archive/rtok-experimental/blob/33bcb6f2996b862afeb1abc1c86c9ea723030266/research.md), [c14 harness @ a031611](https://github.com/pyrlyn-archive/rtok-experimental/tree/a03161182d66d448bd56927c5a550625d36f86c8/bench/c14), [old comparison pages @ a031611](https://github.com/pyrlyn-archive/rtok-experimental/tree/a03161182d66d448bd56927c5a550625d36f86c8/docs/comparison). Do not mix rust rtok c14 token counts into the tables below.
+
+**This campaign did not measure mcpproxy-go.** Reason: mcpproxy-go is an MCP proxy. A fair token measurement needs a live MCP client and server traffic. It was not installed or run in this campaign, and there is no shared offline corpus procedure that would be meaningful without that traffic. The RAW block still reports rtok 0.19.0-pre.1 on the closest measured surface(s).
+
+## Measurement
+
+### rtok on the closest measured surface(s)
+
+| Case | Raw | rtok | mcpproxy-go | Notes |
+| --- | ---: | ---: | ---: | --- |
+| rtok MCP tools/list (compact JSON) | 4,517 | 4,517 | not measured |  |
+| Shell (12 first-round cases) | 163,497 | 14,460 | not measured |  |
+
+## Chart
+
+![rtok vs mcpproxy-go token comparison](charts/rtok-vs-mcpproxy-go.svg)
+
+## RAW before / after
+
+Figures below are from this campaign's Kotlin rtok 0.19.0-pre.1 on the pinned corpus. Percentages are tokens kept (output / raw × 100). They are not rust rtok c14 token counts.
+
+- **rtok MCP tools/list (compact JSON):** raw 4,517 tokens → rtok 4,517 (100.0% kept).
+- **Shell (12 first-round cases):** raw 163,497 tokens → rtok 14,460 (8.8% kept).
+
+- **mcpproxy-go:** not measured (mcpproxy-go is an MCP proxy. A fair token measurement needs a live MCP client and server traffic. It was not installed or run in this campaign, and there is no shared offline corpus procedure that would be meaningful without that traffic.).
+
+## rtok vs mcpproxy-go: where rtok is better / where rtok is worse
+
+### Where rtok is better
+
+- rtok has measured local catalog size (41 tools / 4,517 tokens) and shell reductions (12 cases, 8.8% kept) without a live proxy loop.
+- mcpproxy-go has no this-campaign number.
+
+### Where rtok is worse
+
+- mcpproxy-go addresses live MCP proxying (routing, maybe compression of tool traffic). rtok `mcp` wrap in this campaign was a lossless passthrough of foreign catalogs, not a shrinking proxy.
+- This page is not a proxy-feature comparison.
+
+## Links
+
+- mcpproxy-go repository: https://github.com/smart-mcp-proxy/mcpproxy-go
+- rtok product: https://github.com/pyrlyn/rtok
+- rtok 0.19.0-pre.1: https://github.com/pyrlyn/rtok/releases/tag/v0.19.0-pre.1
+- Pinned corpus: https://github.com/pyrlyn-archive/rtok-experimental/tree/12ebeb972e2bea88bec939a9ca9b436db884de13
+- Research write-up (archive): https://github.com/pyrlyn-archive/rtok-experimental/blob/33bcb6f2996b862afeb1abc1c86c9ea723030266/research.md

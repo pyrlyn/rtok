@@ -1,0 +1,861 @@
+{
+  "meta": {
+    "generated_at": "2026-12-02T21:11:40+00:00",
+    "tz": "Europe/Kiev",
+    "tokenizer": "o200k_base",
+    "corpus_sha": "12ebeb972e2bea88bec939a9ca9b436db884de13",
+    "rtok_version": "0.19.0-pre.1",
+    "headroom_version": "0.45.0",
+    "headroom_api": "headroom.compress(messages, model='claude-sonnet-4-5-20250929') with default CompressConfig; payload wrapped as a user message containing one Anthropic-style tool_result block (the shape in Headroom's public docstring).",
+    "token_count": "tiktoken o200k_base over the raw command stdout / file text, rtok stdout, and the tool_result content extracted from compress().messages. headroom_tokens_* are Headroom's own counter (often ~7 tokens higher because it counts the message wrapper).",
+    "rows": 19
+  },
+  "rows": [
+    {
+      "suite": "shell",
+      "case": "cat app.log (repetitive)",
+      "argv": [
+        "cat",
+        "app.log"
+      ],
+      "raw": 48211,
+      "results": [
+        {
+          "tool": "raw",
+          "tokens": 48211,
+          "ms": 1.8479749996913597,
+          "bytes": 124206,
+          "error": null,
+          "anchors": "100%",
+          "sample": "2026-10-14T12:00:00Z INFO worker-1 request served path=/api/items status=200\n2026-10-14T12:00:01Z INFO worker-2 cache miss key=user:42\n2026-10-14T12:00:02Z ERROR worker-1 slow query took 221ms\n2026-10-14T12:00:03Z ERROR worker-3 cache miss "
+        },
+        {
+          "tool": "rtok",
+          "tokens": 1643,
+          "ms": 67.70497899560723,
+          "bytes": 4397,
+          "error": null,
+          "anchors": "18% of 154",
+          "sample": "2026-10-14T12:00:00Z INFO worker-1 request served path=/api/items status=200\n2026-10-14T12:00:01Z INFO worker-2 cache miss key=user:42\n2026-10-14T12:00:02Z ERROR worker-1 slow query took 221ms\n2026-10-14T12:00:03Z ERROR worker-3 cache miss "
+        },
+        {
+          "tool": "headroom",
+          "tokens": 1442,
+          "ms": 179.339872993296,
+          "bytes": 3717,
+          "error": null,
+          "anchors": "10% of 154",
+          "sample": "2026-10-14T12:00:00Z INFO worker-1 request served path=/api/items status=200\n2026-10-14T12:00:01Z INFO worker-2 cache miss key=user:42\n2026-10-14T12:00:02Z ERROR worker-1 slow query took 221ms\n2026-10-14T12:00:03Z ERROR worker-3 cache miss ",
+          "transforms": [
+            "router:tool_result:log"
+          ],
+          "action": "compressed:content_blocks",
+          "headroom_tokens_before": 48218,
+          "headroom_tokens_after": 1449,
+          "headroom_ratio": 0.9699489817080759
+        }
+      ]
+    },
+    {
+      "suite": "shell",
+      "case": "git log -n 100",
+      "argv": [
+        "git",
+        "log",
+        "-n",
+        "100"
+      ],
+      "raw": 41337,
+      "results": [
+        {
+          "tool": "raw",
+          "tokens": 41337,
+          "ms": 4.373125004349276,
+          "bytes": 162729,
+          "error": null,
+          "anchors": "100%",
+          "sample": "commit 12ebeb972e2bea88bec939a9ca9b436db884de13\nAuthor: Ivan Tugay <listepo@gmail.com>\nDate:   Wed Oct 14 23:25:53 2026 +0300\n\n    feat: T660.3 nested worktrees do not leak into walks, gc or clean (#1072)\n    \n    A linked worktree nested i"
+        },
+        {
+          "tool": "rtok",
+          "tokens": 2718,
+          "ms": 58.345464000012726,
+          "bytes": 8666,
+          "error": null,
+          "anchors": "89% of 114",
+          "sample": "[100 commits] Ivan Tugay unless named · 2026\n12ebeb9 Oct 14 feat: T660.3 nested worktrees do not leak into walks, gc or clean (#1072)\na6fcf2b Oct 14 feat: T660.2 every project-root caller goes through ProjectRoot (#1070)\nde96106 Oct 14 docs"
+        },
+        {
+          "tool": "headroom",
+          "tokens": 41337,
+          "ms": 115.0511089945212,
+          "bytes": 162729,
+          "error": null,
+          "anchors": "100% of 114",
+          "sample": "commit 12ebeb972e2bea88bec939a9ca9b436db884de13\nAuthor: Ivan Tugay <listepo@gmail.com>\nDate:   Wed Oct 14 23:25:53 2026 +0300\n\n    feat: T660.3 nested worktrees do not leak into walks, gc or clean (#1072)\n    \n    A linked worktree nested i",
+          "transforms": [
+            "router:noop"
+          ],
+          "action": "protected:content_blocks_unchanged",
+          "headroom_tokens_before": 41344,
+          "headroom_tokens_after": 41344,
+          "headroom_ratio": 0.0
+        }
+      ]
+    },
+    {
+      "suite": "shell",
+      "case": "git log --stat -n 20",
+      "argv": [
+        "git",
+        "log",
+        "--stat",
+        "-n",
+        "20"
+      ],
+      "raw": 6169,
+      "results": [
+        {
+          "tool": "raw",
+          "tokens": 6169,
+          "ms": 109.33058299997356,
+          "bytes": 22257,
+          "error": null,
+          "anchors": "100%",
+          "sample": "commit 12ebeb972e2bea88bec939a9ca9b436db884de13\nAuthor: Ivan Tugay <listepo@gmail.com>\nDate:   Wed Oct 14 23:25:53 2026 +0300\n\n    feat: T660.3 nested worktrees do not leak into walks, gc or clean (#1072)\n    \n    A linked worktree nested i"
+        },
+        {
+          "tool": "rtok",
+          "tokens": 2833,
+          "ms": 139.51120599813294,
+          "bytes": 9894,
+          "error": null,
+          "anchors": "99% of 128",
+          "sample": "[20 commits, +2349/-1607] Ivan Tugay · 2026\n12ebeb9 Oct 14 feat: T660.3 nested worktrees do not leak into walks, gc or clean (#1072)\n  crates/rtok-store/src/symbols.rs | 13 ++++++--\n  done.md                          | 14 +++++++++\n  plan.m"
+        },
+        {
+          "tool": "headroom",
+          "tokens": 6169,
+          "ms": 16.398937994381413,
+          "bytes": 22257,
+          "error": null,
+          "anchors": "100% of 128",
+          "sample": "commit 12ebeb972e2bea88bec939a9ca9b436db884de13\nAuthor: Ivan Tugay <listepo@gmail.com>\nDate:   Wed Oct 14 23:25:53 2026 +0300\n\n    feat: T660.3 nested worktrees do not leak into walks, gc or clean (#1072)\n    \n    A linked worktree nested i",
+          "transforms": [
+            "router:noop"
+          ],
+          "action": "protected:content_blocks_unchanged",
+          "headroom_tokens_before": 6176,
+          "headroom_tokens_after": 6176,
+          "headroom_ratio": 0.0
+        }
+      ]
+    },
+    {
+      "suite": "shell",
+      "case": "git diff HEAD~5 HEAD",
+      "argv": [
+        "git",
+        "diff",
+        "HEAD~5",
+        "HEAD"
+      ],
+      "raw": 30586,
+      "results": [
+        {
+          "tool": "raw",
+          "tokens": 30586,
+          "ms": 30.964916993980296,
+          "bytes": 107375,
+          "error": null,
+          "anchors": "100%",
+          "sample": "diff --git a/README.md b/README.md\nindex f7cb5ff..9206db0 100644\n--- a/README.md\n+++ b/README.md\n@@ -17,318 +17,40 @@ exist — including rtok's own.\n \n ## Install\n \n-macOS on Apple silicon, and Linux x86-64. The script is POSIX `sh`, so it b"
+        },
+        {
+          "tool": "rtok",
+          "tokens": 2038,
+          "ms": 85.6559300009394,
+          "bytes": 5642,
+          "error": null,
+          "anchors": "56% of 57",
+          "sample": "34 files, +1045 -479\nREADME.md +29 -392\n  @@ -17,318 +17,40 @@ exist — including rtok's own.\n  @@ -347,25 +69,9 @@ Batch, Flex, and model routing on the proxy (pass-through v…\n  @@ -373,17 +79,10 @@ Batch, Flex, and model routing on the pro"
+        },
+        {
+          "tool": "headroom",
+          "tokens": 30586,
+          "ms": 65.2994789998047,
+          "bytes": 107375,
+          "error": null,
+          "anchors": "100% of 57",
+          "sample": "diff --git a/README.md b/README.md\nindex f7cb5ff..9206db0 100644\n--- a/README.md\n+++ b/README.md\n@@ -17,318 +17,40 @@ exist — including rtok's own.\n \n ## Install\n \n-macOS on Apple silicon, and Linux x86-64. The script is POSIX `sh`, so it b",
+          "transforms": [
+            "router:noop"
+          ],
+          "action": "protected:content_blocks_unchanged",
+          "headroom_tokens_before": 30593,
+          "headroom_tokens_after": 30593,
+          "headroom_ratio": 0.0
+        }
+      ]
+    },
+    {
+      "suite": "shell",
+      "case": "git diff (worktree)",
+      "argv": [
+        "git",
+        "diff"
+      ],
+      "raw": 2775,
+      "results": [
+        {
+          "tool": "raw",
+          "tokens": 2775,
+          "ms": 35.635275999084115,
+          "bytes": 8178,
+          "error": null,
+          "anchors": "100%",
+          "sample": "diff --git a/src/agent_view.rs b/src/agent_view.rs\nindex 3ee29ee..bb68697 100644\n--- a/src/agent_view.rs\n+++ b/src/agent_view.rs\n@@ -66,3 +66,5 @@ pub struct SessionView {\n     pub state: AgentState,\n     pub agent: Option<AgentView>,\n }\n+\n"
+        },
+        {
+          "tool": "rtok",
+          "tokens": 870,
+          "ms": 59.350343988626264,
+          "bytes": 2241,
+          "error": null,
+          "anchors": "100% of 30",
+          "sample": "30 files, +60 -0\nsrc/agent_view.rs +2 -0\n  @@ -66,3 +66,5 @@ pub struct SessionView {\nsrc/agents/aider/mod.rs +2 -0\n  @@ -361,3 +361,5 @@ mod tests {\nsrc/agents/augment/mod.rs +2 -0\n  @@ -119,3 +119,5 @@ mod tests {\nsrc/agents/devin/mod.rs "
+        },
+        {
+          "tool": "headroom",
+          "tokens": 2311,
+          "ms": 9.71134300925769,
+          "bytes": 7278,
+          "error": null,
+          "anchors": "100% of 30",
+          "sample": "diff --git a/src/agent_view.rs b/src/agent_view.rs\n--- a/src/agent_view.rs\n+++ b/src/agent_view.rs\n@@ -66,3 +66,5 @@ pub struct SessionView {\n     pub state: AgentState,\n     pub agent: Option<AgentView>,\n }\n+\n+// bench edit 67986\ndiff --gi",
+          "transforms": [
+            "router:tool_result:lossless_diff"
+          ],
+          "action": "compressed:content_blocks",
+          "headroom_tokens_before": 2782,
+          "headroom_tokens_after": 2318,
+          "headroom_ratio": 0.1667864845434939
+        }
+      ]
+    },
+    {
+      "suite": "shell",
+      "case": "cat rules.rs",
+      "argv": [
+        "cat",
+        "src/plugins/cmd/rules.rs"
+      ],
+      "raw": 20433,
+      "results": [
+        {
+          "tool": "raw",
+          "tokens": 20433,
+          "ms": 1.4623280003434047,
+          "bytes": 76226,
+          "error": null,
+          "anchors": "100%",
+          "sample": "// Copyright (c) 2026 Ivan Tugay\n// SPDX-License-Identifier: GPL-3.0-or-later\n// Licensed under GPL-3.0 or later; see https://www.gnu.org/licenses/gpl-3.0.html\n\n//! Pure line filter for `rtok run` output (plan T3.2). No I/O.\n\nuse std::colle"
+        },
+        {
+          "tool": "rtok",
+          "tokens": 1909,
+          "ms": 112.90117900352925,
+          "bytes": 6005,
+          "error": null,
+          "anchors": "0% of 7",
+          "sample": "src/plugins/cmd/rules.rs: 2151 lines, definitions as start-end (body: sed -n 'A,Bp' src/plugins/cmd/rules.rs)\n11-16 pub enum Group {\n20-39 pub struct Rule {\n45-50 pub enum Dedupe {\n52-72 fn parse_dedupe(v: Option<&toml_edit::Item>, default:"
+        },
+        {
+          "tool": "headroom",
+          "tokens": 20419,
+          "ms": 78.86647600389551,
+          "bytes": 76193,
+          "error": null,
+          "anchors": "100% of 7",
+          "sample": "// Copyright (c) 2026 Ivan Tugay\n// SPDX-License-Identifier: GPL-3.0-or-later\n// Licensed under GPL-3.0 or later; see https://www.gnu.org/licenses/gpl-3.0.html\n\n//! Pure line filter for `rtok run` output (plan T3.2). No I/O.\n\nuse std::colle",
+          "transforms": [
+            "router:tool_result:lossless_search"
+          ],
+          "action": "compressed:content_blocks",
+          "headroom_tokens_before": 20440,
+          "headroom_tokens_after": 20426,
+          "headroom_ratio": 0.0006849315068493151
+        }
+      ]
+    },
+    {
+      "suite": "shell",
+      "case": "grep -rn TODO src",
+      "argv": [
+        "grep",
+        "-rn",
+        "TODO",
+        "src"
+      ],
+      "raw": 51,
+      "results": [
+        {
+          "tool": "raw",
+          "tokens": 51,
+          "ms": 33.46788500493858,
+          "bytes": 172,
+          "error": null,
+          "anchors": "100%",
+          "sample": "src/plugins/guard/grep_symbol.rs:204:    #[case(json!({\"pattern\": \"TODO|FIXME\"}), None)]\nsrc/plugins/guard/grep_symbol.rs:293:            json!({\"pattern\": \"TODO|FIXME\"}),\n"
+        },
+        {
+          "tool": "rtok",
+          "tokens": 41,
+          "ms": 54.406223993282765,
+          "bytes": 131,
+          "error": null,
+          "anchors": "100% of 1",
+          "sample": "src/plugins/guard/grep_symbol.rs\n204:#[case(json!({\"pattern\": \"TODO|FIXME\"}), None)]\n293:        json!({\"pattern\": \"TODO|FIXME\"}),\n"
+        },
+        {
+          "tool": "headroom",
+          "tokens": 42,
+          "ms": 1.2809080071747303,
+          "bytes": 139,
+          "error": null,
+          "anchors": "100% of 1",
+          "sample": "src/plugins/guard/grep_symbol.rs\n204:    #[case(json!({\"pattern\": \"TODO|FIXME\"}), None)]\n293:            json!({\"pattern\": \"TODO|FIXME\"}),\n",
+          "transforms": [
+            "router:tool_result:lossless_search"
+          ],
+          "action": "compressed:content_blocks",
+          "headroom_tokens_before": 58,
+          "headroom_tokens_after": 49,
+          "headroom_ratio": 0.15517241379310345
+        }
+      ]
+    },
+    {
+      "suite": "shell",
+      "case": "grep -rn fn src/plugins/cmd",
+      "argv": [
+        "grep",
+        "-rn",
+        "fn ",
+        "src/plugins/cmd"
+      ],
+      "raw": 7101,
+      "results": [
+        {
+          "tool": "raw",
+          "tokens": 7101,
+          "ms": 2.624006010591984,
+          "bytes": 23463,
+          "error": null,
+          "anchors": "100%",
+          "sample": "src/plugins/cmd/rules.rs:52:fn parse_dedupe(v: Option<&toml_edit::Item>, default: Dedupe) -> Result<Dedupe, String> {\nsrc/plugins/cmd/rules.rs:82:    pub fn from_config(cfg: &crate::config::Config) -> Self {\nsrc/plugins/cmd/rules.rs:91:    "
+        },
+        {
+          "tool": "rtok",
+          "tokens": 487,
+          "ms": 56.17361499753315,
+          "bytes": 1427,
+          "error": null,
+          "anchors": "100% of 7",
+          "sample": "src/plugins/cmd/bounded.rs\n19:pub fn host_visible_prefix(text: &str) -> &str {\n28:pub fn is_bounded(snippet: &str) -> bool {\n53:pub(crate) fn mixed_chain(snippet: &str) -> bool {\n79:pub(crate) fn stages(snippet: &str) -> Vec<Vec<String>> {\n"
+        },
+        {
+          "tool": "headroom",
+          "tokens": 4872,
+          "ms": 34.124897996662185,
+          "bytes": 16280,
+          "error": null,
+          "anchors": "100% of 7",
+          "sample": "src/plugins/cmd/rules.rs\n52:fn parse_dedupe(v: Option<&toml_edit::Item>, default: Dedupe) -> Result<Dedupe, String> {\n82:    pub fn from_config(cfg: &crate::config::Config) -> Self {\n91:    pub fn builtin() -> Self {\n101:    pub(crate) fn f",
+          "transforms": [
+            "router:tool_result:lossless_search"
+          ],
+          "action": "compressed:content_blocks",
+          "headroom_tokens_before": 7108,
+          "headroom_tokens_after": 4879,
+          "headroom_ratio": 0.31359032076533483
+        }
+      ]
+    },
+    {
+      "suite": "shell",
+      "case": "find src -name *.rs",
+      "argv": [
+        "find",
+        "src",
+        "-name",
+        "*.rs"
+      ],
+      "raw": 2251,
+      "results": [
+        {
+          "tool": "raw",
+          "tokens": 2251,
+          "ms": 1.889298000605777,
+          "bytes": 7088,
+          "error": null,
+          "anchors": "100%",
+          "sample": "src/measure/subagents.rs\nsrc/measure/transcript_cache.rs\nsrc/measure/stats.rs\nsrc/measure/skills_listing.rs\nsrc/measure/usage/copilot.rs\nsrc/measure/usage/pi.rs\nsrc/measure/usage/gemini.rs\nsrc/measure/usage/sqlite.rs\nsrc/measure/usage/kimi."
+        },
+        {
+          "tool": "rtok",
+          "tokens": 602,
+          "ms": 48.06695500155911,
+          "bytes": 1913,
+          "error": null,
+          "anchors": "0% of 327",
+          "sample": "src/measure/ (12 files): subagents.rs, transcript_cache.rs, stats.rs …\nsrc/measure/usage/ (5 files): copilot.rs, pi.rs, gemini.rs …\nsrc/ (34 files): shell_agent.rs, doctor.rs, lane.rs …\nsrc/proxy/ (16 files): lane.rs, tools_rewrite.rs, anth"
+        },
+        {
+          "tool": "headroom",
+          "tokens": 1569,
+          "ms": 8.844848009175621,
+          "bytes": 4690,
+          "error": null,
+          "anchors": "0% of 327",
+          "sample": "src/measure/\nsubagents.rs\ntranscript_cache.rs\nstats.rs\nskills_listing.rs\nsrc/measure/usage/\ncopilot.rs\npi.rs\ngemini.rs\nsqlite.rs\nkimi.rs\nsrc/measure/\ndictionary.rs\nmod.rs\nimage.rs\ncache.rs\ncodex.rs\njsonl.rs\nusage.rs\nbaseline.rs\nsrc/\nshell_a",
+          "transforms": [
+            "router:tool_result:lossless_paths"
+          ],
+          "action": "compressed:content_blocks",
+          "headroom_tokens_before": 2258,
+          "headroom_tokens_after": 1576,
+          "headroom_ratio": 0.3020372010628875
+        }
+      ]
+    },
+    {
+      "suite": "shell",
+      "case": "ls -laR src/plugins",
+      "argv": [
+        "ls",
+        "-laR",
+        "src/plugins"
+      ],
+      "raw": 3739,
+      "results": [
+        {
+          "tool": "raw",
+          "tokens": 3739,
+          "ms": 2.7379199891583994,
+          "bytes": 7706,
+          "error": null,
+          "anchors": "n/a",
+          "sample": "src/plugins:\ntotal 172\ndrwxr-xr-x 15 box box  4096 Oct 14 12:00 .\ndrwxr-xr-x 24 box box  4096 Oct 14 12:00 ..\ndrwxr-xr-x  2 box box  4096 Oct 14 12:00 archive\n-rw-r--r--  1 box box 83861 Oct 14 12:00 checkpoint.rs\ndrwxr-xr-x  2 box box  409"
+        },
+        {
+          "tool": "rtok",
+          "tokens": 952,
+          "ms": 56.98996600403916,
+          "bytes": 1954,
+          "error": null,
+          "anchors": "n/a",
+          "sample": "src/plugins:\ndirs: archive/ cmd/ compress/ docs/ graph/ guard/ inject/ json_tree/ measure/ memory/ proxy/ read/ toon/\ncheckpoint.rs 81.9K\nmod.rs 6.9K\nwasm.rs 16.6K\nsrc/plugins/archive:\nAGENTS.md 949B\nPLAN.md 9.3K\nREADME.md 2.0K\nmod.rs 40.8K"
+        },
+        {
+          "tool": "headroom",
+          "tokens": 3739,
+          "ms": 7.64734300901182,
+          "bytes": 7706,
+          "error": null,
+          "anchors": "n/a",
+          "sample": "src/plugins:\ntotal 172\ndrwxr-xr-x 15 box box  4096 Oct 14 12:00 .\ndrwxr-xr-x 24 box box  4096 Oct 14 12:00 ..\ndrwxr-xr-x  2 box box  4096 Oct 14 12:00 archive\n-rw-r--r--  1 box box 83861 Oct 14 12:00 checkpoint.rs\ndrwxr-xr-x  2 box box  409",
+          "transforms": [
+            "router:noop"
+          ],
+          "action": "protected:content_blocks_unchanged",
+          "headroom_tokens_before": 3746,
+          "headroom_tokens_after": 3746,
+          "headroom_ratio": 0.0
+        }
+      ]
+    },
+    {
+      "suite": "shell",
+      "case": "git status (dirty)",
+      "argv": [
+        "git",
+        "status"
+      ],
+      "raw": 548,
+      "results": [
+        {
+          "tool": "raw",
+          "tokens": 548,
+          "ms": 11.103513999842107,
+          "bytes": 1793,
+          "error": null,
+          "anchors": "100%",
+          "sample": "HEAD detached at 12ebeb9\nChanges not staged for commit:\n  (use \"git add <file>...\" to update what will be committed)\n  (use \"git restore <file>...\" to discard changes in working directory)\n\tmodified:   src/agent_view.rs\n\tmodified:   src/age"
+        },
+        {
+          "tool": "rtok",
+          "tokens": 281,
+          "ms": 46.82172600587364,
+          "bytes": 971,
+          "error": null,
+          "anchors": "74% of 50",
+          "sample": "HEAD detached at 12ebeb9\n M src/{agent_view.rs,disk_usage.rs} src/agents/aider/mod.rs src/agents/augment/mod.rs src/agents/devin/mod.rs src/agents/{junk_sessions.rs,plugin.rs} src/agents/omp/mod.rs src/agents/windsurf/mod.rs src/bin/rtok-ho"
+        },
+        {
+          "tool": "headroom",
+          "tokens": 548,
+          "ms": 1.4029650046722963,
+          "bytes": 1793,
+          "error": null,
+          "anchors": "100% of 50",
+          "sample": "HEAD detached at 12ebeb9\nChanges not staged for commit:\n  (use \"git add <file>...\" to update what will be committed)\n  (use \"git restore <file>...\" to discard changes in working directory)\n\tmodified:   src/agent_view.rs\n\tmodified:   src/age",
+          "transforms": [
+            "router:noop"
+          ],
+          "action": "protected:content_blocks_unchanged",
+          "headroom_tokens_before": 555,
+          "headroom_tokens_after": 555,
+          "headroom_ratio": 0.0
+        }
+      ]
+    },
+    {
+      "suite": "shell",
+      "case": "ls -la src/plugins/cmd",
+      "argv": [
+        "ls",
+        "-la",
+        "src/plugins/cmd"
+      ],
+      "raw": 296,
+      "results": [
+        {
+          "tool": "raw",
+          "tokens": 296,
+          "ms": 1.3813400000799447,
+          "bytes": 601,
+          "error": null,
+          "anchors": "n/a",
+          "sample": "total 256\ndrwxr-xr-x  2 box box  4096 Oct 14 12:00 .\ndrwxr-xr-x 15 box box  4096 Oct 14 12:00 ..\n-rw-r--r--  1 box box  3106 Oct 14 12:00 AGENTS.md\n-rw-r--r--  1 box box  1794 Oct 14 12:00 PLAN.md\n-rw-r--r--  1 box box  2130 Oct 14 12:00 RE"
+        },
+        {
+          "tool": "rtok",
+          "tokens": 82,
+          "ms": 44.66039501130581,
+          "bytes": 149,
+          "error": null,
+          "anchors": "n/a",
+          "sample": "AGENTS.md 3.0K\nPLAN.md 1.8K\nREADME.md 2.1K\nbounded.rs 15.2K\nfilter.rs 5.5K\nformatters.rs 60.5K\nhook.rs 21.1K\nmod.rs 1.1K\nrules.rs 74.4K\nrun.rs 40.9K\n"
+        },
+        {
+          "tool": "headroom",
+          "tokens": 296,
+          "ms": 3.4200949885416776,
+          "bytes": 601,
+          "error": null,
+          "anchors": "n/a",
+          "sample": "total 256\ndrwxr-xr-x  2 box box  4096 Oct 14 12:00 .\ndrwxr-xr-x 15 box box  4096 Oct 14 12:00 ..\n-rw-r--r--  1 box box  3106 Oct 14 12:00 AGENTS.md\n-rw-r--r--  1 box box  1794 Oct 14 12:00 PLAN.md\n-rw-r--r--  1 box box  2130 Oct 14 12:00 RE",
+          "transforms": [
+            "router:noop"
+          ],
+          "action": "protected:content_blocks_unchanged",
+          "headroom_tokens_before": 303,
+          "headroom_tokens_after": 303,
+          "headroom_ratio": 0.0
+        }
+      ]
+    },
+    {
+      "suite": "shell",
+      "case": "cargo test (golden fixture)",
+      "argv": [
+        "cargo",
+        "test"
+      ],
+      "raw": 67,
+      "results": [
+        {
+          "tool": "raw",
+          "tokens": 67,
+          "ms": 0.0,
+          "bytes": 200,
+          "error": null,
+          "anchors": "n/a",
+          "sample": "   Compiling foo v0.1.0\n    Finished test\ntest a::ok_one ... ok\ntest a::bad ... FAILED\ntest a::ok_two ... ok\n\nfailures:\n\ntest result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out\n"
+        },
+        {
+          "tool": "rtok",
+          "tokens": 20,
+          "ms": 41.77749699738342,
+          "bytes": 55,
+          "error": null,
+          "anchors": "n/a",
+          "sample": "FAILED: a::bad\ncargo test: 2 passed, 1 failed (1 suite)"
+        },
+        {
+          "tool": "headroom",
+          "tokens": 67,
+          "ms": 0.7681949937250465,
+          "bytes": 200,
+          "error": null,
+          "anchors": "n/a",
+          "sample": "   Compiling foo v0.1.0\n    Finished test\ntest a::ok_one ... ok\ntest a::bad ... FAILED\ntest a::ok_two ... ok\n\nfailures:\n\ntest result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out\n",
+          "transforms": [
+            "router:noop"
+          ],
+          "action": "protected:content_blocks_unchanged",
+          "headroom_tokens_before": 74,
+          "headroom_tokens_after": 74,
+          "headroom_ratio": 0.0
+        }
+      ]
+    },
+    {
+      "suite": "json",
+      "case": "json:deep_config.json",
+      "raw": 976,
+      "results": [
+        {
+          "tool": "raw",
+          "tokens": 976,
+          "ms": 0.0,
+          "bytes": 2875,
+          "error": null,
+          "anchors": "100% of 93",
+          "sample": "{\n  \"server\": {\n    \"http\": {\n      \"port\": 8080,\n      \"tls\": {\n        \"cert\": \"/etc/c.pem\",\n        \"key\": \"/etc/k.pem\"\n      }\n    },\n    \"limits\": {\n      \"route0\": {\n        \"rps\": 100,\n        \"burst\": 20\n      },\n      \"route1\": {\n "
+        },
+        {
+          "tool": "rtok",
+          "tokens": 634,
+          "ms": 45.20538399810903,
+          "bytes": 1354,
+          "error": null,
+          "anchors": "100% of 93",
+          "sample": "server: {http: {port: 8080, tls: {cert: \"/etc/c.pem\", key: \"/etc/k.pem\"}}, limits: {route0: {burst: 20, rps: 100}, route1: {burst: 20, rps: 101}, route10: {burst: 20, rps: 110}, route11: {burst: 20, rps: 111}, route12: {burst: 20, rps: 112}"
+        },
+        {
+          "tool": "headroom",
+          "tokens": 510,
+          "ms": 69.34446599916555,
+          "bytes": 1401,
+          "error": null,
+          "anchors": "100% of 93",
+          "sample": "{\"server\":{\"http\":{\"port\":8080,\"tls\":{\"cert\":\"/etc/c.pem\",\"key\":\"/etc/k.pem\"}},\"limits\":{\"route0\":{\"rps\":100,\"burst\":20},\"route1\":{\"rps\":101,\"burst\":20},\"route2\":{\"rps\":102,\"burst\":20},\"route3\":{\"rps\":103,\"burst\":20},\"route4\":{\"rps\":104,\"bu",
+          "transforms": [
+            "router:tool_result:json_minifier"
+          ],
+          "action": "compressed:content_blocks",
+          "headroom_tokens_before": 983,
+          "headroom_tokens_after": 517,
+          "headroom_ratio": 0.474059003051882
+        }
+      ]
+    },
+    {
+      "suite": "json",
+      "case": "json:mixed_array.json",
+      "raw": 3906,
+      "results": [
+        {
+          "tool": "raw",
+          "tokens": 3906,
+          "ms": 0.0,
+          "bytes": 9458,
+          "error": null,
+          "anchors": "100% of 143",
+          "sample": "[\n  {\n    \"kind\": \"log\",\n    \"msg\": \"retry\",\n    \"n\": 5,\n    \"tags\": [\n      \"a\",\n      \"b\"\n    ]\n  },\n  540,\n  {\n    \"kind\": \"log\",\n    \"msg\": \"retry\",\n    \"n\": 4,\n    \"tags\": [\n      \"a\",\n      \"b\"\n    ]\n  },\n  {\n    \"kind\": \"event\",\n    "
+        },
+        {
+          "tool": "rtok",
+          "tokens": 248,
+          "ms": 49.85748000035528,
+          "bytes": 543,
+          "error": null,
+          "anchors": "23% of 143",
+          "sample": "{kind: \"log\", msg: \"retry\", n: 5, tags: [\"a\", \"b\"]}\n540\n{kind: \"log\", msg: \"retry\", n: 4, tags: [\"a\", \"b\"]}\n{kind: \"event\", t: 755118}\n{kind: \"event\", t: 684199}\n\"s64\"\n{kind: \"event\", t: 211751}\n\"s91\"\n{kind: \"log\", msg: \"retry\", n: 2, tags:"
+        },
+        {
+          "tool": "headroom",
+          "tokens": 1786,
+          "ms": 21.04558699647896,
+          "bytes": 4948,
+          "error": null,
+          "anchors": "68% of 143",
+          "sample": "[{\"kind\":\"log\",\"msg\":\"retry\",\"n\":5,\"tags\":[\"a\",\"b\"]},540,{\"kind\":\"log\",\"msg\":\"retry\",\"n\":4,\"tags\":[\"a\",\"b\"]},{\"kind\":\"event\",\"t\":755118},{\"kind\":\"event\",\"t\":684199},\"s64\",{\"kind\":\"event\",\"t\":211751},\"s91\",{\"kind\":\"log\",\"msg\":\"retry\",\"n\":2,\"",
+          "transforms": [
+            "router:tool_result:smart_crusher"
+          ],
+          "action": "compressed:content_blocks",
+          "headroom_tokens_before": 3913,
+          "headroom_tokens_after": 1793,
+          "headroom_ratio": 0.5417837975977511
+        }
+      ]
+    },
+    {
+      "suite": "json",
+      "case": "json:nested_api.json",
+      "raw": 11414,
+      "results": [
+        {
+          "tool": "raw",
+          "tokens": 11414,
+          "ms": 0.0,
+          "bytes": 38347,
+          "error": null,
+          "anchors": "100% of 273",
+          "sample": "{\n  \"status\": \"ok\",\n  \"page\": 1,\n  \"total\": 120,\n  \"items\": [\n    {\n      \"id\": 1,\n      \"repo\": {\n        \"owner\": \"pyrlyn\",\n        \"name\": \"rtok\",\n        \"private\": false\n      },\n      \"labels\": [\n        \"perf\",\n        \"perf\",\n      "
+        },
+        {
+          "tool": "rtok",
+          "tokens": 1248,
+          "ms": 47.11610400408972,
+          "bytes": 3475,
+          "error": null,
+          "anchors": "27% of 273",
+          "sample": "items: [{author: {login: \"dev5\", type: \"User\"}, id: 1, labels: [\"perf\", \"perf\", \"docs\"], repo: {name: \"rtok\", owner: \"pyrlyn\", private: false}, state: \"closed\", title: \"Issue number 1\"}, {author: {login: \"dev4\", type: \"User\"}, id: 2, labels"
+        },
+        {
+          "tool": "headroom",
+          "tokens": 4114,
+          "ms": 124.14614899898879,
+          "bytes": 10404,
+          "error": null,
+          "anchors": "100% of 273",
+          "sample": "{\"status\":\"ok\",\"page\":1,\"total\":120,\"items\":\"[120]{author.login:string,author.type:string,id:int,labels:json,repo.owner:string,repo.name:string,repo.private:bool,state:string,title:string}\\ndev5,User,1,\\\"[\\\"\\\"perf\\\"\\\",\\\"\\\"perf\\\"\\\",\\\"\\\"docs\\",
+          "transforms": [
+            "router:tool_result:smart_crusher"
+          ],
+          "action": "compressed:content_blocks",
+          "headroom_tokens_before": 11421,
+          "headroom_tokens_after": 4121,
+          "headroom_ratio": 0.6391734524122231
+        }
+      ]
+    },
+    {
+      "suite": "json",
+      "case": "json:uniform_table.json",
+      "raw": 15302,
+      "results": [
+        {
+          "tool": "raw",
+          "tokens": 15302,
+          "ms": 0.0,
+          "bytes": 42516,
+          "error": null,
+          "anchors": "100% of 1205",
+          "sample": "[\n  {\n    \"id\": 1,\n    \"name\": \"user1\",\n    \"email\": \"user1@example.com\",\n    \"role\": \"admin\",\n    \"active\": true,\n    \"score\": 9.36\n  },\n  {\n    \"id\": 2,\n    \"name\": \"user2\",\n    \"email\": \"user2@example.com\",\n    \"role\": \"admin\",\n    \"acti"
+        },
+        {
+          "tool": "rtok",
+          "tokens": 357,
+          "ms": 62.95100800343789,
+          "bytes": 979,
+          "error": null,
+          "anchors": "10% of 1205",
+          "sample": "[20]{active,email,id,name,role,score}:\n  true,user1@example.com,1,user1,admin,9.36\n  true,user2@example.com,2,user2,admin,83.75\n  true,user3@example.com,3,user3,dev,89.92\n  true,user4@example.com,4,user4,dev,74.93\n  true,user5@example.com,5"
+        },
+        {
+          "tool": "headroom",
+          "tokens": 4820,
+          "ms": 75.1026340003591,
+          "bytes": 14388,
+          "error": null,
+          "anchors": "100% of 1205",
+          "sample": "[300]{active:bool,email:string,id:int,name:string,role:string,score:float}\ntrue,user1@example.com,1,user1,admin,9.36\ntrue,user2@example.com,2,user2,admin,83.75\ntrue,user3@example.com,3,user3,dev,89.92\ntrue,user4@example.com,4,user4,dev,74.9",
+          "transforms": [
+            "router:tool_result:smart_crusher"
+          ],
+          "action": "compressed:content_blocks",
+          "headroom_tokens_before": 15309,
+          "headroom_tokens_after": 4827,
+          "headroom_ratio": 0.6846952772878698
+        }
+      ]
+    },
+    {
+      "suite": "json",
+      "case": "json:web/package.json",
+      "raw": 613,
+      "results": [
+        {
+          "tool": "raw",
+          "tokens": 613,
+          "ms": 0.0,
+          "bytes": 1682,
+          "error": null,
+          "anchors": "100% of 83",
+          "sample": "{\n  \"name\": \"rtok-web\",\n  \"private\": true,\n  \"type\": \"module\",\n  \"scripts\": {\n    \"dev\": \"vite\",\n    \"build\": \"npm run typecheck && vite build && node scripts/precompress.mjs\",\n    \"preview\": \"vite preview\",\n    \"typecheck\": \"node scripts/g"
+        },
+        {
+          "tool": "rtok",
+          "tokens": 526,
+          "ms": 46.64427701209206,
+          "bytes": 1378,
+          "error": null,
+          "anchors": "100% of 83",
+          "sample": "dependencies: {@floating-ui/react-dom: \"2.1.9\", @tanstack/react-query: \"5.104.1\", @tanstack/react-router: \"1.170.41\", @tanstack/react-table: \"9.2.4\", @tanstack/react-virtual: \"3.14.13\", d3-force-3d: \"3.0.6\", echarts: \"6.1.0\", react: \"19.3.0"
+        },
+        {
+          "tool": "headroom",
+          "tokens": 481,
+          "ms": 3.561891004210338,
+          "bytes": 1389,
+          "error": null,
+          "anchors": "100% of 83",
+          "sample": "{\"name\":\"rtok-web\",\"private\":true,\"type\":\"module\",\"scripts\":{\"dev\":\"vite\",\"build\":\"npm run typecheck && vite build && node scripts/precompress.mjs\",\"preview\":\"vite preview\",\"typecheck\":\"node scripts/gen-api.mjs --check && tsc --noEmit\",\"tes",
+          "transforms": [
+            "router:tool_result:json_minifier"
+          ],
+          "action": "compressed:content_blocks",
+          "headroom_tokens_before": 620,
+          "headroom_tokens_after": 488,
+          "headroom_ratio": 0.2129032258064516
+        }
+      ]
+    },
+    {
+      "suite": "code",
+      "case": "cat src/plugins/json_tree/mod.rs",
+      "raw": 10154,
+      "results": [
+        {
+          "tool": "raw",
+          "tokens": 10154,
+          "ms": 0.0,
+          "bytes": 40606,
+          "error": null,
+          "anchors": "100% of 2",
+          "sample": "// Copyright (c) 2026 Ivan Tugay\n// SPDX-License-Identifier: GPL-3.0-or-later\n// Licensed under GPL-3.0 or later; see https://www.gnu.org/licenses/gpl-3.0.html\n\n//! `json_tree` — fold a nested JSON tree into hoisted values and repeated elem"
+        },
+        {
+          "tool": "rtok",
+          "tokens": 1247,
+          "ms": 71.2614819931332,
+          "bytes": 4093,
+          "error": null,
+          "anchors": "0% of 2",
+          "sample": "src/plugins/json_tree/mod.rs: 1222 lines, definitions as start-end (body: sed -n 'A,Bp' src/plugins/json_tree/mod.rs)\n19-19 pub struct JsonTree;\n30-34 pub struct Folded {\n37-43 fn manifest(&self) -> Manifest {\n45-51 fn dashboard_page(&self)"
+        },
+        {
+          "tool": "headroom",
+          "tokens": 10154,
+          "ms": 37.736608006525785,
+          "bytes": 40606,
+          "error": null,
+          "anchors": "100% of 2",
+          "sample": "// Copyright (c) 2026 Ivan Tugay\n// SPDX-License-Identifier: GPL-3.0-or-later\n// Licensed under GPL-3.0 or later; see https://www.gnu.org/licenses/gpl-3.0.html\n\n//! `json_tree` — fold a nested JSON tree into hoisted values and repeated elem",
+          "transforms": [
+            "router:noop"
+          ],
+          "action": "protected:content_blocks_unchanged",
+          "headroom_tokens_before": 10161,
+          "headroom_tokens_after": 10161,
+          "headroom_ratio": 0.0
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "id": "mem0",
+  "name": "mem0",
+  "tool_url": "https://github.com/mem0ai/mem0",
+  "docs_url": "https://docs.mem0.ai/",
+  "category": "memory",
+  "not_measured_reason": "This memory product was not installed as a runnable offline store on the measurement box, and/or it needs a hosted API, Docker, or third-party keys. No fair offline memory bench was taken in this campaign (the offline memory bench was run only for rtok and engram).",
+  "intro": "mem0 is a hosted/SDK memory layer. It was not measured offline in this campaign (typically needs API keys). The RAW block reports rtok memory on the 20-note offline bench (the same bench used versus engram).",
+  "surfaces": [
+    "memory_search"
+  ],
+  "better": [
+    "rtok memory ran offline on 20 notes (698 body tokens): import in 46 ms, 10/20 keyword hits, 355 tokens of search replies, 576,617-byte home. This tool has no this-campaign number.",
+    "rtok memory is built into the same local CLI as graph, filters, and hooks; it does not require a hosted memory API for the bench we ran."
+  ],
+  "worse": [
+    "mem0 may offer hosted recall, multi-agent memory, or integrations that rtok's built-in store does not. Those were not scored.",
+    "A 10/20 hit rate on rtok's keyword bench is modest; this page does not claim rtok wins a recall contest against a product that was not run."
+  ],
+  "status": "not_measured",
+  "tool_version": "not recorded (tool not run in this campaign)"
+}

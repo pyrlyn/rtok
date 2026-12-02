@@ -1,0 +1,23 @@
+{
+  "id": "token-optimizer-mcp",
+  "name": "token-optimizer-mcp",
+  "tool_url": "https://github.com/ooples/token-optimizer-mcp",
+  "docs_url": "https://github.com/ooples/token-optimizer-mcp",
+  "category": "read-search-shell",
+  "not_measured_reason": "Needs a live MCP client plus LLM turns. There is no shared offline corpus measurement that would be fair without inventing a transcript. Not run in this campaign.",
+  "intro": "token-optimizer-mcp (ooples) is an MCP server for token optimization across LLM turns. It cannot be measured fairly on a static corpus without a live client and model. This page still reports rtok's measured catalog and shell surfaces.",
+  "surfaces": [
+    "catalog_rtok",
+    "shell_12"
+  ],
+  "better": [
+    "rtok's compact tools/list is 4,517 tokens for 41 tools, and rtok has measured shell savings (12 cases: 163,497 → 14,460, 8.8% kept) without requiring a live LLM turn.",
+    "rtok can be measured offline on a pinned corpus; this MCP optimizer cannot, on the rules of this campaign."
+  ],
+  "worse": [
+    "token-optimizer-mcp is aimed at live MCP/LLM turns. rtok's offline filter numbers do not prove it is better inside that loop.",
+    "No catalog or turn-level comparison was recorded for token-optimizer-mcp."
+  ],
+  "status": "not_measured",
+  "tool_version": "not recorded (tool not run in this campaign)"
+}

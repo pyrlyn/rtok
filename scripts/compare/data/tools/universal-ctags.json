@@ -1,0 +1,55 @@
+{
+  "id": "universal-ctags",
+  "name": "universal-ctags",
+  "tool_url": "https://github.com/universal-ctags/ctags",
+  "docs_url": "https://docs.ctags.io/",
+  "tool_version": "Universal Ctags 5.9.0",
+  "category": "code-graphs",
+  "status": "measured",
+  "intro": "universal-ctags emits a symbol index (and can be used as a poor-man's outline). This page measures Universal Ctags 5.9.0 on two surfaces: a `src/` tags index, and a symbol table for `src/plugins/json_tree/mod.rs`, versus rtok graph overview / cmd-read filter.",
+  "method_extra": "The outline case uses rtok's command/read filter on `cat` of that file, not `graph outline`. ctags is a symbol table, not a compressed source view — a smaller ctags outline is a different artifact.",
+  "surfaces": [
+    "repo_overview",
+    "source_json_tree"
+  ],
+  "tables": [
+    {
+      "title": "Symbol index of `src/` vs rust-sources raw and rtok overview",
+      "source": "repo_pack.jsonl",
+      "competitor": "universal-ctags",
+      "competitor_tools": [
+        "ctags:index:src",
+        "universal-ctags"
+      ],
+      "case_prefix": "ctags:",
+      "totals": false,
+      "extra_rows": [
+        {
+          "case": "rtok graph export --level overview",
+          "raw": 1465404,
+          "rtok": 158,
+          "tool_cell": "— (rtok surface)",
+          "notes": "Orientation map, not a tags file"
+        }
+      ]
+    },
+    {
+      "title": "Outline of `src/plugins/json_tree/mod.rs`",
+      "source": "outline.jsonl",
+      "competitor": "universal-ctags",
+      "totals": false
+    }
+  ],
+  "raw_competitor": "Raw `src/**/*.rs` is 1,465,404 tokens; rtok overview is 158; ctags index of `src/` is 156,628 tokens. File `json_tree/mod.rs`: raw 10,154 → rtok filter 1,247; ctags symbol table 617.",
+  "chart": "rtok-vs-ctags.png",
+  "better": [
+    "rtok overview (158 tokens) is a much smaller orientation aid than a 156,628-token ctags index of `src/`.",
+    "rtok's graph can answer callers/impact and review; a tags file cannot.",
+    "rtok's source filter is a model-oriented view of a file, not only a symbol list."
+  ],
+  "worse": [
+    "On the single-file outline, ctags is smaller (617 vs rtok 1,247) because it is a symbol table, not a filtered source view. If you only need names, ctags wins on size.",
+    "ctags is the standard, editor-native tags format. rtok does not replace ctags in an editor or `goto tag` workflow.",
+    "A tags index is lossless for symbol names in a way a 158-token overview is not."
+  ]
+}

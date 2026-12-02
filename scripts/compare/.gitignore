@@ -1,0 +1,4 @@
+.compare-work/
+.compare-venv/
+__pycache__/
+*.pyc

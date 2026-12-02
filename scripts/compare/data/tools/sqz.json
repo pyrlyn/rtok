@@ -1,0 +1,41 @@
+{
+  "id": "sqz",
+  "name": "sqz",
+  "tool_url": "https://github.com/ojuschugh1/sqz",
+  "docs_url": "https://github.com/ojuschugh1/sqz",
+  "tool_version": "2.2.0",
+  "category": "command-output-filters",
+  "status": "measured",
+  "intro": "sqz is a command-output compressor with a large formatter set. This page measures sqz 2.2.0 (`sqz compress --cmd <stem>`) against rtok `run --no-ref` / `filter --no-ref` on the 12 first-round shell cases, same seeded worktree.",
+  "method_extra": "sqz reads captured raw stdout rather than wrapping the command itself in this harness. The earlier rust research registry noted `cargo install sqz` can fail on crates.io crate sqz 0.1.0 (no binaries); this campaign used an installable 2.2.0 CLI that was already on the PATH.",
+  "surfaces": [
+    "shell_12",
+    "log_app",
+    "diff_head5",
+    "source_rules"
+  ],
+  "tables": [
+    {
+      "title": "Shell (12 first-round cases)",
+      "source": "shell.jsonl",
+      "competitor": "sqz"
+    }
+  ],
+  "raw_competitor": "Shell 12 cases: raw 163,497 tokens → sqz 110,607 (67.7% kept), rtok 14,460 (8.8% kept).",
+  "chart": "rtok-vs-sqz.png",
+  "better": [
+    "Across the 12 shell cases, rtok keeps 8.8% of raw tokens versus sqz 67.7%. The largest gaps are repetitive `app.log` (rtok 1,643 vs sqz 41,054) and `git diff HEAD~5 HEAD` (2,038 vs 16,978).",
+    "On `git log --stat -n 20`, rtok keeps 2,833 tokens at 99% of 128 anchors versus sqz 3,303 at only 18% of those anchors — rtok is both smaller and much more faithful on that case.",
+    "On `cat rules.rs`, sqz is a no-op at 20,433 tokens (100% of 7 file anchors) while rtok shrinks to 1,909 (lossy on those anchors). When a source shrink is wanted, rtok actually fires.",
+    "rtok also ships graph, memory, MCP wrap, hooks, and measurement in the same CLI; sqz is a formatter/compressor for command output."
+  ],
+  "worse": [
+    "On `git status` (dirty), sqz keeps all 50 anchors at 548 tokens (no-op) while rtok is 281 tokens at 74% of those anchors. sqz is safer if every status path must remain literally present.",
+    "On `find src -name *.rs`, sqz is a lossless 2,251 tokens (100% of 327 path anchors) while rtok is 602 tokens at 0% of those anchors (paths rewritten). Use sqz or raw find when the model must grep for exact paths.",
+    "On worktree `git diff`, sqz is 1,478 tokens at 50% of 30 anchors versus rtok 870 at 100% — here rtok is actually better on both size and anchors; sqz's weaker case is `git log --stat` (18% anchors) as noted above.",
+    "sqz advertises a richer formatter set (dozens of formatters, including stack-trace-safe modes) than rtok's command-filter families. This campaign did not score formatter coverage, only tokens and anchors-kept on these 12 cases."
+  ],
+  "caveats": [
+    "`ls` cases have no path-anchor score (`n/a`); compare token counts only."
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "id": "lean-ctx",
+  "name": "lean-ctx",
+  "tool_url": "https://github.com/yvgude/lean-ctx",
+  "category": "read-search-shell",
+  "not_measured_reason": "The rust rtok c14 / related Docker harnesses that previously exercised this tool were not re-run: Docker is not available on the measurement box. No offline CLI measurement was taken in this campaign. Rust rtok c14 token counts exist as dated 2026-10-14 background in the archive but are not copied into this page's primary table.",
+  "intro": "lean-ctx is a read/search/context helper with multiple read modes. This page records that it was not re-measured in the 2026-12-02 Kotlin rtok campaign, and still reports rtok 0.19.0-pre.1 on the closest shell/source surfaces.",
+  "method_extra": "The archived c14/Docker path is research background only.",
+  "surfaces": [
+    "shell_12",
+    "source_rules",
+    "log_app"
+  ],
+  "better": [
+    "rtok has a measured 8.8% kept rate on the 12 shell cases (raw 163,497 → 14,460) and shrinks `rules.rs` 20,433 → 1,909 and `app.log` 48,211 → 1,643. lean-ctx has no number on this campaign to put next to those.",
+    "rtok is a local CLI that does not require Docker to measure command-output filters on this corpus."
+  ],
+  "worse": [
+    "lean-ctx is described in earlier research as having more read modes and a learned mode predictor. Those capabilities were not scored here, so this page cannot claim rtok wins on read-mode coverage.",
+    "Without a fresh offline run, any size comparison would be invented; none is made."
+  ],
+  "docs_url": "https://github.com/yvgude/lean-ctx",
+  "status": "not_measured",
+  "tool_version": "not recorded (tool not run in this campaign)"
+}

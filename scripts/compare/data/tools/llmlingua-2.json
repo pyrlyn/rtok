@@ -1,0 +1,24 @@
+{
+  "id": "llmlingua-2",
+  "name": "LLMLingua-2",
+  "tool_url": "https://github.com/microsoft/LLMLingua",
+  "docs_url": "https://github.com/microsoft/LLMLingua",
+  "category": "formats",
+  "not_measured_reason": "LLMLingua-2 is a learned prompt compressor that typically needs model weights and a GPU/accelerator runtime. It was not installed or run offline on this box, and no token numbers are recorded.",
+  "intro": "LLMLingua-2 (Microsoft LLMLingua) is a learned prompt compressor. It was not run. rtok's JSON and shell RAW figures are the closest measured local surfaces.",
+  "surfaces": [
+    "json_5",
+    "shell_12",
+    "source_json_tree"
+  ],
+  "better": [
+    "rtok has measured, dependency-light reductions on this corpus (JSON 32,211 → 3,013, 9.4% kept; shell 8.8% kept) without a compression model or GPU.",
+    "LLMLingua-2 has no this-campaign number."
+  ],
+  "worse": [
+    "LLMLingua-2 is a general learned compressor for prompts, not only JSON or shell. rtok's rule/filters are not that model.",
+    "Quality of learned compression versus rtok filters was not evaluated."
+  ],
+  "status": "not_measured",
+  "tool_version": "not recorded (tool not run in this campaign)"
+}

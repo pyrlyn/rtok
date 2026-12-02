@@ -1,0 +1,61 @@
+{
+  "id": "codebase-memory-mcp",
+  "name": "codebase-memory-mcp",
+  "tool_url": "https://github.com/DeusData/codebase-memory-mcp",
+  "docs_url": "https://github.com/DeusData/codebase-memory-mcp",
+  "tool_version": "0.12.1",
+  "category": "code-graphs",
+  "status": "measured",
+  "intro": "codebase-memory-mcp (CBM, DeusData, 0.12.1) is a code graph (tree-sitter + SQLite), not session memory. This page compares CBM queries to rtok graph on the same corpus. The CBM index for this tree was 25,547 nodes and 133,280 edges (database 121,110,528 bytes, ~116 MB). The rtok graph home was 110,631,661 bytes.",
+  "method_extra": "Index wall time was not captured (`/usr/bin/time` is missing on the measurement box). That figure is not invented. Path anchors for callers are the `.rs` files from `git grep -w <sym>`. CBM has no `review` equivalent in this run. Catalog sizes are compact `tools/list` JSON: rtok 41 tools / 4,517 tokens; CBM 17 tools / 4,843 tokens.",
+  "surfaces": [
+    "graph_estimate",
+    "graph_register_mcp",
+    "graph_review",
+    "repo_overview",
+    "source_json_tree"
+  ],
+  "tables": [
+    {
+      "title": "Graph queries vs rtok",
+      "source": "cbm_graph.jsonl",
+      "competitor": "codebase-memory-mcp",
+      "exclude_cases": [
+        "index-size",
+        "catalog:rtok",
+        "catalog:codebase-memory-mcp",
+        "snippet:estimate"
+      ],
+      "totals": false
+    },
+    {
+      "title": "Catalog size (compact tools/list)",
+      "source": "cbm_graph.jsonl",
+      "competitor": "codebase-memory-mcp",
+      "competitor_tools": [
+        "cbm tools/list",
+        "codebase-memory-mcp"
+      ],
+      "case_prefix": "catalog:",
+      "totals": false
+    }
+  ],
+  "raw_competitor": "callers:estimate — raw grep 6,003 tokens; rtok impact 1,475 (83% of 42 path anchors); CBM 209 (5% of 42). callers:register_mcp — raw 4,526; rtok 1,055 (44% of 41); CBM 1,545 (78% of 41). review HEAD~5 — raw diff 30,586; rtok graph review 959 (51% of 57); CBM not measured (no review equivalent in this run). overview — rtok 158 vs CBM architecture 2,479. outline `json_tree/mod.rs` — rtok 1,247 vs CBM 2,604. search:estimate — rtok 1,475 (83%) vs CBM 508 (7%).",
+  "better": [
+    "rtok's overview is much smaller (158 vs CBM architecture 2,479) as an orientation artifact.",
+    "rtok has a `graph review` for `HEAD~5` at 959 tokens (51% of 57 anchors). CBM had no review equivalent in this run.",
+    "On `callers:register_mcp` rtok is smaller (1,055 vs 1,545) though at lower path-anchor kept (44% vs 78%).",
+    "rtok's compact tools/list is slightly smaller for more tools (41 tools / 4,517 tokens vs 17 tools / 4,843).",
+    "On this box CBM is a graph, not a memory store. Comparing it to rtok memory would be a category error; this page compares it to rtok graph."
+  ],
+  "worse": [
+    "On `callers:estimate`, CBM is much smaller (209 vs 1,475) but keeps only 5% of 42 path anchors versus rtok 83%. The smaller CBM answer misses most of the grep-defined files. If you want a tiny hop snippet, CBM wins on size; if you want those paths, rtok keeps far more of them.",
+    "The same pattern appears on `search:estimate` (CBM 508 at 7% vs rtok 1,475 at 83%).",
+    "CBM's index is a rich tree-sitter graph with many query tools aimed at code intelligence. rtok's graph is a smaller, agent-oriented surface. Feature depth (beyond these queries) was not scored.",
+    "Index wall time is unknown for CBM in this campaign, so this page does not claim rtok indexes faster or slower."
+  ],
+  "caveats": [
+    "Do not treat rust c14 CBM numbers as this campaign's figures.",
+    "Database sizes are on-disk totals from this run, not token counts."
+  ]
+}
