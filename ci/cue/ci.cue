@@ -53,7 +53,7 @@ commonSteps: {
 	// Installs every tool in mise.toml (JDK, Kotlin, Gradle, Python, Rust, CMake, Ninja, tree-sitter, CUE),
 	// so CI and developers build with the same versions; mise-action caches the installs.
 	// Rust (wasm demo guest for the WASM plugin tests) comes from this pin too, not a separate action.
-	mise: steps.#MiseInstall
+	mise: steps.#MiseInstall & {with: version: "2026.11.14"}
 	konanCache: steps.#Cache & {
 		with: {
 			path:           "~/.konan"
@@ -101,7 +101,7 @@ workflows: ci: githubactions.#Workflow & {
 			steps: [
 				commonSteps.checkout,
 				commonSteps.mise,
-				{name: "Regenerate release.yml", run: "mise exec -- bash -euo pipefail -c \"rm '.github/workflows/release.yml' && '.github/workflows/release.main.kts'\""},
+				{name: "Regenerate release.yml", run: "mise exec -- bash scripts/ci/gen-release.sh"},
 				{name: "Consistency check", run: "mise exec -- git diff --exit-code '.github/workflows/release.yml'"},
 			]
 		}
