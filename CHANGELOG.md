@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.19.0-pre.1 - 2026-12-01
+
+Changes since v0.18.0-alpha.4.
+
+- chore: open the 0.19.0 prerelease cycle at 0.19.0-pre.0 (#305) (e4beca0)
+- fix(cmd): wrap Bash by absolute rtok path; leave git unwrapped in a linked worktree (#304) (e3a0e61)
+- ci: reuse the shared pyrlyn/ci CUE module for checkout, mise and cache steps (#303) (192aee6)
+- ci: add an illustrative CUE description of the GitHub Actions CI (#301) (7a370d4)
+- docs: make repository English-only (#302) (56e9a79)
+- ci: define the CI workflow in CUE and generate ci.yml from it (#300) (377b8a9)
+- ci: run QA jobs through mise on Linux, macOS and Windows (#299) (ec3c9ad)
+- docs: describe rtok as it is now, drop the port plan and status (#298) (4e2adc2)
+- T11: second bug review fixes (#297) (71b7f4a)
+- feat(brand): add the rtok logo (#295) (de9405a)
+- docs: name the project rtok after the repository move (#293) (d984181)
+- docs: add Motion and Voice sections to brand/DESIGN.md (#292) (7254ca1)
+- T7: whole-repo bug review fixes (#289) (4f6ef8a)
+
+
 ## 0.18.0-alpha.4 - 2026-11-21
 
 Changes since v0.18.0-alpha.3.
