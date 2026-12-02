@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="751" viewBox="0 0 960 751" role="img" aria-label="Repo maps and source packers on rtok src/" font-family="'IBM Plex Mono', 'JetBrains Mono', ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', monospace">
+<title>Repo maps and source packers on rtok src/</title>
+<text x="32" y="40.0" font-size="10.5" font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-weight="700" letter-spacing="0.8" fill="#3B7DF0">RTOK · TOKEN SAVINGS</text>
+<text x="32" y="70.0" font-size="24" font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-weight="700" fill="#727B87">Repo maps and source packers on rtok src/</text>
+<text x="32" y="94.0" font-size="13" font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" fill="#727B87">Raw baseline is every src/**/*.rs file: 1,465,404 tokens. Atlas stays inside its budget. Full packers include non-Rust</text>
+<text x="32" y="112.0" font-size="13" font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" fill="#727B87">files under src/, so they can exceed the Rust-only baseline. rtok graph export --level symbols is 8.09 M tokens (full</text>
+<text x="32" y="130.0" font-size="13" font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" fill="#727B87">JSON dump) and is omitted here.</text>
+<rect x="32.5" y="150.5" width="215.0" height="26" rx="13" fill="none" stroke="#8B949E" stroke-opacity="0.4"/>
+<circle cx="50" cy="163" r="4.5" fill="#3B7DF0"/>
+<text x="62" y="167.2" font-size="12" font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" fill="#727B87">rtok graph export overview</text>
+<rect x="255.45999999999998" y="150.5" width="228.9" height="26" rx="13" fill="none" stroke="#8B949E" stroke-opacity="0.4"/>
+<circle cx="272.96" cy="163" r="4.5" fill="#8B949E"/>
+<text x="285.0" y="167.2" font-size="12" font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" fill="#727B87">budgeted / compressed analog</text>
+<rect x="492.34" y="150.5" width="96.6" height="26" rx="13" fill="none" stroke="#8B949E" stroke-opacity="0.4"/>
+<rect x="504.59" y="158.75" width="10.5" height="8.5" rx="2.5" fill="#8B949E" fill-opacity="0.16" stroke="#8B949E" stroke-width="1.5"/>
+<text x="521.8" y="167.2" font-size="12" font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" fill="#727B87">full dump</text>
+<rect x="32.5" y="202.5" width="895.0" height="219" rx="12" fill="none" stroke="#8B949E" stroke-opacity="0.32"/>
+<text x="52.0" y="233.0" font-size="14" font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-weight="700" fill="#727B87">Repo maps (budgeted or index)</text>
+<text x="52.0" y="252.0" font-size="10.5" font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" letter-spacing="0.8" fill="#727B87">LOWER IS BETTER FOR A SESSION-START MAP. THESE ARE NOT INTERCHANGEABLE: ATLAS/CTAGS DROP BODIES.</text>
+<line x1="253.2" y1="264" x2="253.2" y2="374" stroke="#8B949E" stroke-opacity="0.5"/>
+<text x="253.2" y="390.0" font-size="10.5" text-anchor="middle" fill="#727B87">0</text>
+<line x1="388.8" y1="264" x2="388.8" y2="374" stroke="#8B949E" stroke-opacity="0.28" stroke-dasharray="2 4"/>
+<text x="388.8" y="390.0" font-size="10.5" text-anchor="middle" fill="#727B87">50k</text>
+<line x1="524.4" y1="264" x2="524.4" y2="374" stroke="#8B949E" stroke-opacity="0.28" stroke-dasharray="2 4"/>
+<text x="524.4" y="390.0" font-size="10.5" text-anchor="middle" fill="#727B87">100k</text>
+<line x1="660.0" y1="264" x2="660.0" y2="374" stroke="#8B949E" stroke-opacity="0.28" stroke-dasharray="2 4"/>
+<text x="660.0" y="390.0" font-size="10.5" text-anchor="middle" fill="#727B87">150k</text>
+<line x1="795.6" y1="264" x2="795.6" y2="374" stroke="#8B949E" stroke-opacity="0.28" stroke-dasharray="2 4"/>
+<text x="795.6" y="390.0" font-size="10.5" text-anchor="middle" fill="#727B87">200k</text>
+<text x="524.4" y="410.0" font-size="10.5" font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" text-anchor="middle" fill="#727B87">tokens (o200k_base)</text>
+<text x="243.2" y="279.0" font-size="12" text-anchor="end" fill="#727B87">rtok graph export overview</text>
+<text x="243.2" y="279.0" font-size="12" font-weight="700" text-anchor="end" fill="#3B7DF0">rtok graph export overview</text>
+<rect x="253.2" y="268" width="2.0" height="14" rx="3.5" fill="#3B7DF0"/>
+<text x="262.2" y="279.0" font-size="12" font-weight="700" fill="#3B7DF0">158</text>
+<text x="243.2" y="301.0" font-size="12" text-anchor="end" fill="#727B87">atlas budget=1024</text>
+<text x="243.2" y="301.0" font-size="12" font-weight="700" text-anchor="end" fill="#727B87">atlas budget=1024</text>
+<rect x="253.2" y="290" width="2.8" height="14" rx="3.5" fill="#8B949E"/>
+<text x="263.0" y="301.0" font-size="12" font-weight="700" fill="#727B87">1,032</text>
+<text x="243.2" y="323.0" font-size="12" text-anchor="end" fill="#727B87">atlas budget=2048</text>
+<text x="243.2" y="323.0" font-size="12" font-weight="700" text-anchor="end" fill="#727B87">atlas budget=2048</text>
+<rect x="253.2" y="312" width="5.6" height="14" rx="3.5" fill="#8B949E"/>
+<text x="265.8" y="323.0" font-size="12" font-weight="700" fill="#727B87">2,067</text>
+<text x="243.2" y="345.0" font-size="12" text-anchor="end" fill="#727B87">atlas budget=4096</text>
+<text x="243.2" y="345.0" font-size="12" font-weight="700" text-anchor="end" fill="#727B87">atlas budget=4096</text>
+<rect x="253.2" y="334" width="11.2" height="14" rx="3.5" fill="#8B949E"/>
+<text x="271.4" y="345.0" font-size="12" font-weight="700" fill="#727B87">4,122</text>
+<text x="243.2" y="367.0" font-size="12" text-anchor="end" fill="#727B87">universal-ctags -R -x src</text>
+<text x="243.2" y="367.0" font-size="12" font-weight="700" text-anchor="end" fill="#727B87">universal-ctags -R -x src</text>
+<rect x="253.95" y="356.75" width="423.3" height="12.5" rx="3.5" fill="#8B949E" fill-opacity="0.16" stroke="#8B949E" stroke-width="1.5"/>
+<text x="685.0" y="367.0" font-size="12" fill="#727B87">156,628</text>
+<rect x="32.5" y="442.5" width="895.0" height="241" rx="12" fill="none" stroke="#8B949E" stroke-opacity="0.32"/>
+<text x="52.0" y="473.0" font-size="14" font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-weight="700" fill="#727B87">Full source packers</text>
+<text x="52.0" y="492.0" font-size="10.5" font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" letter-spacing="0.8" fill="#727B87">LOWER IS BETTER. REPOMIX --COMPRESS KEEPS SIGNATURES AND DROPS BODIES (TREE-SITTER).</text>
+<line x1="224.4" y1="504" x2="224.4" y2="636" stroke="#8B949E" stroke-opacity="0.5"/>
+<text x="224.4" y="652.0" font-size="10.5" text-anchor="middle" fill="#727B87">0</text>
+<line x1="376.6" y1="504" x2="376.6" y2="636" stroke="#8B949E" stroke-opacity="0.28" stroke-dasharray="2 4"/>
+<text x="376.6" y="652.0" font-size="10.5" text-anchor="middle" fill="#727B87">0.5M</text>
+<line x1="528.8" y1="504" x2="528.8" y2="636" stroke="#8B949E" stroke-opacity="0.28" stroke-dasharray="2 4"/>
+<text x="528.8" y="652.0" font-size="10.5" text-anchor="middle" fill="#727B87">1M</text>
+<line x1="681.0" y1="504" x2="681.0" y2="636" stroke="#8B949E" stroke-opacity="0.28" stroke-dasharray="2 4"/>
+<text x="681.0" y="652.0" font-size="10.5" text-anchor="middle" fill="#727B87">1.5M</text>
+<line x1="833.2" y1="504" x2="833.2" y2="636" stroke="#8B949E" stroke-opacity="0.28" stroke-dasharray="2 4"/>
+<text x="833.2" y="652.0" font-size="10.5" text-anchor="middle" fill="#727B87">2M</text>
+<text x="528.8" y="672.0" font-size="10.5" font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" text-anchor="middle" fill="#727B87">tokens (o200k_base)</text>
+<text x="214.4" y="519.0" font-size="12" text-anchor="end" fill="#727B87">repomix src (full)</text>
+<text x="214.4" y="519.0" font-size="12" font-weight="700" text-anchor="end" fill="#727B87">repomix src (full)</text>
+<rect x="225.15" y="508.75" width="467.2" height="12.5" rx="3.5" fill="#8B949E" fill-opacity="0.16" stroke="#8B949E" stroke-width="1.5"/>
+<text x="700.1" y="519.0" font-size="12" fill="#727B87">1,539,794</text>
+<text x="214.4" y="541.0" font-size="12" text-anchor="end" fill="#727B87">repomix --compress src</text>
+<text x="214.4" y="541.0" font-size="12" font-weight="700" text-anchor="end" fill="#727B87">repomix --compress src</text>
+<rect x="224.4" y="530" width="163.4" height="14" rx="3.5" fill="#8B949E"/>
+<text x="394.8" y="541.0" font-size="12" font-weight="700" fill="#727B87">536,774</text>
+<text x="214.4" y="563.0" font-size="12" text-anchor="end" fill="#727B87">code2prompt src</text>
+<text x="214.4" y="563.0" font-size="12" font-weight="700" text-anchor="end" fill="#727B87">code2prompt src</text>
+<rect x="225.15" y="552.75" width="469.7" height="12.5" rx="3.5" fill="#8B949E" fill-opacity="0.16" stroke="#8B949E" stroke-width="1.5"/>
+<text x="702.6" y="563.0" font-size="12" fill="#727B87">1,548,125</text>
+<text x="214.4" y="585.0" font-size="12" text-anchor="end" fill="#727B87">files-to-prompt src</text>
+<text x="214.4" y="585.0" font-size="12" font-weight="700" text-anchor="end" fill="#727B87">files-to-prompt src</text>
+<rect x="225.15" y="574.75" width="468.0" height="12.5" rx="3.5" fill="#8B949E" fill-opacity="0.16" stroke="#8B949E" stroke-width="1.5"/>
+<text x="700.9" y="585.0" font-size="12" fill="#727B87">1,542,531</text>
+<text x="214.4" y="607.0" font-size="12" text-anchor="end" fill="#727B87">gitingest src</text>
+<text x="214.4" y="607.0" font-size="12" font-weight="700" text-anchor="end" fill="#727B87">gitingest src</text>
+<rect x="225.15" y="596.75" width="467.9" height="12.5" rx="3.5" fill="#8B949E" fill-opacity="0.16" stroke="#8B949E" stroke-width="1.5"/>
+<text x="700.8" y="607.0" font-size="12" fill="#727B87">1,542,121</text>
+<text x="214.4" y="629.0" font-size="12" text-anchor="end" fill="#727B87">raw src/**/*.rs</text>
+<text x="214.4" y="629.0" font-size="12" font-weight="700" text-anchor="end" fill="#727B87">raw src/**/*.rs</text>
+<rect x="225.15" y="618.75" width="444.6" height="12.5" rx="3.5" fill="#8B949E" fill-opacity="0.16" stroke="#8B949E" stroke-width="1.5"/>
+<text x="677.5" y="629.0" font-size="12" fill="#727B87">1,465,404</text>
+<text x="32" y="716.0" font-size="12" font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" fill="#727B87">tiktoken o200k_base · corpus rust rtok 12ebeb97 (c14 fixture, 1 683 files) · rtok 0.19.0-pre.1 (`--no-ref`) · sqz 2.2.0 · rtk 1.3.0 · Europe/Kiev, 2026-12-02. Lower tokens is better. zbmk cannot record token metrics; these charts are drawn with the pyrlyn-charts API.</text>
+</svg>

@@ -16,6 +16,28 @@ Primary tables use only this campaign's rtok 0.19.0-pre.1 numbers. Rust rtok c14
 
 Research background: [research.md](https://github.com/pyrlyn-archive/rtok-experimental/blob/33bcb6f2996b862afeb1abc1c86c9ea723030266/research.md) · [c14](https://github.com/pyrlyn-archive/rtok-experimental/tree/a03161182d66d448bd56927c5a550625d36f86c8/bench/c14) · [old comparison pages](https://github.com/pyrlyn-archive/rtok-experimental/tree/a03161182d66d448bd56927c5a550625d36f86c8/docs/comparison).
 
+## Summary charts
+
+### Shell output tokens: raw vs rtok vs rtk vs sqz
+
+![Shell output tokens: raw vs rtok vs rtk vs sqz](charts/shell-tokens.png)
+
+### JSON fixtures: rtok vs official TOON
+
+![JSON fixtures: rtok vs official TOON](charts/json-toon.png)
+
+### Source outline: raw vs rtok vs ctags
+
+![Source outline: raw vs rtok vs ctags](charts/outline.png)
+
+### Repository maps and packers
+
+![Repository maps and packers](charts/repo-map.png)
+
+### rtok graph queries vs git grep and diff
+
+![rtok graph queries vs git grep and diff](charts/graph-queries.png)
+
 ## Pages
 
 | Tool | Category | Status | Page |

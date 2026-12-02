@@ -496,7 +496,30 @@ def render_page(tool: dict, surfaces: dict, results_dir: Path, date: str, charts
     return text
 
 
-def render_index(tools: list[dict], date: str) -> str:
+# Cross-tool summary charts shown on index.md, in display order.
+SUMMARY_CHARTS = [
+    ("shell-tokens", "Shell output tokens: raw vs rtok vs rtk vs sqz"),
+    ("json-toon", "JSON fixtures: rtok vs official TOON"),
+    ("outline", "Source outline: raw vs rtok vs ctags"),
+    ("repo-map", "Repository maps and packers"),
+    ("graph-queries", "rtok graph queries vs git grep and diff"),
+]
+
+
+def render_summary_charts(charts_dir: Path | None) -> list[str]:
+    """Return markdown lines for the summary charts that exist in charts_dir."""
+    if charts_dir is None:
+        return []
+    present = [(stem, title) for stem, title in SUMMARY_CHARTS if (charts_dir / f"{stem}.png").exists()]
+    if not present:
+        return []
+    lines = ["## Summary charts", ""]
+    for stem, title in present:
+        lines += [f"### {title}", "", f"![{title}](charts/{stem}.png)", ""]
+    return lines
+
+
+def render_index(tools: list[dict], date: str, charts_dir: Path | None = None) -> str:
     by_cat: dict[str, list[dict]] = {}
     for tool in tools:
         by_cat.setdefault(tool.get("category") or "other", []).append(tool)
@@ -543,6 +566,9 @@ def render_index(tools: list[dict], date: str) -> str:
         f"Research background: [research.md]({RESEARCH_MD}) · [c14]({C14_DIR}) · "
         f"[old comparison pages]({COMPARISON_DIR}).",
         "",
+    ]
+    lines += render_summary_charts(charts_dir)
+    lines += [
         "## Pages",
         "",
         "| Tool | Category | Status | Page |",
@@ -625,7 +651,7 @@ def main(argv: list[str] | None = None) -> int:
         written.add(path)
         print(f"wrote {path.relative_to(root)}")
     index = out / "index.md"
-    index.write_text(render_index(tools, args.date), encoding="utf-8")
+    index.write_text(render_index(tools, args.date, charts_dir), encoding="utf-8")
     print(f"wrote {index.relative_to(root)}")
     for stale in existing:
         if stale not in written:
