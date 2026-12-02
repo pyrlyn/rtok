@@ -64,7 +64,9 @@ Research background only (not this campaign's numbers): [research.md @ 33bcb6f](
 | json:web/package.json | 613 | 526 (100% of 83) | 584 (100% of 83) |  |
 | pipe:cargo-test | 67 | 20 | 51 |  |
 
-![rtk token comparison](charts/rtok-vs-rtk.png)
+## Chart
+
+![rtok vs rtk token comparison](charts/rtok-vs-rtk.png)
 
 ## RAW before / after
 

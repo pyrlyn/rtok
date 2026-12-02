@@ -46,6 +46,10 @@ Research background only (not this campaign's numbers): [research.md @ 33bcb6f](
 | code:json_tree/mod.rs | 10,154 | 1,247 (0% of 2) | 2,615 (0% of 2) |  |
 | **Total** | **123,324** | **8,285 (6.7% kept)** | **66,366 (53.8% kept)** |  |
 
+## Chart
+
+![rtok vs caveman token comparison](charts/rtok-vs-caveman.png)
+
 ## RAW before / after
 
 Figures below are from this campaign's Kotlin rtok 0.19.0-pre.1 on the pinned corpus. Percentages are tokens kept (output / raw × 100). They are not rust rtok c14 token counts.

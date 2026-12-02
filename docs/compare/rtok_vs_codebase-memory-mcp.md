@@ -43,6 +43,10 @@ Research background only (not this campaign's numbers): [research.md @ 33bcb6f](
 | catalog:rtok | 4,517 | 4,517 | — |  |
 | catalog:codebase-memory-mcp | 4,843 | — | 4,843 |  |
 
+## Chart
+
+![rtok vs codebase-memory-mcp token comparison](charts/rtok-vs-codebase-memory-mcp.png)
+
 ## RAW before / after
 
 Figures below are from this campaign's Kotlin rtok 0.19.0-pre.1 on the pinned corpus. Percentages are tokens kept (output / raw × 100). They are not rust rtok c14 token counts.

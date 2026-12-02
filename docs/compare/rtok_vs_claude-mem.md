@@ -31,6 +31,10 @@ Research background only (not this campaign's numbers): [research.md @ 33bcb6f](
 | --- | ---: | ---: | ---: | --- |
 | Memory (20 notes, 698 body tokens; 20 keyword searches, tokens = sum of rtok mem_search replies; hits = expected title present) | 698 | 355 | not measured | 20 fact bodies: 698 tokens. rtok mem_search over 20 queries produced 355 tokens of replies and hit the expected title in 10 of 20 queries. |
 
+## Chart
+
+![rtok vs claude-mem token comparison](charts/rtok-vs-claude-mem.png)
+
 ## RAW before / after
 
 Figures below are from this campaign's Kotlin rtok 0.19.0-pre.1 on the pinned corpus. Percentages are tokens kept (output / raw × 100). They are not rust rtok c14 token counts.

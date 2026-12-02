@@ -449,12 +449,16 @@ def render_page(tool: dict, surfaces: dict, results_dir: Path, date: str, charts
         parts.append("See RAW before / after.")
         parts.append("")
 
-    chart = tool.get("chart")
-    if chart:
-        png = charts_dir / chart
-        if png.exists():
-            parts.append(f"![{name} token comparison](charts/{chart})")
-            parts.append("")
+    chart = f"rtok-vs-{tool['id']}.png"
+    png = charts_dir / chart
+    if not png.exists():
+        raise FileNotFoundError(
+            f"missing chart {png}; run scripts/compare/make_charts.py first"
+        )
+    parts.append("## Chart")
+    parts.append("")
+    parts.append(f"![rtok vs {name} token comparison](charts/{chart})")
+    parts.append("")
 
     parts.append("## RAW before / after")
     parts.append("")

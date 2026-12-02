@@ -43,7 +43,9 @@ Research background only (not this campaign's numbers): [research.md @ 33bcb6f](
 | cat app.log (repetitive) | 48,211 | 1,643 (18% of 154) | 41,054 (6% of 154) |  |
 | **Total** | **163,497** | **14,460 (8.8% kept)** | **110,607 (67.7% kept)** |  |
 
-![sqz token comparison](charts/rtok-vs-sqz.png)
+## Chart
+
+![rtok vs sqz token comparison](charts/rtok-vs-sqz.png)
 
 ## RAW before / after
 

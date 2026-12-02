@@ -36,7 +36,9 @@ Research background only (not this campaign's numbers): [research.md @ 33bcb6f](
 | json:web/package.json | 613 | 526 (100% of 83) | 566 (100% of 83) |  |
 | **Total** | **32,211** | **3,013 (9.4% kept)** | **16,336 (50.7% kept)** |  |
 
-![TOON token comparison](charts/rtok-vs-toon.png)
+## Chart
+
+![rtok vs TOON token comparison](charts/rtok-vs-toon.png)
 
 ## RAW before / after
 

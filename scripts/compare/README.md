@@ -16,11 +16,11 @@ python3 scripts/compare/run_all.py
 ```
 
 This fetches (or reuses) the pinned corpus, runs the benches it can run,
-writes `docs/compare/results/`, and overwrites the Markdown pages
-deterministically. There are no append-only result files: a rerun replaces
+writes `docs/compare/results/`, draws one `docs/compare/charts/rtok-vs-<id>.svg`
+and `.png` per tool, and overwrites the Markdown pages deterministically. There are no append-only result files: a rerun replaces
 the same paths, and a shorter tool list cannot leave a stale `rtok_vs_*.md`.
 
-Regenerate pages only, using the results already in the tree:
+Redraw charts and regenerate pages only, using the results already in the tree:
 
 ```bash
 python3 scripts/compare/run_all.py --skip-bench
@@ -32,11 +32,24 @@ Override the frontmatter date (default `2026-12-02`):
 python3 scripts/compare/run_all.py --skip-bench --date 2026-12-15
 ```
 
-Or run the halves separately:
+Or run the steps separately:
 
 ```bash
 python3 scripts/compare/run_bench.py
+python3 scripts/compare/make_charts.py
 python3 scripts/compare/generate_pages.py
+```
+
+`make_charts.py` also runs under `--skip-bench`. It writes a deterministic SVG
+and PNG for every tool (stdlib only: no pyrlyn-charts / benchcharts
+dependency). Measured tools get a raw vs rtok vs competitor bar chart with
+kept %. Tools that were not measured get a rtok RAW before/after chart with
+the competitor bar labelled `not measured`.
+
+Check charts and determinism:
+
+```bash
+python3 scripts/compare/test_make_charts.py
 ```
 
 ## What is pinned
@@ -105,10 +118,12 @@ a version if the CLI does not print one.
 leaves the committed JSONL in place or writes an explicit error / not-measured
 reason. It never fills tokens with a guess.
 
-Python packages beyond tiktoken are not required. Charts already in
-`docs/compare/charts/` were drawn earlier with pyrlyn-charts; this pipeline
-does not require that package and will not fail if it is absent. If a PNG is
-present, the generator links it.
+Python packages beyond tiktoken are not required for benches or for charts.
+`scripts/compare/make_charts.py` writes SVG and PNG with the standard library
+only (zlib-compressed PNG, no `tIME` chunk, no clocks). It does not import
+pyrlyn-charts or benchcharts. Summary charts already in `docs/compare/charts/`
+(`shell-tokens`, `json-toon`, `outline`, `repo-map`, `graph-queries`) are left
+untouched; pair charts `rtok-vs-<id>.{svg,png}` are overwritten.
 
 ## Layout
 
@@ -116,7 +131,9 @@ present, the generator links it.
 scripts/compare/README.md           this how-to
 scripts/compare/run_all.py          one-command wrapper
 scripts/compare/run_bench.py        fetch corpus, run tools, write results
+scripts/compare/make_charts.py      results + tool data → one SVG/PNG per tool
 scripts/compare/generate_pages.py   results + tool data → Markdown
+scripts/compare/test_make_charts.py one chart per page + byte-identical rerun
 scripts/compare/const.py            pins and archive URLs
 scripts/compare/fixtures.py         seed 1414 worktree + JSON fixtures
 scripts/compare/data/surfaces.json  canonical rtok RAW totals
@@ -124,7 +141,7 @@ scripts/compare/data/tools/<id>.json  per-tool metadata and better/worse prose
 docs/compare/index.md
 docs/compare/rtok_vs_<tool>.md
 docs/compare/results/               JSON / JSONL from the campaign (overwritten on a suite rerun)
-docs/compare/charts/                optional PNGs/SVGs
+docs/compare/charts/                rtok-vs-<id>.{svg,png} plus summary charts
 .compare-work/                      local corpus cache (do not commit)
 ```
 

@@ -50,7 +50,9 @@ Research background only (not this campaign's numbers): [research.md @ 33bcb6f](
 | cat src/plugins/json_tree/mod.rs | 10,154 | 1,247 (0% of 2) | 10,154 (100% of 2) |  |
 | **Total** | **205,929** | **18,736 (9.1% kept)** | **135,262 (65.7% kept)** |  |
 
-![headroom token comparison](charts/rtok-vs-headroom.png)
+## Chart
+
+![rtok vs headroom token comparison](charts/rtok-vs-headroom.png)
 
 ## RAW before / after
 

@@ -31,7 +31,9 @@ Research background only (not this campaign's numbers): [research.md @ 33bcb6f](
 | repomix:src --compress | 1,465,404 | — | 536,774 | raw = tiktoken o200k_base over every src/**/*.rs file |
 | rtok graph export --level overview | 1,465,404 | 158 | — (rtok surface) | Orientation map, not a source pack |
 
-![repomix token comparison](charts/rtok-vs-repomix.png)
+## Chart
+
+![rtok vs repomix token comparison](charts/rtok-vs-repomix.png)
 
 ## RAW before / after
 

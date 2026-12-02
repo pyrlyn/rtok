@@ -34,6 +34,10 @@ Research background only (not this campaign's numbers): [research.md @ 33bcb6f](
 | sum of search reply tokens | — | 355 | 1,014 | not a kept-% of the 698 body tokens |
 | on-disk store size | — | 576,617 bytes | 3,243,889 bytes | homes after import |
 
+## Chart
+
+![rtok vs engram token comparison](charts/rtok-vs-engram.png)
+
 ## RAW before / after
 
 Figures below are from this campaign's Kotlin rtok 0.19.0-pre.1 on the pinned corpus. Percentages are tokens kept (output / raw × 100). They are not rust rtok c14 token counts.

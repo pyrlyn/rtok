@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""One-command compare pipeline: run benches, then generate every rtok_vs_*.md and index.md.
+"""One-command compare pipeline: run benches, then draw one chart per tool, then generate every rtok_vs_*.md and index.md.
 
 From the repository root:
 
     python3 scripts/compare/run_all.py
 
-Add --skip-bench to regenerate pages from the committed (or previously written)
-docs/compare/results/ without re-invoking tools. Add --date to override the
+Add --skip-bench to redraw charts and regenerate pages from the committed
+(or previously written) docs/compare/results/ without re-invoking tools. Add --date to override the
 frontmatter date (default 2026-12-02).
 """
 from __future__ import annotations
@@ -45,6 +45,7 @@ def main(argv: list[str] | None = None) -> int:
 
     root = args.root.resolve()
     bench = HERE / "run_bench.py"
+    charts = HERE / "make_charts.py"
     gen = HERE / "generate_pages.py"
 
     if not args.skip_bench:
@@ -58,10 +59,15 @@ def main(argv: list[str] | None = None) -> int:
             print("run_bench.py failed; not generating pages from a partial run.", file=sys.stderr)
             return rc
 
+    # Charts run under --skip-bench too: pages always embed a freshly written pair chart.
+    rc = run_script(charts, ["--root", str(root)])
+    if rc != 0:
+        return rc
+
     rc = run_script(gen, ["--root", str(root), "--date", args.date])
     if rc != 0:
         return rc
-    print("done: docs/compare/rtok_vs_*.md and docs/compare/index.md", flush=True)
+    print("done: docs/compare/charts/rtok-vs-<id>.{svg,png}, docs/compare/rtok_vs_*.md, index.md", flush=True)
     return 0
 
 

@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="268" viewBox="0 0 1100 268" role="img" aria-label="rtok vs bifrost">
+<title>rtok vs bifrost</title>
+<text x="16" y="36" font-size="16" font-family="sans-serif" font-weight="700" fill="#24292F">rtok vs bifrost</text>
+<text x="16" y="56" font-size="10" font-family="sans-serif" fill="#57606A">rtok RAW before/after on the closest measured surface | competitor is not measured</text>
+<rect x="16" y="68" width="12" height="10" rx="2" fill="#8B949E"/>
+<text x="32" y="78" font-size="10" font-family="sans-serif" fill="#57606A">raw</text>
+<rect x="86" y="68" width="12" height="10" rx="2" fill="#3B7DF0"/>
+<text x="102" y="78" font-size="10" font-family="sans-serif" fill="#57606A">rtok</text>
+<rect x="168.5" y="68.5" width="11" height="9" fill="none" stroke="#D97706" stroke-width="1" stroke-dasharray="3 3"/>
+<text x="184" y="78" font-size="10" font-family="sans-serif" fill="#57606A">not measured</text>
+<line x1="316" y1="100" x2="316" y2="166" stroke="#8B949E" stroke-width="1"/>
+<line x1="316" y1="100" x2="316" y2="166" stroke="#8B949E" stroke-width="1"/>
+<text x="316" y="180" font-size="10" font-family="sans-serif" text-anchor="middle" fill="#57606A">0</text>
+<line x1="456" y1="100" x2="456" y2="166" stroke="#D0D7DE" stroke-dasharray="4 4" stroke-width="1"/>
+<text x="456" y="180" font-size="10" font-family="sans-serif" text-anchor="middle" fill="#57606A">50k</text>
+<line x1="596" y1="100" x2="596" y2="166" stroke="#D0D7DE" stroke-dasharray="4 4" stroke-width="1"/>
+<text x="596" y="180" font-size="10" font-family="sans-serif" text-anchor="middle" fill="#57606A">100k</text>
+<line x1="736" y1="100" x2="736" y2="166" stroke="#D0D7DE" stroke-dasharray="4 4" stroke-width="1"/>
+<text x="736" y="180" font-size="10" font-family="sans-serif" text-anchor="middle" fill="#57606A">150k</text>
+<line x1="876" y1="100" x2="876" y2="166" stroke="#8B949E" stroke-width="1"/>
+<text x="876" y="180" font-size="10" font-family="sans-serif" text-anchor="middle" fill="#57606A">200k</text>
+<text x="308" y="131" font-size="10" font-family="sans-serif" text-anchor="end" fill="#24292F">Shell (12 cases)</text>
+<rect x="316" y="100" width="458" height="14" rx="2" fill="#8B949E"/>
+<text x="884" y="112" font-size="10" font-family="sans-serif" fill="#24292F">163,497</text>
+<rect x="316" y="120" width="40" height="14" rx="2" fill="#3B7DF0"/>
+<text x="884" y="132" font-size="10" font-family="sans-serif" fill="#24292F">14,460 (8.8%)</text>
+<rect x="316.5" y="140.5" width="47" height="13" fill="none" stroke="#8B949E" stroke-width="1" stroke-dasharray="3 3"/>
+<text x="884" y="152" font-size="10" font-family="sans-serif" fill="#57606A">not measured</text>
+<text x="16" y="200" font-size="10" font-family="sans-serif" fill="#57606A">tiktoken o200k_base | corpus 12ebeb97 | seed 1414 | rtok 0.19.0-pre.1 | 2026-12-02 |</text>
+<text x="16" y="216" font-size="10" font-family="sans-serif" fill="#57606A">lower tokens is better</text>
+</svg>

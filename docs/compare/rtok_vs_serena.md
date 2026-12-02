@@ -35,6 +35,10 @@ Research background only (not this campaign's numbers): [research.md @ 33bcb6f](
 | Source file src/plugins/json_tree/mod.rs | 10,154 | 1,247 | not measured |  |
 | Repo orientation (raw = all src/**/*.rs; rtok = graph export --level overview) | 1,465,404 | 158 | not measured |  |
 
+## Chart
+
+![rtok vs serena token comparison](charts/rtok-vs-serena.png)
+
 ## RAW before / after
 
 Figures below are from this campaign's Kotlin rtok 0.19.0-pre.1 on the pinned corpus. Percentages are tokens kept (output / raw × 100). They are not rust rtok c14 token counts.

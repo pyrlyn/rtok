@@ -30,7 +30,9 @@ Research background only (not this campaign's numbers): [research.md @ 33bcb6f](
 | files-to-prompt:src | 1,465,404 | — | 1,542,531 | raw = tiktoken o200k_base over every src/**/*.rs file |
 | rtok graph export --level overview | 1,465,404 | 158 | — (rtok surface) | Orientation map, not a source pack |
 
-![files-to-prompt token comparison](charts/rtok-vs-files-to-prompt.png)
+## Chart
+
+![rtok vs files-to-prompt token comparison](charts/rtok-vs-files-to-prompt.png)
 
 ## RAW before / after
 

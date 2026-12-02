@@ -34,7 +34,9 @@ Research background only (not this campaign's numbers): [research.md @ 33bcb6f](
 | atlas:budget=4096 | 1,465,404 | — | 4,122 | raw = tiktoken o200k_base over every src/**/*.rs file |
 | rtok graph export --level overview | 1,465,404 | 158 | — (rtok surface) | Short orientation from the code graph, not a budgeted signature map |
 
-![atlas token comparison](charts/rtok-vs-atlas.png)
+## Chart
+
+![rtok vs atlas token comparison](charts/rtok-vs-atlas.png)
 
 ## RAW before / after
 

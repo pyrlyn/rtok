@@ -32,6 +32,10 @@ Research background only (not this campaign's numbers): [research.md @ 33bcb6f](
 | Shell (12 first-round cases) | 163,497 | 14,460 | not measured |  |
 | JSON (5 fixtures, including web/package.json) | 32,211 | 3,013 | not measured |  |
 
+## Chart
+
+![rtok vs Anthropic native context token comparison](charts/rtok-vs-anthropic-native.png)
+
 ## RAW before / after
 
 Figures below are from this campaign's Kotlin rtok 0.19.0-pre.1 on the pinned corpus. Percentages are tokens kept (output / raw × 100). They are not rust rtok c14 token counts.

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="350" viewBox="0 0 1100 350" role="img" aria-label="rtok vs engram">
+<title>rtok vs engram</title>
+<text x="16" y="36" font-size="16" font-family="sans-serif" font-weight="700" fill="#24292F">rtok vs engram</text>
+<text x="16" y="56" font-size="10" font-family="sans-serif" fill="#57606A">tokens (tiktoken o200k_base) | bars show raw, rtok, and the competitor | % is tokens kept</text>
+<text x="16" y="72" font-size="10" font-family="sans-serif" fill="#57606A">vs raw</text>
+<rect x="16" y="84" width="12" height="10" rx="2" fill="#8B949E"/>
+<text x="32" y="94" font-size="10" font-family="sans-serif" fill="#57606A">raw</text>
+<rect x="86" y="84" width="12" height="10" rx="2" fill="#3B7DF0"/>
+<text x="102" y="94" font-size="10" font-family="sans-serif" fill="#57606A">rtok</text>
+<rect x="168" y="84" width="12" height="10" rx="2" fill="#D97706"/>
+<text x="184" y="94" font-size="10" font-family="sans-serif" fill="#57606A">engram</text>
+<line x1="316" y1="116" x2="316" y2="248" stroke="#8B949E" stroke-width="1"/>
+<line x1="316" y1="116" x2="316" y2="248" stroke="#8B949E" stroke-width="1"/>
+<text x="316" y="262" font-size="10" font-family="sans-serif" text-anchor="middle" fill="#57606A">0</text>
+<line x1="456" y1="116" x2="456" y2="248" stroke="#D0D7DE" stroke-dasharray="4 4" stroke-width="1"/>
+<text x="456" y="262" font-size="10" font-family="sans-serif" text-anchor="middle" fill="#57606A">500</text>
+<line x1="596" y1="116" x2="596" y2="248" stroke="#D0D7DE" stroke-dasharray="4 4" stroke-width="1"/>
+<text x="596" y="262" font-size="10" font-family="sans-serif" text-anchor="middle" fill="#57606A">1k</text>
+<line x1="736" y1="116" x2="736" y2="248" stroke="#D0D7DE" stroke-dasharray="4 4" stroke-width="1"/>
+<text x="736" y="262" font-size="10" font-family="sans-serif" text-anchor="middle" fill="#57606A">1.5k</text>
+<line x1="876" y1="116" x2="876" y2="248" stroke="#8B949E" stroke-width="1"/>
+<text x="876" y="262" font-size="10" font-family="sans-serif" text-anchor="middle" fill="#57606A">2k</text>
+<text x="308" y="147" font-size="10" font-family="sans-serif" text-anchor="end" fill="#24292F">import 20 facts</text>
+<rect x="316" y="116" width="195" height="14" rx="2" fill="#8B949E"/>
+<text x="884" y="128" font-size="10" font-family="sans-serif" fill="#24292F">698</text>
+<text x="308" y="213" font-size="10" font-family="sans-serif" text-anchor="end" fill="#24292F">sum of search reply t...</text>
+<rect x="316" y="202" width="99" height="14" rx="2" fill="#3B7DF0"/>
+<text x="884" y="214" font-size="10" font-family="sans-serif" fill="#24292F">355</text>
+<rect x="316" y="222" width="284" height="14" rx="2" fill="#D97706"/>
+<text x="884" y="234" font-size="10" font-family="sans-serif" fill="#24292F">1,014</text>
+<text x="16" y="282" font-size="10" font-family="sans-serif" fill="#57606A">tiktoken o200k_base | corpus 12ebeb97 | seed 1414 | rtok 0.19.0-pre.1 | 2026-12-02 |</text>
+<text x="16" y="298" font-size="10" font-family="sans-serif" fill="#57606A">lower tokens is better</text>
+</svg>

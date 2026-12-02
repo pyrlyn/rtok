@@ -38,7 +38,9 @@ Research background only (not this campaign's numbers): [research.md @ 33bcb6f](
 | --- | ---: | ---: | ---: | --- |
 | outline:src/plugins/json_tree/mod.rs | 10,154 | 1,247 | 617 | raw = full file; rtok = cmd/read filter on cat; ctags = symbol table |
 
-![universal-ctags token comparison](charts/rtok-vs-ctags.png)
+## Chart
+
+![rtok vs universal-ctags token comparison](charts/rtok-vs-universal-ctags.png)
 
 ## RAW before / after
 
