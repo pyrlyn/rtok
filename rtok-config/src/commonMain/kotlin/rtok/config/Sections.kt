@@ -187,8 +187,8 @@ val JUNK_EXTRA_KINDS = listOf("cache", "temp", "logs", "crash-dumps")
 )
 
 @Serializable data class ToolsRewrite(
-    val enabled: Boolean = false,
-    val compactSchema: Boolean = false,
+    val enabled: Boolean = true,
+    val compactSchema: Boolean = true,
     val maxDescriptionTokens: UInt = 60u,
     val allow: List<String> = emptyList(),
     val deny: List<String> = emptyList(),

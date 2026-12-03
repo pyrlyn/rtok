@@ -15,6 +15,7 @@
 
 - [Configuration](config.md)
 - [Proxy mode](proxy.md)
+- [Tools rewrite](tools-rewrite.md)
 - [Project root and `--since`](config-root.md)
 - [MCP config](mcp-config.md)
 - [Prompt modes](modes.md)
