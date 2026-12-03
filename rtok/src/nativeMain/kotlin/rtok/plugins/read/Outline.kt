@@ -230,12 +230,13 @@ fun signatureView(
     path: String,
     src: String,
 ): String? {
-    if (isMarkdown(path) || isLlmsTxt(path)) {
-        if (markdownHeadings(src).isEmpty() && llmsLinks(src).isEmpty()) return null
-        return render(path, src, "signatures")
-    }
-    if (tags(path, src).none { it.isDef }) return null
-    return render(path, src, "signatures")
+    val hasOutline =
+        if (isMarkdown(path) || isLlmsTxt(path)) {
+            markdownHeadings(src).isNotEmpty() || llmsLinks(src).isNotEmpty()
+        } else {
+            tags(path, src).any { it.isDef }
+        }
+    return if (hasOutline) render(path, src, "signatures") else null
 }
 
 /** Definitions as `kind name line`, or verbatim definition lines. */

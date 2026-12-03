@@ -321,16 +321,16 @@ class ReadTest {
 
     /** A body with several statements is shorter as signatures. A text file has no outline, so auto stays full. */
     @Test fun autoUsesSignaturesWhenShorterAndFullOtherwise() {
-        assertEquals(rtok.config.READ_MODE_AUTO, rtok.config.Config().plugins.read.defaultMode)
+        assertEquals(rtok.config.READ_MODE_AUTO, rtok.config.Read().defaultMode)
         val (rt, dir) = readRt("auto")
         rt.use { r ->
             val src = "class App {\n    fun start() {\n        val x = 1\n        val y = x + 1\n        val z = y + 1\n    }\n}\n"
             writeString("$dir/App.kt", src)
             val full = read(r.ctx(), "$dir/App.kt", "full", null)
             val auto = read(r.ctx(), "$dir/App.kt", "", null)
-            println("READ_AUTO auto=${auto.length} full=${full.length}")
             assertTrue(auto.length < full.length, "auto ${auto.length} full ${full.length}\n$auto")
             assertTrue("fun start" in auto, auto)
+            assertEquals("3:        val x = 1\n4:        val y = x + 1", read(r.ctx(), "$dir/App.kt", "", "3-4"), "a ranged auto read is the range")
             writeString("$dir/note.txt", "alpha\nbeta\ngamma\n")
             assertEquals("1:alpha\n2:beta\n3:gamma", read(r.ctx(), "$dir/note.txt", "", null))
         }
