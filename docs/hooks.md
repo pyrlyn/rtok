@@ -34,7 +34,16 @@ tool's input, over anything already there, so a server shared by sessions knows 
 `./gradlew :rtok:macosArm64Test` (TypesTest, DeadlineTest, ResidentTest, DispatchTest 26).
 
 ## Limitations / status
-- These hook links are no-ops until their modules wire them: worktree pending claim / unlock, otel export
-  spawn, and Cursor MCP result shortening. `rtok hook` for worktree host events is not routed yet.
+- `HookLinks` calls the implementations that exist. `SessionStart` completes a pending worktree
+  (`ClaimStore.completePending`). `SessionEnd` unlocks a worktree whose lock names the ending agent
+  (`Git.unlockEnded`); a missing checkout or a git error stays fail-open inside the dispatcher. Cursor
+  `PostToolUse` shortens a foreign MCP result through `Wrap.shortenResult` (plugin `archive`, kind `mcp`)
+  when the text is past the `[mcp]` cmd rule. `spawnOtelExport` was already `otel.Export.spawnChild`.
+  There is no config switch: the links run whenever the event does. `rtok hook` for worktree host events
+  (add/remove) is still not a separate route; the claim and unlock run on SessionStart and SessionEnd.
+- `DispatchTest.sessionStartCompletesAPendingWorktree`, `unlockEndedWorktreeReachesGit` (the fake layout
+  has no real git repo, so the wired call fails instead of returning), and
+  `cursorMcpResultIsShortenedThroughHookLinks` (200 lines, the same size `WrapTest` already cuts).
+  `./gradlew :rtok:linuxX64Test --tests rtok.hooks.DispatchTest` (macOS: `macosArm64Test`).
 - Bounded stdin read is exact; the panic path maps any Kotlin exception to fail-open `{}`.
 - Windows named pipes are not supported (no Windows target).
