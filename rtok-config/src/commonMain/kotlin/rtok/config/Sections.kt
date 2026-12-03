@@ -57,7 +57,7 @@ val CATALOGUE =
         "measure" to true,
         "cmd" to true,
         "read" to true,
-        "json_tree" to false,
+        "json_tree" to true,
         "archive" to true,
         "proxy" to true,
         "inject" to true,
@@ -187,8 +187,8 @@ val JUNK_EXTRA_KINDS = listOf("cache", "temp", "logs", "crash-dumps")
 )
 
 @Serializable data class ToolsRewrite(
-    val enabled: Boolean = false,
-    val compactSchema: Boolean = false,
+    val enabled: Boolean = true,
+    val compactSchema: Boolean = true,
     val maxDescriptionTokens: UInt = 60u,
     val allow: List<String> = emptyList(),
     val deny: List<String> = emptyList(),
@@ -239,11 +239,17 @@ val JUNK_EXTRA_KINDS = listOf("cache", "temp", "logs", "crash-dumps")
     val gate: String = "",
 )
 
+/** Agent lane runs archive, toon, compress and terminal-noise stripping. */
+const val PROXY_MODE_COMPRESS = "compress"
+
+/** Forward the request bytes unchanged. */
+const val PROXY_MODE_PASSTHROUGH = "passthrough"
+
 @Serializable data class Proxy(
     val enabled: Boolean = true,
     val bind: String = "127.0.0.1",
     val port: UShort = 8790u,
-    val mode: String = "passthrough",
+    val mode: String = PROXY_MODE_COMPRESS,
     val upstream: String = "https://api.anthropic.com",
     val openaiUpstream: String = "https://api.openai.com",
     val geminiUpstream: String = "https://generativelanguage.googleapis.com",
@@ -704,9 +710,15 @@ data class Endpoint(
     val headLines: UInt = 8u,
     val tailLines: UInt = 4u,
     val tiers: Boolean = false,
-    val liveBlobs: Boolean = false,
-    val skills: Boolean = false,
+    val liveBlobs: Boolean = true,
+    val skills: Boolean = true,
 )
+
+/** Direct tier only: identical prompts, no embedding. */
+const val EMBED_BACKEND_DIRECT = "hash"
+
+/** P29 `hashEmbed` semantic tier (scheme `hash2`). */
+const val EMBED_BACKEND_P29 = "hash2"
 
 @Serializable data class SemanticCache(
     val enabled: Boolean = false,
@@ -714,7 +726,7 @@ data class Endpoint(
     val ttlS: ULong = 300u,
     val maxMessages: UInt = 1u,
     val requireEmptyTools: Boolean = true,
-    val embedBackend: String = "hash",
+    val embedBackend: String = EMBED_BACKEND_DIRECT,
     val cacheByModel: Boolean = true,
     val cacheByProvider: Boolean = true,
 )
@@ -812,7 +824,7 @@ data class Endpoint(
 )
 
 @Serializable data class JsonTree(
-    val enabled: Boolean = false,
+    val enabled: Boolean = true,
 )
 
 @Serializable data class Toon(

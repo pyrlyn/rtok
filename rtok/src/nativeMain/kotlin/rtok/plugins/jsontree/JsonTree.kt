@@ -1,6 +1,7 @@
 // Port of src/plugins/json_tree/mod.rs — fold a nested JSON tree into hoisted values (`V-`) and repeated
-// element bodies (`EL-`), so a large design or AST is not replaced by an archive head/tail. Off by default;
-// the original bytes are archived and `rtok expand <id>` returns them.
+// element bodies (`EL-`), so a large design or AST is not replaced by an archive head/tail.
+// On by default. A fold that does not estimate fewer tokens is skipped.
+// The original bytes are archived and `rtok expand <id>` returns them.
 package rtok.plugins.jsontree
 
 import kotlinx.serialization.json.*
@@ -31,7 +32,7 @@ data class Folded(
 )
 
 object JsonTreePlugin : Plugin {
-    override fun manifest() = Manifest(ID, listOf(Surface.Proxy, Surface.Mcp), false)
+    override fun manifest() = Manifest(ID, listOf(Surface.Proxy, Surface.Mcp), true)
 
     override fun dashboardPage() = DashboardPage("JSON tree", "Fold repeated structure in old JSON tool results; expand returns the original.", true)
 
