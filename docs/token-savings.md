@@ -28,27 +28,95 @@ measured saving.
 
 Saving is the measured result named in the section, not a promise for every workload.
 
-| # | Mechanism | Default on main today | Default after its PR | Saving |
-| --- | --- | --- | --- | --- |
-| 1 | [Proxy compress mode](#1-proxy-compress-mode) | `passthrough` | `compress` (#310) | at least 8,000 estimated tokens on a 103,730-byte fixture (approx. 23-29% of it) |
-| 2 | [Semantic cache](#2-semantic-cache) | off | off (#314) | none measured: 0 semantic hits, 0 false hits on 6 requests / 30 pairs |
-| 3 | [Tools rewrite and compact schema](#3-tools-rewrite-and-compact-schema) | off | on (#311) | at least 30% of the `tools[]` JSON on the GitHub catalog fixture (test floor) |
-| 4 | [JSON tree folding](#4-json-tree-folding) | off | on (#312) | 170 estimated tokens on two folds of the design-tree fixture |
-| 5 | [Archive live blobs and skills](#5-archive-live-blobs-and-skills) | off | on (#313) | 10,296 tokens (six JSON dumps), 8,514 tokens (six skill bodies) |
-| 6 | [SessionStart repo map](#6-sessionstart-repo-map) | off (`map_tokens = 0`) | off (#315) | Not measured; the map adds tokens |
-| 7 | [Read auto mode](#7-read-auto-mode) | `full` | `auto` (#316) | -89%: 2,203,479 -> 236,427 tokens on 1,390 files (first read only) |
-| 8 | [Pleasantry strip](#8-pleasantry-strip-compressprose) | not wired | on with compress mode (#317) | about 0: 20 characters in 3,915 transcripts |
-| 9 | [Hook links](#9-hook-links) | no-ops | wired (#318) | Not measured |
-| 10 | [HTTP embeddings for memory](#10-http-embeddings-for-memory) | `local`, off | `http` provider available, off (#319) | Not measured |
-| 11 | [LLM summaries in compress](#11-llm-summaries-in-compress) | off | off (#320) | Not measured |
-| 12 | [Anthropic context management](#12-anthropic-context-management) | off | off (#321) | none: adds 69 bytes per request and gives up at least 8,000 estimated tokens of local archive saving |
-| 13 | [Guard symbol Grep](#13-guard-symbol-grep) | off | off (#322) | 0 tokens: no matching call in 3,915 transcripts |
-| 14 | [cmd formatters](#14-cmd-formatters) | on, four families uncovered | on, four families added (#323) | 5,143 -> 1,654 bytes (-68%) on 4 fixtures |
-| 15 | [Stats calibrate](#15-stats-calibrate) | stub, prints `skipped` | fits `[estimator]` (#324) | Not measured (no real-key run) |
+| Rank | # | Mechanism | Default on main today | Default after its PR | Saving | Measured |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | 7 | [Read auto mode](#7-read-auto-mode) | `full` | `auto` (#316) | -89%: 2,203,479 -> 236,427 tokens on 1,390 files (first read only) | 2026-12-03 |
+| 2 | 14 | [cmd formatters](#14-cmd-formatters) | on, four families uncovered | on, four families added (#323) | 5,143 -> 1,654 bytes (-68%) on 4 fixtures | 2026-12-03 |
+| 3 | 3 | [Tools rewrite and compact schema](#3-tools-rewrite-and-compact-schema) | off | on (#311) | at least 30% of the `tools[]` JSON on the GitHub catalog fixture (test floor) | 2026-12-03 |
+| 4 | 1 | [Proxy compress mode](#1-proxy-compress-mode) | `passthrough` | `compress` (#310) | at least 8,000 estimated tokens on a 103,730-byte fixture (approx. 23-29% of it) | 2026-12-03 |
+| 5 | 8 | [Pleasantry strip](#8-pleasantry-strip-compressprose) | not wired | on with compress mode (#317) | about 0: 20 characters in 3,915 transcripts | 2026-12-03 |
+| 6= | 2 | [Semantic cache](#2-semantic-cache) | off | off (#314) | none measured: 0 semantic hits, 0 false hits on 6 requests / 30 pairs | 2026-12-03 |
+| 6= | 13 | [Guard symbol Grep](#13-guard-symbol-grep) | off | off (#322) | 0 tokens: no matching call in 3,915 transcripts | 2026-12-03 |
+| 8 | 12 | [Anthropic context management](#12-anthropic-context-management) | off | off (#321) | none: adds 69 bytes per request and gives up at least 8,000 estimated tokens of local archive saving | 2026-12-03 |
+| n/a | 4 | [JSON tree folding](#4-json-tree-folding) | off | on (#312) | 170 estimated tokens on two folds of the design-tree fixture | 2026-12-03 |
+| n/a | 5 | [Archive live blobs and skills](#5-archive-live-blobs-and-skills) | off | on (#313) | 10,296 tokens (six JSON dumps), 8,514 tokens (six skill bodies) | 2026-12-03 |
+| n/a | 6 | [SessionStart repo map](#6-sessionstart-repo-map) | off (`map_tokens = 0`) | off (#315) | Not measured; the map adds tokens | 2026-12-03 |
+| n/a | 9 | [Hook links](#9-hook-links) | no-ops | wired (#318) | Not measured | 2026-12-03 |
+| n/a | 10 | [HTTP embeddings for memory](#10-http-embeddings-for-memory) | `local`, off | `http` provider available, off (#319) | Not measured | 2026-12-03 |
+| n/a | 11 | [LLM summaries in compress](#11-llm-summaries-in-compress) | off | off (#320) | Not measured | 2026-12-03 |
+| n/a | 15 | [Stats calibrate](#15-stats-calibrate) | stub, prints `skipped` | fits `[estimator]` (#324) | Not measured (no real-key run) | 2026-12-03 |
 
 Pull requests: #310 (1), #314 (2), #311 (3), #312 (4), #313 (5), #315 (6), #316 (7), #317 (8),
 #318 (9), #319 (10), #320 (11), #321 (12), #322 (13), #323 (14), #324 (15), all in
 `pyrlyn/rtok`.
+
+**Rank** orders the items by measured % saving, highest first. Each percent is against that item's own
+baseline (read tokens, tool-output bytes, request tokens, `tools[]` tokens), so the rank compares
+measured effects and is not a share of one session. Where the saving is a floor or derived, the
+percent is marked (`>=`, `~`). Items measured only in absolute units with no stated baseline (4, 5)
+get no percent and no rank; items with no measurement (6, 9, 10, 11, 15) are listed as not measured,
+never as zero. Item 12 is ranked last of the percent items because it makes the request about 0.07%
+larger (69 bytes on the 103,730-byte fixture, derived) and gives up item 1's saving. Ties share a rank (`6=`).
+
+**Measured** is the date of the PR's description: the merge date if the PR merged, else the opening date,
+in Europe/Kyiv. No PR description states its own measurement date (#321 names 2026-12-03 only as the day it
+checked Anthropic's context-editing docs). All 15 PRs were opened on 2026-12-03, so every date is the same;
+#310 and #311 are dated by their merge.
+
+## Charts
+
+The charts are drawn with the [pyrlyn-charts](https://github.com/pyrlyn/benchcharts) library in its own
+style. The generator and every figure behind them are in
+[`charts/make_token_savings_charts.py`](charts/make_token_savings_charts.py); see its header for how to
+run it. Each chart has a light and a dark variant (`<picture>` picks one by the reader's theme), and every
+row has a tooltip with its source and date.
+
+### Ranking
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="charts/token-savings-ranking-dark.svg">
+  <img alt="Token-saving methods ranked by percent saved; items without a measurement are marked not measured" src="charts/token-savings-ranking-light.svg">
+</picture>
+
+### Where each method saves
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="charts/token-savings-items-dark.svg">
+  <img alt="All 15 token-saving methods by stage, with percent or absolute saving and measurement date" src="charts/token-savings-items-light.svg">
+</picture>
+
+## Estimated stage-by-stage reduction
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="charts/token-savings-estimate-dark.svg">
+  <img alt="Estimated stage-by-stage reduction in four chains; an estimate, not an end-to-end measurement" src="charts/token-savings-estimate-light.svg">
+</picture>
+
+**This is an estimate, not a measurement.** No run measured all the stages together, so there is no
+measured end-to-end figure and none is claimed. The chart chains stages only where they act on the same
+data, and only with figures measured in the PRs:
+
+- **A, command output (bytes).** The four golden fixtures of #323: 15,787 bytes of raw output, 5,143
+  after the rule engine on main, 1,654 after the #323 formatters. Shares of the raw output are derived
+  from those bytes: 5,143 / 15,787 is 32.6% (stage -67.4%), 1,654 / 15,787 is 10.5% (stage -22.1
+  points; -68% of the previous stage, as #323 states).
+- **B, proxy request (estimated tokens).** The six-turn fixture of #310: about 34.6k estimated tokens
+  (#321) less at least 8,000 (the #310 test floor), so at most about 77% remains (1 - 8,000 / 34,600
+  is 76.9%). Approx.: the baseline is an estimate and 8,000 is a floor.
+- **C, `tools[]` JSON.** The GitHub catalog fixture of #311: at least 30% fewer estimated tokens (the
+  test floor), so at most 70% remains. The exact saving is not measured.
+- **D, reading files (estimated tokens).** The first read of 1,390 files with #316: 2,203,479 tokens
+  with `full`, 236,427 with `auto`; 10.7% remains (derived). Follow-up reads are not counted.
+
+**Why the four chains are not added up.** They are measured on different data in different units (bytes
+and estimated tokens), and no measurement says how much of a real session each one is. A total would
+need a session mix that was never measured, so the chart stops at the four chains.
+
+**Left out, and why:** items 2, 8 and 13 saved about nothing where measured; 12 makes the request
+larger and, on the Anthropic wire, replaces stage B (local archive stands down), so it is an alternative
+to B, not an addition; 4 and 5 are measured in absolute tokens with no stated baseline (and the six-turn
+row of #313 repeats stage B's archive saving, so adding it would count that saving twice); 6, 9, 10, 11
+and 15 are not measured.
 
 Two switches decide whether several of these run at all:
 
