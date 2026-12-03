@@ -57,7 +57,7 @@ val CATALOGUE =
         "measure" to true,
         "cmd" to true,
         "read" to true,
-        "json_tree" to false,
+        "json_tree" to true,
         "archive" to true,
         "proxy" to true,
         "inject" to true,
@@ -812,7 +812,7 @@ data class Endpoint(
 )
 
 @Serializable data class JsonTree(
-    val enabled: Boolean = false,
+    val enabled: Boolean = true,
 )
 
 @Serializable data class Toon(
