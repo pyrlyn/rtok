@@ -1,3 +1,5 @@
+@file:Suppress("MagicNumber")
+
 package rtok.plugins.memory
 
 import kotlinx.serialization.json.JsonObject
@@ -12,14 +14,14 @@ import rtok.plugin.embedSettings
 import rtok.store.SerdeJson
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-class HttpEmbedTest {
-    private const val DIMS = 3u
-    private const val MAX_CHARS = 4u
+private const val DIMS = 3u
+private const val MAX_CHARS = 4u
 
+class HttpEmbedTest {
     @Test fun embeddingsUrlAppendsThePathOnce() {
         assertEquals("http://embed.test/v1/embeddings", embeddingsUrl("http://embed.test/v1"))
         assertEquals("http://embed.test/v1/embeddings", embeddingsUrl("http://embed.test/v1/"))
@@ -31,7 +33,10 @@ class HttpEmbedTest {
         assertEquals(EMBED_PROVIDER_LOCAL, settings.provider)
         assertTrue(settings.hybrid)
         assertNull(settings.remote)
-        assertFalse(Config().plugins.memory.embed.enabled)
+        assertFalse(
+            Config()
+                .plugins.memory.embed.enabled,
+        )
     }
 
     @Test fun httpProviderParsesAMatchingVectorAndSkipsALongNote() {
@@ -59,6 +64,7 @@ class HttpEmbedTest {
     @Test fun aWrongLengthVectorIsRejected() {
         assertNull(parseEmbedding("""{"data":[{"embedding":[1.0]}]}""", DIMS))
         val ok = parseEmbedding("""{"data":[{"embedding":[1.0,2.0,3.0]}]}""", DIMS)!!
-        assertEquals(3f, ok[2])
+        assertEquals(listOf(1f, 2f, 3f), ok.toList())
+        assertNull(parseEmbedding("""{"data":[{"embedding":[1.0,"x",3.0]}]}""", DIMS))
     }
 }

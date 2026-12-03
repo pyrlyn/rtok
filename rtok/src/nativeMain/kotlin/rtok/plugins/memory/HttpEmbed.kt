@@ -7,6 +7,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import rtok.codePointCountCompat
 import rtok.config.MemoryEmbed
 import rtok.config.envVar
 import rtok.http.HttpClientFactory
@@ -39,9 +40,16 @@ class HttpEmbedder(
     private val cfg: MemoryEmbed,
     private val http: HttpClientFactory,
 ) : TextEmbedder {
-    override fun embed(text: String): FloatArray? {
-        if (text.isEmpty() || text.codePointCount() > cfg.maxChars.toInt()) return null
-        val key = cfg.apiKeyEnv.trim().ifEmpty { null }?.let { envVar(it) }?.trim()?.ifEmpty { null }
+    override fun embed(text: String): FloatArray? = text.takeIf { it.isNotEmpty() && it.codePointCountCompat() <= cfg.maxChars.toInt() }?.let(::post)
+
+    private fun post(text: String): FloatArray? {
+        val key =
+            cfg.apiKeyEnv
+                .trim()
+                .ifEmpty { null }
+                ?.let { envVar(it) }
+                ?.trim()
+                ?.ifEmpty { null }
         val headers = mutableListOf("content-type" to "application/json")
         if (key != null) headers += "authorization" to "Bearer $key"
         val body =
@@ -54,33 +62,20 @@ class HttpEmbedder(
                 http.create(HttpSettings(CONNECT_TIMEOUT_MS, REQUEST_TIMEOUT_MS, REQUEST_TIMEOUT_MS)).use { client ->
                     runBlocking { client.post(HttpRequest(embeddingsUrl(cfg.url), headers, body.encodeToByteArray())) }
                 }
-            }.getOrNull() ?: return null
-        if (!response.isSuccess) return null
-        return parseEmbedding(response.text(), cfg.dimensions)
+            }.getOrNull()
+        return response?.takeIf { it.isSuccess }?.let { parseEmbedding(it.text(), cfg.dimensions) }
     }
 }
 
+/** `data[0].embedding` as floats when it has exactly [dimensions] numbers; null for any other shape. */
 internal fun parseEmbedding(
     body: String,
     dimensions: UInt,
 ): FloatArray? {
-    val doc = SerdeJson.parse(body) as? JsonObject ?: return null
-    val data = doc["data"] as? JsonArray ?: return null
-    val first = data.firstOrNull() as? JsonObject ?: return null
-    val raw = first["embedding"] as? JsonArray ?: return null
-    if (raw.size.toUInt() != dimensions) return null
-    return FloatArray(raw.size) { i ->
-        val n = raw[i] as? JsonPrimitive ?: return null
-        n.content.toFloatOrNull() ?: return null
-    }
-}
-
-private fun String.codePointCount(): Int {
-    var n = 0
-    var i = 0
-    while (i < length) {
-        i += if (this[i].isHighSurrogate() && i + 1 < length && this[i + 1].isLowSurrogate()) 2 else 1
-        n++
-    }
-    return n
+    val first = ((SerdeJson.parse(body) as? JsonObject)?.get("data") as? JsonArray)?.firstOrNull() as? JsonObject
+    val values =
+        (first?.get("embedding") as? JsonArray)
+            ?.takeIf { it.size.toUInt() == dimensions }
+            ?.map { (it as? JsonPrimitive)?.content?.toFloatOrNull() }
+    return values?.takeIf { v -> v.all { it != null } }?.map { it!! }?.toFloatArray()
 }

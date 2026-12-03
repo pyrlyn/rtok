@@ -27,7 +27,7 @@ model = "nomic-embed-text"
 dimensions = 768
 ```
 
-`HttpEmbedTest` covers the URL, the local default, a 3-float vector, a note over `max_chars`, and a wrong-length vector. `./gradlew :rtok:linuxX64Test --tests rtok.plugins.memory.HttpEmbedTest` (macOS: `macosArm64Test`).
+`HttpEmbedTest` covers the URL, the local default, a 3-float vector, a note over `max_chars`, and a wrong-length vector. `./gradlew :rtok:macosArm64Test --tests rtok.plugins.memory.HttpEmbedTest` (Linux: `linuxX64Test` with `-Prtok.allTargets=true`). Turn it off with `enabled = false` or `provider = "local"`.
 
 ## Test
 `./gradlew :rtok:macosArm64Test --tests 'rtok.plugins.memory.*'` (126 tests).
@@ -38,3 +38,7 @@ dimensions = 768
 - Lines print plain (no TTY styling yet).
 - The MCP tools are declared; dispatch lands with `rtok mcp`.
 - The handoff test with indexed symbol ranges waits for graph (tree-sitter) symbol ranges.
+- `provider = "http"` makes one blocking request per saved note and per search query (10 s connect, 30 s
+  request timeout), with no batching, retry or cache. The endpoint receives the note text, so point it at a
+  local server (for example Ollama) unless the notes may leave the machine.
+- The vector length must equal `dimensions`; a model that returns another length is ignored and search stays FTS5.
