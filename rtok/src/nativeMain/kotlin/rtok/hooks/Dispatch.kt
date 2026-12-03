@@ -11,7 +11,6 @@ import rtok.config.Config
 import rtok.config.envVar
 import rtok.mcp.AgentTools
 import rtok.mcp.Wrap
-import rtok.plugins.cmd.Settings
 import rtok.otel.i
 import rtok.otel.s
 import rtok.plugin.Runtime
@@ -22,6 +21,7 @@ import rtok.plugin.sdk.Injection
 import rtok.plugin.sdk.PreToolDecision
 import rtok.plugin.sdk.SessionStart
 import rtok.plugins.Registry
+import rtok.plugins.cmd.Settings
 import rtok.store.LockWait
 import rtok.store.Origin
 import rtok.store.autoAddProject
@@ -65,12 +65,18 @@ object HookLinks {
      * MCP `shorten_result` for a foreign tool's result under Cursor. Rewrites [result] in place and returns true
      * when [Wrap.shortenResult] cut a content block. The measurement plugin/kind match the wrap path (`archive` / `mcp`).
      */
-    var shortenMcpResult: (rt: Runtime, server: String, tool: String, result: Array<JsonElement>) -> Boolean = { rt, server, tool, slot ->
-        val current = slot.getOrNull(0) as? JsonObject ?: return@shortenMcpResult false
-        val cut = Wrap.shortenResult(rt, Settings.fromConfig(rt.config), server, tool, current, "archive", "mcp") ?: return@shortenMcpResult false
-        slot[0] = cut
-        true
-    }
+    var shortenMcpResult: (rt: Runtime, server: String, tool: String, result: Array<JsonElement>) -> Boolean = ::shortenForeignMcpResult
+}
+
+private fun shortenForeignMcpResult(
+    rt: Runtime,
+    server: String,
+    tool: String,
+    slot: Array<JsonElement>,
+): Boolean {
+    val cut = (slot.getOrNull(0) as? JsonObject)?.let { Wrap.shortenResult(rt, Settings.fromConfig(rt.config), server, tool, it, "archive", "mcp") }
+    if (cut != null) slot[0] = cut
+    return cut != null
 }
 
 /**

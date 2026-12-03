@@ -44,6 +44,6 @@ tool's input, over anything already there, so a server shared by sessions knows 
 - `DispatchTest.sessionStartCompletesAPendingWorktree`, `unlockEndedWorktreeReachesGit` (the fake layout
   has no real git repo, so the wired call fails instead of returning), and
   `cursorMcpResultIsShortenedThroughHookLinks` (200 lines, the same size `WrapTest` already cuts).
-  `./gradlew :rtok:linuxX64Test --tests rtok.hooks.DispatchTest` (macOS: `macosArm64Test`).
+  `./gradlew :rtok:macosArm64Test --tests rtok.hooks.DispatchTest` (Linux: `linuxX64Test` with `-Prtok.allTargets=true`).
 - Bounded stdin read is exact; the panic path maps any Kotlin exception to fail-open `{}`.
 - Windows named pipes are not supported (no Windows target).

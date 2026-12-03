@@ -15,17 +15,20 @@ import rtok.plugin.Runtime
 import rtok.plugin.sdk.Class
 import rtok.store.addPendingWorktree
 import rtok.store.inbox
-import rtok.store.openWorktreeClaims
-import rtok.store.pendingWorktrees
 import rtok.store.kvSet
 import rtok.store.logsAfter
 import rtok.store.mainAgent
 import rtok.store.measurementCount
+import rtok.store.openWorktreeClaims
+import rtok.store.pendingWorktrees
 import rtok.store.registerAgent
 import rtok.store.sendMessage
 import rtok.store.undelivered
 import rtok.sys.tempDir
 import kotlin.test.*
+
+/** Two hundred lines is the size WrapTest already shows is past the `[mcp]` rule. */
+private const val MCP_RESULT_LINES = 200
 
 class DispatchTest {
     init {
@@ -350,9 +353,6 @@ class DispatchTest {
     @Test fun anotherServersToolKeepsItsArguments() {
         assertNull(updated(preTool("mcp__other__read", "caller-other").second))
     }
-
-    /** Two hundred lines is the size WrapTest already shows is past the `[mcp]` rule. */
-    private const val MCP_RESULT_LINES = 200
 
     @Test fun sessionStartCompletesAPendingWorktree() {
         val dir = rtok.sys.canonicalize(rtok.support.tmpDir("hook-claim"))!!
