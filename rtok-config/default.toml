@@ -89,7 +89,7 @@
 # enabled         = true                # false = plain reverse proxy (bypass compress/bookkeeping); does NOT stop HTTP
 # bind            = "127.0.0.1"
 # port            = 8790
-# mode            = "passthrough"       # passthrough | compress
+# mode            = "compress"          # compress | passthrough. compress runs archive, toon, compress and noise on the agent lane
 # upstream        = "https://api.anthropic.com"      # RTOK_UPSTREAM; chain behind another proxy for A/B
 # openai_upstream = "https://api.openai.com"         # RTOK_OPENAI_UPSTREAM
 # gemini_upstream = "https://generativelanguage.googleapis.com"  # RTOK_GEMINI_UPSTREAM
@@ -98,9 +98,9 @@
 # context_management = false            # Anthropic /v1/messages only: add clear_tool_uses edit + beta header (opt-in)
 # dry_run         = false               # --dry-run: print effective [proxy] settings and exit, don't serve
 
-[proxy.tools_rewrite]                 # off: request bytes stay identical
-# enabled = false
-# compact_schema = false                # also first-sentence property descriptions + redundant default/examples inside input_schema; originals archived (Measurement.ref_id)
+[proxy.tools_rewrite]                 # agent lane; other lanes stay off until [proxy.lanes.<lane>] tools_rewrite
+# enabled = true
+# compact_schema = true                 # first-sentence property descriptions + redundant default/examples inside input_schema; originals archived (Measurement.ref_id)
 # max_description_tokens = 60           # 0 = no truncate; sentence boundary; estimator Class::Prose
 # allow = []                            # empty = keep all names not in deny
 # deny = []                             # drop these names from tools[]; later calls still forward
@@ -494,7 +494,7 @@
 # delta_max_ratio  = 0.6                # full file when the diff is not below this fraction
 
 [plugins.json_tree]
-# enabled = false                     # fold repeated nested JSON in old tool results; off until a measurement shows a saving
+# enabled = true                      # fold repeated nested JSON in old tool results when the fold estimates fewer tokens
 
 [plugins.archive]
 # enabled    = true
