@@ -1,5 +1,6 @@
 package rtok.proxy
 
+import rtok.config.Config
 import rtok.config.PROXY_MODE_COMPRESS
 import rtok.config.PROXY_MODE_PASSTHROUGH
 import rtok.config.envVar
@@ -23,8 +24,8 @@ private const val FIXTURE_SIX_TURN_SAVED_TOKENS_FLOOR = 8000
 
 class ProxyModeDefaultTest {
     @Test fun compressIsTheDefaultAndPassthroughStaysAvailable() {
-        assertEquals(PROXY_MODE_COMPRESS, rtok.config.Config().proxy.mode)
-        val pinned = rtok.config.Config().proxy { copy(mode = PROXY_MODE_PASSTHROUGH) }
+        assertEquals(PROXY_MODE_COMPRESS, Config().proxy.mode)
+        val pinned = Config().proxy { copy(mode = PROXY_MODE_PASSTHROUGH) }
         assertEquals(PROXY_MODE_PASSTHROUGH, pinned.proxy.mode)
     }
 
