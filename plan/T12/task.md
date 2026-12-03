@@ -2,7 +2,7 @@
 status: in progress
 priority: P1
 complexity: 4
-readiness: 0%
+readiness: 100%
 agent: Codex / GPT-6
 ---
 

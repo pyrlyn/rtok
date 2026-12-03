@@ -23,6 +23,14 @@ class DocumentationTest(unittest.TestCase):
         self.assertTrue(fixture.is_file())
         self.assertIn(fixture.name, guide)
 
+    def test_e2e_guide_points_to_the_runtime_summary(self):
+        guide = (ROOT / "docs/testing.md").read_text(encoding="utf-8")
+        section = next(line for line in guide.splitlines() if line.startswith("- End-to-end:"))
+        build = (ROOT / "rtok-e2e/build.gradle.kts").read_text(encoding="utf-8")
+        report = re.search(r'val log = layout.buildDirectory.file\("([^"]+)"\)', build).group(1)
+        self.assertIn(f"rtok-e2e/build/{report}", section)
+        self.assertNotRegex(section, r"Kotest, \d+")
+
     def test_local_markdown_links_resolve(self):
         for page in [ROOT / "README.md", ROOT / "toolchain.md", *(ROOT / "docs").rglob("*.md")]:
             for link in re.findall(r"\]\(([^\s)#]+)", page.read_text(encoding="utf-8")):

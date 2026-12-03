@@ -44,7 +44,7 @@ KSP adds roughly 1.5–3 s per changed test compilation; a full clean `macosArm6
 
 ## CLI tests
 - In-process: `rtok/src/nativeTest/kotlin/rtok/cli/CliSpec.kt` (Kotest, 17) drives `run(args, io)` with a captured `CliIo`; covers parsing (incl. `--since` through a toy spec), usage errors (exit 2), `Error: …` (exit 1), log/project root/config integration. Tests target our `CommandSpec` layer, not Clikt.
-- End-to-end: module `rtok-e2e` (Kotest, 11, no mocks). `./gradlew e2eTest` links `:rtok:linkDebugExecutableMacosArm64`, runs the real `rtok.kexe` in temp dirs (own `RTOK_HOME`/`HOME`/git env) against real git repos (main checkout, worktree, submodule), asserting stdout, stderr, exit code and files written (log, config). Not part of `macosArm64Test` (skipped there). Output: `rtok-e2e/build/e2e/output.txt`.
+- End-to-end: `mise exec -- ./gradlew e2eTest` links `:rtok:linkDebugExecutableMacosArm64` and runs the `rtok-e2e` Kotest suite against the real `rtok.kexe`. The suite checks stdout, stderr, exit codes and files in isolated environments with real Git checkouts, worktrees and submodules. The Kotest summary in `rtok-e2e/build/e2e/output.txt` gives the current test count.
 - Timing (Mac, one edit in `rtok/cli`): `:rtok:macosArm64Test` 7.7–8.8 s, `e2eTest` 7.7 s.
 
 - Native Kotest has no annotation-based config (Kotlin/Native has no runtime annotations).
