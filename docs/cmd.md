@@ -13,7 +13,8 @@ Code: `rtok/src/nativeMain/kotlin/rtok/plugins/cmd/`.
    `$SHELL`, then `/bin/sh`), with stderr merged into stdout. Capture stops at 32 MiB and a notice is
    appended. The command's exit code is kept.
 3. **Filter** (`Formatters.compress`): dedicated formatters (cargo, git, gh, pytest, python tracebacks,
-   jest/vitest, go test, tree, docker/podman/kubectl/ps/df/sqlite3 tables, wc, mise, shell loops) or the
+   jest/vitest, go test, tree, docker/podman/kubectl/ps/df/sqlite3 tables, wc, mise, shell loops,
+   terraform plan, xcodebuild, rust_trace, yarn warnings) or the
    TOML rule engine (`Rules.kt`, builtin `rules/default.toml` plus `~/.rtok/rules.toml` and `rules.d/`).
    Wrappers (`mise exec`, `just`, `uv run`, env assignments) are peeled when the inner command is
    visible. A mixed chain uses the `[script]` rule.
@@ -41,6 +42,14 @@ Code: `rtok/src/nativeMain/kotlin/rtok/plugins/cmd/`.
 at least 70% saved overall (73% measured over 102 fixtures), no fixture larger than its raw output, each
 ledger row equal to what was printed, every pointer backed by the archive. `TokenSavingsE2eSpec` checks
 the real binary up to `report --ai`.
+
+`Plans.kt` formats four families that `rtok discover` left uncovered and that already have a golden
+fixture (nothing was invented): `terraform` plan (refresh count, change headers, one attribute line,
+the `Plan:` line), `xcodebuild` (compile count, errors, the build result), `rust_trace` (ranges of
+`ok N` around the panic), and `yarn` (a run of three or more warnings that share a peer-dependency
+suffix). `DiscoverTest.ranksUncoveredFamiliesByOutputTokens` now expects `ping` and `du` only.
+`./gradlew :rtok:linuxX64Test --tests rtok.plugins.cmd.FormattersTest --tests rtok.measure.DiscoverTest`
+(macOS: `macosArm64Test`).
 
 ## Limitations
 - `cat <code file>` uses the `[cat]` rule instead of a tree-sitter outline, and the re-read delta for
