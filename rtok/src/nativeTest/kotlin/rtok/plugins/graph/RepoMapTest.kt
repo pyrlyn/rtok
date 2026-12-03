@@ -95,4 +95,33 @@ class RepoMapTest {
             val trimmed = assertNotNull(start(rt), "trimmed map")
             assertTrue(trimmed.text.lines().size < a.text.lines().size, "cap must drop a line\nfull=${a.text}\ntrim=${trimmed.text}")
         }
+
+    /**
+     * Eighty indexed symbols. At the prose rate that listing is over [RECOMMENDED_MAP_TOKENS]; the recommended
+     * cap must drop lines, and the built-in default must still inject nothing.
+     */
+    private const val FULL_MAP_SYMBOLS = 80
+
+    @Test fun recommendedCapTrimsALongIndexAndTheDefaultStaysOff() =
+        withRuntime("map-recommended") { rt ->
+            val dir = tmpDir("map-recommended")
+            rt.cwd = dir
+            assertEquals(0u, rt.config.plugins.graph.mapTokens)
+            assertNull(start(rt), "default map_tokens stays 0")
+            rt.replaceSymbols(
+                Index.canon(dir),
+                "a.rs",
+                "s",
+                0L to 0L,
+                (1..FULL_MAP_SYMBOLS).map { SymbolRow("sym$it", "function", it, true, it, "") },
+            )
+            map(rt, 100_000u)
+            val full = assertNotNull(start(rt)).text
+            val fullTokens = rt.estimate(full, Class.Prose)
+            map(rt, RECOMMENDED_MAP_TOKENS)
+            val capped = assertNotNull(start(rt), "recommended cap injects")
+            val cappedTokens = rt.estimate(capped.text, Class.Prose)
+            assertTrue(cappedTokens <= RECOMMENDED_MAP_TOKENS, "capped $cappedTokens")
+            assertTrue(fullTokens > cappedTokens, "full $fullTokens capped $cappedTokens")
+        }
 }

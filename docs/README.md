@@ -38,7 +38,8 @@
 - [Plugin runtime](plugin-runtime.md)
 - [WASM plugins](wasm-plugins.md)
 - [archive](archive.md) · [toon](toon.md) · [compress](compress.md) · [checkpoint and inject](checkpoint-inject.md) ·
-  [guard](guard.md) · [cmd](cmd.md) · [docs](docs-plugin.md) · [json_tree](json-tree.md) · [memory](memory.md)
+  [guard](guard.md) · [cmd](cmd.md) · [docs](docs-plugin.md) · [json_tree](json-tree.md) · [memory](memory.md) ·
+  [graph](graph.md)
 
 
 ## Design and experiments
