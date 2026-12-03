@@ -18,12 +18,22 @@ old tool uses, so rtok does not also replace them.
 
 ## Enable / disable
 
-The default stays **false**. `AnthropicUsageTest.contextManagementStaysOffBecauseTheRequestGrows`
-measures the edit on `{"model":"m"}`: the re-encoded body grows, and that growth is under 120 bytes.
-The tokens the provider would drop are not in the response we can see offline. The six-turn fixture
-measured for `proxy.mode = compress` (see the proxy-mode PR) saves on the order of 8,000 estimated
-JSON tokens by archiving locally. Turning this switch on disables that local archive for Anthropic
-and adds the edit object, so the bytes we send get larger. The default therefore stays off.
+The default stays **false**. Measured (`AnthropicUsageTest`):
+
+- The edit adds 69 bytes to every request: `,"context_management":{"edits":[{"type":"clear_tool_uses_20250919"}]}`
+  (`contextManagementStaysOffBecauseTheRequestGrows`, bounded by `CONTEXT_EDIT_ADDED_BYTES_MAX` = 120).
+- Anthropic clears nothing until the prompt passes the edit's `trigger`, 100,000 input tokens by default,
+  and then keeps the last 3 tool uses ([context editing docs](https://docs.claude.com/en/docs/build-with-claude/context-editing),
+  checked 2026-12-03). The six-turn agent fixture `proxy/anthropic_messages_6turns.json` (103,730 bytes)
+  estimates under that trigger (`sixTurnFixtureIsBelowTheDefaultClearTrigger`), so on it the provider
+  saves nothing.
+- With the switch on, `Shape` makes local `archive` stand down on the Anthropic wire. On the same fixture
+  local archive saves at least 8,000 estimated JSON tokens once `proxy.mode = "compress"` (PR #310,
+  `ProxyModeDefaultTest`). That saving is lost.
+- A clear also invalidates the prompt-cache prefix at the cleared point (same docs).
+
+So on the measured fixture the switch makes the request larger and gives up the local saving. It only
+pays on sessions past 100,000 input tokens where cache writes are acceptable.
 
 Recommended profile when you want the provider to clear tool uses instead of local archive:
 
@@ -38,7 +48,7 @@ the global flag is what gates it.
 
 ## Test
 
-`./gradlew :rtok:linuxX64Test --tests rtok.proxy.AnthropicUsageTest` (macOS: `macosArm64Test`).
+`./gradlew :rtok:macosArm64Test --tests rtok.proxy.AnthropicUsageTest` (Linux: `linuxX64Test` with `-Prtok.allTargets=true`).
 
 ## Limitations
 
