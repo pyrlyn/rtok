@@ -13,6 +13,9 @@ import kotlin.test.*
 
 private val est = Estimator()
 
+/** T686: `mcp_catalog_github.json` tools[] must lose at least this percent of estimated JSON tokens. */
+private const val CATALOG_SAVED_PERCENT_FLOOR = 30.0
+
 private fun cfg(
     max: Int,
     deny: List<String> = emptyList(),
@@ -80,6 +83,21 @@ class ToolsRewriteTest {
         assertNull(rw(js("""{"messages":[]}"""), cfg(5)))
     }
 
+    /** Built-in defaults are the T686 gate: the GitHub catalog shrinks by >= 30 %. */
+    @Test fun builtInDefaultsCutTheGithubCatalogBy30Percent() {
+        val original = catalog()
+        val defaults = ToolsRewrite()
+        assertTrue(defaults.enabled && defaults.compactSchema)
+        assertEquals(60u, defaults.maxDescriptionTokens)
+        val r = rw(original, defaults)!!
+        val tok = { b: JsonElement -> estimate(SerdeJson.encode(b.p("tools")!!), Class.Json, est) }
+        val before = tok(original)
+        val after = tok(r.body)
+        val cut = 100.0 * (before - after) / before
+        assertTrue(cut >= CATALOG_SAVED_PERCENT_FLOOR, "$before -> $after tokens, cut $cut %")
+        assertEquals(withoutProse(original.p("tools")!!), withoutProse(r.body.p("tools")!!))
+    }
+
     /** T686 gate: a realistic catalog shrinks by >= 30 % while names, types, `required` and `enum` stay. */
     @Test fun compactSchemaCutsARealisticCatalogBy30PercentAndKeepsTheShape() {
         val original = catalog()
@@ -90,7 +108,7 @@ class ToolsRewriteTest {
         val tok = { b: JsonElement -> estimate(SerdeJson.encode(b.p("tools")!!), Class.Json, est) }
         val (before, after) = tok(original) to tok(r.body)
         val cut = 100.0 * (before - after) / before
-        assertTrue(cut >= 30.0, "$before -> $after tokens, cut $cut % < 30 %")
+        assertTrue(cut >= CATALOG_SAVED_PERCENT_FLOOR, "$before -> $after tokens, cut $cut % < $CATALOG_SAVED_PERCENT_FLOOR %")
         tools.zip(r.body.p("tools") as JsonArray).forEach { (old, new) ->
             assertEquals(old.p("name"), new.p("name"))
             assertEquals(old.p("input_schema", "required"), new.p("input_schema", "required"))

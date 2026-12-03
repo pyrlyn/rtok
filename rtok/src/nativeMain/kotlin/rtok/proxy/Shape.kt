@@ -126,6 +126,8 @@ object Shape {
         val tr = state.cfg.proxy.toolsRewrite
         val result = if (tr.enabled) parse(original)?.let { ToolsRewriter.rewrite(it, tr, state.cfg.estimator) } else null
         val d = result?.delta ?: return original
+        // An unchanged catalog is not a saving. Recording it would show a tools_rewrite row on every tool-bearing request.
+        if (!d.changed) return original
         recorded?.let { r ->
             val ref =
                 d.original?.let { tools ->
