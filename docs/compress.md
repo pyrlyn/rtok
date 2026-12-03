@@ -55,4 +55,11 @@ HTTP goes through rtok's own interface `libs/http` (`rtok.http.HttpClient`); `li
 3.3.3 adapter (Darwin engine on macOS, Curl on Linux), unit-tested with `ktor-client-mock`.
 
 ## Tests
-`CompressTest` 6, `MustKeepTest` 3, `LlmTest` 5, `QueueTest` 3 (queue.rs), `CompressorTest` 5; `KtorHttpTest` 4 in `:http-ktor`.
+`CompressTest` 6, `MustKeepTest` 3, `LlmTest` 6, `QueueTest` 3 (queue.rs), `CompressorTest` 5; `KtorHttpTest` 4 in `:http-ktor`.
+Run them with `./gradlew :rtok:macosArm64Test --tests 'rtok.plugins.compress.*'`.
+
+## Limitations
+- Model summaries have no offline measurement: the saving depends on what the model returns, so
+  `[plugins.compress.llm] enabled` stays false and the cost of each summary call is the operator's.
+- A summary that drops a `must_keep` span is rejected, so a short model answer can still fall back to the
+  extractive view.
