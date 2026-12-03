@@ -88,8 +88,12 @@ def main():
     elif not affected:
         print("smart: nothing to run"); return 0
     else:
-        cmd = ["./gradlew"] + [f"{p}:{task}" for p in affected]
-        if kind == "test" and ":rtok" in affected: cmd += [":rtok:cliTest", ":rtok-e2e:e2eTest"]
+        cmd = ["./gradlew"] + [f"{p}:{task}" for p in affected if kind != "test" or p != ":rtok-e2e"]
+        if kind == "test":
+            if ":rtok" in affected:
+                cmd.append(":rtok:cliTest")
+            if ":rtok" in affected or ":rtok-e2e" in affected:
+                cmd.append(":rtok-e2e:e2eTest")
     if ":rtok-wasm" in affected:
         cmd += ["-Prtok.wasm=true"]
     print("smart: " + " ".join(cmd), flush=True)

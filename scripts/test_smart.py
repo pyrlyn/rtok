@@ -51,6 +51,12 @@ class SmartTest(unittest.TestCase):
         self.assertNotIn("-Prtok.wasm=true", cmd)
         self.assertNotIn(":rtok-wasm:macosArm64Test", cmd)
 
+    def test_e2e_only_edit_runs_the_executable_suite(self):
+        cmd = self.run_smart(["rtok-e2e/src/nativeTest/kotlin/rtok/e2e/CliE2eSpec.kt"])
+        self.assertIn(":rtok-e2e:e2eTest", cmd)
+        self.assertNotIn(":rtok-e2e:macosArm64Test", cmd)
+        self.assertNotIn(":rtok:cliTest", cmd)
+
     def test_unchanged_tree_runs_nothing(self):
         self.assertIsNone(self.run_smart([]))
 
