@@ -265,6 +265,11 @@ class ToonTest {
         assertEquals(one, decode(encode(one.jsonArray, tabularKeys(one, 1)!!)))
     }
 
+    @Test fun unicodePaddingSurvivesInTheFirstColumn() {
+        val table = j("""[{"a":"\u00a0label","b":1,"c":true},{"a":"\u2003","b":2,"c":false}]""")
+        assertEquals(table, decode(encode(table.jsonArray, tabularKeys(table, 1)!!)))
+    }
+
     @Test fun malformedRowsAreRejected() {
         for (t in listOf("[1]{a,b}:\n  \"x,1", "[1]{a,b}:\n  \"x\"y,1", "[1]{a,b}:\n  \"x,y\"", "[1]{a,b}:\n  x,y,z", "[2]{a,b}:\n  x,y")) assertNull(decode(t), t)
     }

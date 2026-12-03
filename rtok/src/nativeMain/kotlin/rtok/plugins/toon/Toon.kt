@@ -144,7 +144,7 @@ private fun encodeCell(v: JsonElement): String =
     }
 
 /** A bare cell must read back as the same string: empty, delimiters, padding, or number/bool/null-looking text is quoted. */
-internal fun needsQuotes(s: String): Boolean = s.isEmpty() || s.any { it in ",{}\"\n\r\t" } || s.startsWith(' ') || s.endsWith(' ') || looksScalar(s)
+internal fun needsQuotes(s: String): Boolean = s.isEmpty() || s.any { it in ",{}\"\n\r\t" } || s.first().isWhitespace() || s.last().isWhitespace() || looksScalar(s)
 
 private val JSON_NUMBER = Regex("""-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?""")
 
