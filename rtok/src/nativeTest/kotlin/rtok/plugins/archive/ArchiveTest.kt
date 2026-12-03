@@ -20,6 +20,20 @@ private fun skillText(name: String) = "Base directory for this skill: /s/$name\n
 private val blobs = compress { it.copy(liveBlobs = true) }
 
 class ArchiveTest {
+    @Test fun largeLineLimitsShowEachLineOncePerExtract() =
+        withRuntime("large-lines", compress { it.copy(keepTurns = 1u, minTokens = 1u, headLines = UInt.MAX_VALUE, tailLines = UInt.MAX_VALUE, tiers = true) }) { cx ->
+            val req = request(listOf("one\ntwo", "live"))
+            assertEquals("tier_l1", rewrite(req.toolResults(), Ctx(cx)).single().kind)
+            assertEquals("one\ntwo\n[tier L1: 2 lines · lossless extract]\nL1: one\nL2: two", req.values().first().substringAfter('\n'))
+        }
+
+    @Test fun largeKeepTurnsProtectsResultsAndSkills() =
+        withRuntime("large-keep", compress { it.copy(keepTurns = UInt.MAX_VALUE, skills = true) }) { cx ->
+            val req = request(List(2) { skillText("pixel") })
+            assertTrue(rewrite(req.toolResults(), Ctx(cx)).isEmpty())
+            assertTrue(rewriteSkills(req.skills(), Ctx(cx)).isEmpty())
+        }
+
     @Test fun onlyResultsOutsideTheLiveTailAreRewritten() =
         withRuntime("turns", compress()) { cx ->
             val req = request(six())

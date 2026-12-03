@@ -3,6 +3,8 @@
 ## How it works
 Tool results older than `keep_turns` user turns and larger than `min_tokens` become
 `[archived <id8>: N lines · T tokens · expand(<id8>)]` plus head/tail lines (each clipped to 200 chars).
+If the head and tail overlap, each preview shows each line once. A `keep_turns` value
+larger than the conversation keeps all tool results and skill bodies live.
 The original goes to the archive store; the decision is persisted per `tool_use_id` (per session), so
 every replay is byte-identical and an expanded id is never rewritten again. Decisions written by
 `toon` / `json_tree` are left alone. Options: `tiers` (L0 pointer line / L1 extract at the hot boundary),
