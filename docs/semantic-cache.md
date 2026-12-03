@@ -55,5 +55,7 @@ on exact prompts only.
   0.99.
 - A hit serves a response up to `ttl_s` old. `require_empty_tools` and `max_messages` (1) keep
   the eligible set small.
-- The proxy must be in `compress` mode for the agent lane to consult the cache
-  (`docs/proxy.md`). This branch does not change `proxy.mode`.
+- The agent lane consults the cache whenever the proxy and `[plugins.proxy]` are enabled and the
+  lane's `semantic_cache` switch is on, whatever `[proxy] mode` says (`ProxyHandler.kt`: the lookup
+  is skipped only when `ProxyState.plain()` is true, that is when the proxy, core or `[plugins.proxy]`
+  is disabled).

@@ -1,0 +1,151 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="1142" viewBox="0 0 960 1142" role="img" aria-label="Where each token-saving method saves" font-family="'IBM Plex Mono', 'JetBrains Mono', ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', monospace">
+<title>Where each token-saving method saves</title>
+<text x="32" y="40.0" font-size="10.5" font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-weight="700" letter-spacing="0.8" fill="#3B7DF0">RTOK · TOKEN SAVINGS</text>
+<text x="32" y="70.0" font-size="24" font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-weight="700" fill="#9AA4AF">Where each token-saving method saves</text>
+<text x="32" y="94.0" font-size="13" font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" fill="#9AA4AF">All 15 methods by stage. Bars show a percent only where one is measured; absolute figures are in the right column, and</text>
+<text x="32" y="112.0" font-size="13" font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" fill="#9AA4AF">the unit differs per row (tokens or bytes).</text>
+<rect x="32.5" y="132.5" width="89.7" height="26" rx="13" fill="none" stroke="#8B949E" stroke-opacity="0.4"/>
+<circle cx="50" cy="145" r="4.5" fill="#3B7DF0"/>
+<text x="62" y="149.2" font-size="12" font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" fill="#9AA4AF">measured</text>
+<rect x="130.18" y="132.5" width="208.0" height="26" rx="13" fill="none" stroke="#8B949E" stroke-opacity="0.4"/>
+<rect x="142.43" y="140.75" width="10.5" height="8.5" rx="2.5" fill="#3B7DF0" fill-opacity="0.16" stroke="#3B7DF0" stroke-width="1.5"/>
+<text x="159.7" y="149.2" font-size="12" font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" fill="#9AA4AF">floor, approx. or derived</text>
+<rect x="352.17999999999995" y="132.5" width="173.2" height="26" rx="13" fill="none" stroke="#8B949E" stroke-opacity="0.4"/>
+<rect x="364.42999999999995" y="140.75" width="10.5" height="8.5" rx="2.5" fill="#8B949E" fill-opacity="0.16" stroke="#8B949E" stroke-width="1.5"/>
+<text x="381.7" y="149.2" font-size="12" font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" fill="#9AA4AF">not measured: no bar</text>
+<rect x="32.5" y="184.5" width="895.0" height="397" rx="12" fill="none" stroke="#8B949E" stroke-opacity="0.32"/>
+<text x="52.0" y="215.0" font-size="14" font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-weight="700" fill="#9AA4AF">Proxy: request body</text>
+<text x="52.0" y="234.0" font-size="10.5" font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" letter-spacing="0.8" fill="#9AA4AF">WHAT IS SENT UPSTREAM</text>
+<line x1="305.6" y1="246" x2="305.6" y2="536" stroke="#8B949E" stroke-opacity="0.5"/>
+<text x="305.6" y="552.0" font-size="10.5" text-anchor="middle" fill="#9AA4AF">0%</text>
+<line x1="358.6" y1="246" x2="358.6" y2="536" stroke="#8B949E" stroke-opacity="0.28" stroke-dasharray="2 4"/>
+<text x="358.6" y="552.0" font-size="10.5" text-anchor="middle" fill="#9AA4AF">25%</text>
+<line x1="411.6" y1="246" x2="411.6" y2="536" stroke="#8B949E" stroke-opacity="0.28" stroke-dasharray="2 4"/>
+<text x="411.6" y="552.0" font-size="10.5" text-anchor="middle" fill="#9AA4AF">50%</text>
+<line x1="464.6" y1="246" x2="464.6" y2="536" stroke="#8B949E" stroke-opacity="0.28" stroke-dasharray="2 4"/>
+<text x="464.6" y="552.0" font-size="10.5" text-anchor="middle" fill="#9AA4AF">75%</text>
+<line x1="517.6" y1="246" x2="517.6" y2="536" stroke="#8B949E" stroke-opacity="0.28" stroke-dasharray="2 4"/>
+<text x="517.6" y="552.0" font-size="10.5" text-anchor="middle" fill="#9AA4AF">100%</text>
+<text x="411.6" y="572.0" font-size="10.5" font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" text-anchor="middle" fill="#9AA4AF">saving as % of the item's own baseline (where measured)</text>
+<g><title>Proxy compress mode (item 1, PR #310, merged 2026-12-03): -92.2%: 10,054 -&gt; 784 estimated tokens over the 10 tool results of the replay fixture messages.json (archive + toon + compress, run of ProxyBenchTest on 2026-12-03); on a whole request the 6-turn fixture saves at least 8,000 of ~34.6k est. tokens (approx. 23-29%)</title>
+<text x="295.6" y="266.0" font-size="12" text-anchor="end" fill="#9AA4AF"> 1 Proxy compress mode</text>
+<text x="295.6" y="279.0" font-size="10" font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" text-anchor="end" fill="#9AA4AF">Proxy: old tool results · 2026-12-03</text>
+<rect x="305.6" y="256" width="195.5" height="14" rx="3.5" fill="#3B7DF0"/>
+<text x="508.1" y="267.0" font-size="12" font-weight="700" fill="#3B7DF0">-92%</text>
+<text x="569.6" y="267.0" font-size="11" fill="#9AA4AF">10,054 -&gt; 784 est. tokens, replay bench</text>
+</g>
+<g><title>Semantic cache (item 2, PR #314, merged 2026-12-03): 0 semantic hits and 0 false hits on 6 requests / 30 ordered pairs; real-traffic hit rate not measured</title>
+<text x="295.6" y="302.0" font-size="12" text-anchor="end" fill="#9AA4AF"> 2 Semantic cache</text>
+<text x="295.6" y="315.0" font-size="10" font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" text-anchor="end" fill="#9AA4AF">Proxy: repeated prompts · 2026-12-03</text>
+<rect x="305.6" y="292" width="2.0" height="14" rx="3.5" fill="#3B7DF0"/>
+<text x="312.6" y="303.0" font-size="12" font-weight="700" fill="#3B7DF0">0%</text>
+<text x="569.6" y="303.0" font-size="11" fill="#9AA4AF">0 hits, 0 false hits (6 requests, 30 pairs)</text>
+</g>
+<g><title>Tools rewrite + compact schema (item 3, PR #311, merged 2026-12-03): at least 30% fewer estimated tokens in tools[] JSON; the test floor, exact saving not measured</title>
+<text x="295.6" y="338.0" font-size="12" text-anchor="end" fill="#9AA4AF"> 3 Tools rewrite + compact schema</text>
+<text x="295.6" y="351.0" font-size="10" font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" text-anchor="end" fill="#9AA4AF">Proxy: tools[] · 2026-12-03</text>
+<rect x="306.35" y="328.75" width="62.1" height="12.5" rx="3.5" fill="#3B7DF0" fill-opacity="0.16" stroke="#3B7DF0" stroke-width="1.5"/>
+<text x="376.2" y="339.0" font-size="12" fill="#3B7DF0">&gt;=30%</text>
+<text x="569.6" y="339.0" font-size="11" fill="#9AA4AF">test floor, GitHub catalog fixture (est. tokens)</text>
+</g>
+<g><title>JSON tree folding (item 4, PR #312, merged 2026-12-03): 170 estimated tokens on two folds; baseline not stated, so no percent</title>
+<text x="295.6" y="374.0" font-size="12" text-anchor="end" fill="#9AA4AF"> 4 JSON tree folding</text>
+<text x="295.6" y="387.0" font-size="10" font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" text-anchor="end" fill="#9AA4AF">Proxy: old JSON results · 2026-12-03</text>
+<text x="311.6" y="375.0" font-size="12" font-weight="700" fill="#3B7DF0">170 tokens</text>
+<text x="569.6" y="375.0" font-size="11" fill="#9AA4AF">two folds, design-tree fixture (est. tokens)</text>
+</g>
+<g><title>Archive live blobs + skills (item 5, PR #313, merged 2026-12-03): 10,296 est. tokens (six JSON dumps) and 8,514 (six skill bodies); baseline not stated, so no percent</title>
+<text x="295.6" y="410.0" font-size="12" text-anchor="end" fill="#9AA4AF"> 5 Archive live blobs + skills</text>
+<text x="295.6" y="423.0" font-size="10" font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" text-anchor="end" fill="#9AA4AF">Proxy: user blobs, skills · 2026-12-03</text>
+<text x="311.6" y="411.0" font-size="12" font-weight="700" fill="#3B7DF0">10,296 / 8,514 tokens</text>
+<text x="569.6" y="411.0" font-size="11" fill="#9AA4AF">six JSON dumps / six skill bodies (est. tokens)</text>
+</g>
+<g><title>Pleasantry strip (item 8, PR #317, merged 2026-12-03): about 0%: one string in 455,189 tool results began with a pleasantry; 20 characters of 805.7 M (derived)</title>
+<text x="295.6" y="446.0" font-size="12" text-anchor="end" fill="#9AA4AF"> 8 Pleasantry strip</text>
+<text x="295.6" y="459.0" font-size="10" font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" text-anchor="end" fill="#9AA4AF">Proxy/hook: tool results · 2026-12-03</text>
+<rect x="306.35" y="436.75" width="0.5" height="12.5" rx="3.5" fill="#3B7DF0" fill-opacity="0.16" stroke="#3B7DF0" stroke-width="1.5"/>
+<text x="312.6" y="447.0" font-size="12" fill="#3B7DF0">~0%</text>
+<text x="569.6" y="447.0" font-size="11" fill="#9AA4AF">20 of 805.7 M characters (3,915 transcripts)</text>
+</g>
+<g><title>LLM summaries in compress (item 11, PR #320, merged 2026-12-03): not measured: a summary is a paid call and its size is unknown until it returns</title>
+<text x="295.6" y="482.0" font-size="12" text-anchor="end" fill="#9AA4AF">11 LLM summaries in compress</text>
+<text x="295.6" y="495.0" font-size="10" font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" text-anchor="end" fill="#9AA4AF">Proxy: summaries · 2026-12-03</text>
+<rect x="306.1" y="471.5" width="104.4" height="15" rx="7.5" fill="none" stroke="#8B949E" stroke-opacity="0.7" stroke-dasharray="3 3"/>
+<text x="357.8" y="483.0" font-size="12" text-anchor="middle" fill="#9AA4AF">not measured</text>
+<text x="569.6" y="483.0" font-size="11" fill="#9AA4AF">paid model call, size known only online</text>
+</g>
+<g><title>Anthropic context management (item 12, PR #321, merged 2026-12-03): request grows by 69 bytes (~0.07% of the 103,730-byte fixture) and local archive saving of &gt;= 8,000 est. tokens is lost</title>
+<text x="295.6" y="518.0" font-size="12" text-anchor="end" fill="#9AA4AF">12 Anthropic context management</text>
+<text x="295.6" y="531.0" font-size="10" font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" text-anchor="end" fill="#9AA4AF">Proxy: Anthropic wire · 2026-12-03</text>
+<text x="311.6" y="519.0" font-size="12" font-weight="700" fill="#3B7DF0">grows ~0.07%</text>
+<text x="569.6" y="519.0" font-size="11" fill="#9AA4AF">+69 B per request; gives up &gt;= 8,000 est. tokens</text>
+</g>
+<rect x="32.5" y="602.5" width="895.0" height="217" rx="12" fill="none" stroke="#8B949E" stroke-opacity="0.32"/>
+<text x="52.0" y="633.0" font-size="14" font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-weight="700" fill="#9AA4AF">Tool output and reads</text>
+<text x="52.0" y="652.0" font-size="10.5" font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" letter-spacing="0.8" fill="#9AA4AF">WHAT ENTERS THE CONTEXT</text>
+<line x1="288.4" y1="664" x2="288.4" y2="774" stroke="#8B949E" stroke-opacity="0.5"/>
+<text x="288.4" y="790.0" font-size="10.5" text-anchor="middle" fill="#9AA4AF">0%</text>
+<line x1="347.5" y1="664" x2="347.5" y2="774" stroke="#8B949E" stroke-opacity="0.28" stroke-dasharray="2 4"/>
+<text x="347.5" y="790.0" font-size="10.5" text-anchor="middle" fill="#9AA4AF">25%</text>
+<line x1="406.6" y1="664" x2="406.6" y2="774" stroke="#8B949E" stroke-opacity="0.28" stroke-dasharray="2 4"/>
+<text x="406.6" y="790.0" font-size="10.5" text-anchor="middle" fill="#9AA4AF">50%</text>
+<line x1="465.7" y1="664" x2="465.7" y2="774" stroke="#8B949E" stroke-opacity="0.28" stroke-dasharray="2 4"/>
+<text x="465.7" y="790.0" font-size="10.5" text-anchor="middle" fill="#9AA4AF">75%</text>
+<line x1="524.8" y1="664" x2="524.8" y2="774" stroke="#8B949E" stroke-opacity="0.28" stroke-dasharray="2 4"/>
+<text x="524.8" y="790.0" font-size="10.5" text-anchor="middle" fill="#9AA4AF">100%</text>
+<text x="406.6" y="810.0" font-size="10.5" font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" text-anchor="middle" fill="#9AA4AF">saving as % of the item's own baseline (where measured)</text>
+<g><title>Read auto mode (item 7, PR #316, merged 2026-12-03): -89%: 2,203,479 -&gt; 236,427 estimated tokens over the first read of 1,390 files (follow-up reads not counted)</title>
+<text x="278.4" y="684.0" font-size="12" text-anchor="end" fill="#9AA4AF"> 7 Read auto mode</text>
+<text x="278.4" y="697.0" font-size="10" font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" text-anchor="end" fill="#9AA4AF">Read tool: first read · 2026-12-03</text>
+<rect x="288.4" y="674" width="210.4" height="14" rx="3.5" fill="#3B7DF0"/>
+<text x="505.8" y="685.0" font-size="12" font-weight="700" fill="#3B7DF0">-89%</text>
+<text x="569.6" y="685.0" font-size="11" fill="#9AA4AF">2,203,479 -&gt; 236,427 tokens, 1,390 files</text>
+</g>
+<g><title>cmd formatters (item 14, PR #323, merged 2026-12-03): -68%: 5,143 -&gt; 1,654 bytes on four golden fixtures, against the rule-engine output on main</title>
+<text x="278.4" y="720.0" font-size="12" text-anchor="end" fill="#9AA4AF">14 cmd formatters</text>
+<text x="278.4" y="733.0" font-size="10" font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" text-anchor="end" fill="#9AA4AF">Command output (rtok run) · 2026-12-03</text>
+<rect x="288.4" y="710" width="160.8" height="14" rx="3.5" fill="#3B7DF0"/>
+<text x="456.2" y="721.0" font-size="12" font-weight="700" fill="#3B7DF0">-68%</text>
+<text x="569.6" y="721.0" font-size="11" fill="#9AA4AF">5,143 -&gt; 1,654 bytes, 4 fixtures</text>
+</g>
+<g><title>Guard symbol Grep (item 13, PR #322, merged 2026-12-03): 0 tokens: 4 native Grep calls in 3,915 transcripts, none symbol-shaped</title>
+<text x="278.4" y="756.0" font-size="12" text-anchor="end" fill="#9AA4AF">13 Guard symbol Grep</text>
+<text x="278.4" y="769.0" font-size="10" font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" text-anchor="end" fill="#9AA4AF">Guard: native Grep · 2026-12-03</text>
+<rect x="288.4" y="746" width="2.0" height="14" rx="3.5" fill="#3B7DF0"/>
+<text x="295.4" y="757.0" font-size="12" font-weight="700" fill="#3B7DF0">0%</text>
+<text x="569.6" y="757.0" font-size="11" fill="#9AA4AF">0 of 4 Grep calls were symbol-shaped</text>
+</g>
+<rect x="32.5" y="840.5" width="895.0" height="215" rx="12" fill="none" stroke="#8B949E" stroke-opacity="0.32"/>
+<text x="52.0" y="871.0" font-size="14" font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-weight="700" fill="#9AA4AF">Hooks, memory and estimator</text>
+<text x="52.0" y="890.0" font-size="10.5" font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" letter-spacing="0.8" fill="#9AA4AF">SESSION START, RECALL, TOKEN ESTIMATE</text>
+<g><title>SessionStart repo map (item 6, PR #315, merged 2026-12-03): not measured: the map is added text, the reads it may avoid cannot be measured with the repo fixtures</title>
+<text x="284.2" y="922.0" font-size="12" text-anchor="end" fill="#9AA4AF"> 6 SessionStart repo map</text>
+<text x="284.2" y="935.0" font-size="10" font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" text-anchor="end" fill="#9AA4AF">Hook: session start · 2026-12-03</text>
+<rect x="294.7" y="911.5" width="104.4" height="15" rx="7.5" fill="none" stroke="#8B949E" stroke-opacity="0.7" stroke-dasharray="3 3"/>
+<text x="346.4" y="923.0" font-size="12" text-anchor="middle" fill="#9AA4AF">not measured</text>
+<text x="569.6" y="923.0" font-size="11" fill="#9AA4AF">adds tokens; later reads it saves are not measurable</text>
+</g>
+<g><title>Hook links (item 9, PR #318, merged 2026-12-03): not measured: tests show a 200-line MCP result is cut and a 1-line result is not</title>
+<text x="284.2" y="958.0" font-size="12" text-anchor="end" fill="#9AA4AF"> 9 Hook links</text>
+<text x="284.2" y="971.0" font-size="10" font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" text-anchor="end" fill="#9AA4AF">Hook: worktree, MCP result · 2026-12-03</text>
+<rect x="294.7" y="947.5" width="104.4" height="15" rx="7.5" fill="none" stroke="#8B949E" stroke-opacity="0.7" stroke-dasharray="3 3"/>
+<text x="346.4" y="959.0" font-size="12" text-anchor="middle" fill="#9AA4AF">not measured</text>
+<text x="569.6" y="959.0" font-size="11" fill="#9AA4AF">tests only, no token measurement</text>
+</g>
+<g><title>HTTP embeddings (memory) (item 10, PR #319, merged 2026-12-03): not measured: no offline measurement of recall quality for a remote model</title>
+<text x="284.2" y="994.0" font-size="12" text-anchor="end" fill="#9AA4AF">10 HTTP embeddings (memory)</text>
+<text x="284.2" y="1007.0" font-size="10" font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" text-anchor="end" fill="#9AA4AF">Memory: recall · 2026-12-03</text>
+<rect x="294.7" y="983.5" width="104.4" height="15" rx="7.5" fill="none" stroke="#8B949E" stroke-opacity="0.7" stroke-dasharray="3 3"/>
+<text x="346.4" y="995.0" font-size="12" text-anchor="middle" fill="#9AA4AF">not measured</text>
+<text x="569.6" y="995.0" font-size="11" fill="#9AA4AF">no recall-quality measurement</text>
+</g>
+<g><title>Stats calibrate (item 15, PR #324, merged 2026-12-03): not measured: no run with a real API key was made</title>
+<text x="284.2" y="1030.0" font-size="12" text-anchor="end" fill="#9AA4AF">15 Stats calibrate</text>
+<text x="284.2" y="1043.0" font-size="10" font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" text-anchor="end" fill="#9AA4AF">Estimator · 2026-12-03</text>
+<rect x="294.7" y="1019.5" width="104.4" height="15" rx="7.5" fill="none" stroke="#8B949E" stroke-opacity="0.7" stroke-dasharray="3 3"/>
+<text x="346.4" y="1031.0" font-size="12" text-anchor="middle" fill="#9AA4AF">not measured</text>
+<text x="569.6" y="1031.0" font-size="11" fill="#9AA4AF">no real-key run, no fitted rates</text>
+</g>
+<text x="32" y="1088.0" font-size="12" font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" fill="#9AA4AF">Estimated tokens use the rtok estimator, not billed counts. Dates: PR merge date (Europe/Kyiv).</text>
+<text x="32" y="1107.0" font-size="12" font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" fill="#9AA4AF">Figures from PR descriptions #310-#324 and the replay bench; floors are the lowest value a test accepts.</text>
+</svg>

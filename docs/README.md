@@ -13,6 +13,7 @@
 
 ## Configure and run
 
+- [Token savings (the 15 mechanisms and how they fit together)](token-savings.md)
 - [Configuration](config.md)
 - [Proxy mode](proxy.md)
 - [Tools rewrite](tools-rewrite.md)
@@ -43,6 +44,10 @@
   [guard](guard.md) · [cmd](cmd.md) · [docs](docs-plugin.md) · [json_tree](json-tree.md) · [memory](memory.md) ·
   [semantic cache](semantic-cache.md) · [graph](graph.md) · [read](read.md) · [context management](context-management.md)
 
+
+## Comparisons
+
+- [rtok compared with other tools](compare/README.md)
 
 ## Design and experiments
 

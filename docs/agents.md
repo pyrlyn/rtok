@@ -67,5 +67,6 @@ Duration filters such as `rtok agents junk clear --older-than` accept groups lik
 - `install|uninstall <hosts> --project` (cursor, kilo, windsurf, devin) adds or removes the `rtok worktree adopt`
   entry in the project's post-create file (PostCreate.kt).
 - Not yet implemented: asking for a missing host's
-  path on a terminal, the hook-client
-  link, and the junk subcommands.
+  path on a terminal, and the hook-client
+  link.
+- `rtok agents junk list|clear` is implemented (`AgentsJunkCmd.kt`).

@@ -11,7 +11,7 @@ Notes are recalled by title without an LLM extraction step.
 - `mem_save` goes through the admission gate (`Admit.kt`: too short, or a trigram-Jaccard duplicate).
 
 ## CLI
-`rtok memory import|export|extract|retire|forget|pin|unpin|history|revise|sync`. `sync` writes a managed block into CLAUDE.md / AGENTS.md with a per-file hand-edit guard and a `.backup_configs/` copy (`rtok-agent-sdk` Backup.kt).
+`rtok memory import|export|extract|retire|forget|pin|unpin|history|revise|sync|status`. `sync` writes a managed block into CLAUDE.md / AGENTS.md with a per-file hand-edit guard and a `.backup_configs/` copy (`rtok-agent-sdk` Backup.kt).
 
 ## Enable / disable
 `[plugins.memory] enabled` (default on). Knobs: `recall_titles`, `recall_tokens`, `prompt_recall` (0 = off), `admit`, `admit_min_chars`, `admit_similarity`, `forget_after_days`, `spawn_brief`, `handoff`, `sync_tokens`, `[plugins.memory.extract]` (off by default; runs the configured `command`).
@@ -33,10 +33,8 @@ dimensions = 768
 `./gradlew :rtok:macosArm64Test --tests 'rtok.plugins.memory.*'` (126 tests).
 
 ## Limitations
-- `memory status` is not implemented yet.
-- `sync --dry-run` prints the unified diff; the `--stat` view and totals line are not implemented yet.
+- `sync --dry-run` prints the unified diff; `--stat` with `--dry-run` prints stat lines and totals instead.
 - Lines print plain (no TTY styling yet).
-- The MCP tools are declared; dispatch lands with `rtok mcp`.
 - The handoff test with indexed symbol ranges waits for graph (tree-sitter) symbol ranges.
 - `provider = "http"` makes one blocking request per saved note and per search query (10 s connect, 30 s
   request timeout), with no batching, retry or cache. The endpoint receives the note text, so point it at a

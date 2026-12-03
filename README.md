@@ -6,6 +6,26 @@ rtok sits between coding agents and their tools: it installs host hooks, can run
 and can proxy model APIs so prompts and tool results use fewer tokens. It includes a TUI
 (`rtok tui`) and a web UI (`rtok web`, `rtok dashboard`); see [docs/web.md](docs/web.md).
 
+## Top token-saving methods
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/charts/token-savings-ranking-dark.svg">
+  <img alt="Token-saving methods ranked by percent saved; items without a measurement are marked not measured" src="docs/charts/token-savings-ranking-light.svg">
+</picture>
+
+Top 5 by measured % saved (each % is against that method's own baseline, not a share of one session; all merged 2026-12-03):
+
+1. **Proxy compress mode** (#310): -92.2%, 10,054 -> 784 estimated tokens of tool results on the replay fixture (`ProxyBenchTest`, measured 2026-12-03); on a whole request at least 8,000 of about 34.6k tokens (approx. 23-29%)
+2. **Read auto mode** (#316): -89%, 2,203,479 -> 236,427 tokens over the first read of 1,390 files; merged 2026-12-03
+3. **cmd formatters** (#323): -68%, 5,143 -> 1,654 bytes of command output on 4 fixtures; merged 2026-12-03
+4. **Tools rewrite + compact schema** (#311): >=30%, floor: the test requires at least 30% fewer `tools[]` tokens; merged 2026-12-03
+5. **Pleasantry strip** (#317): ~0%, about nothing: 20 of 805.7 M characters in 3,915 transcripts; merged 2026-12-03
+
+Only the first four have a real measured saving; the fifth is about nothing. Two more methods (JSON tree
+folding, archive live blobs and skills) are measured in absolute tokens only, and five are not measured at all.
+How the 15 methods fit together, their defaults on `main`, the full ranking, the per-stage chart and an
+estimated stage-by-stage reduction are in [docs/token-savings.md](docs/token-savings.md).
+
 ## Quick start
 
 Install [mise](https://mise.jdx.dev), then from the repo root:
@@ -52,10 +72,34 @@ steps from the same shared module, and is not used to generate `ci.yml`.
 
 Details: [toolchain.md](toolchain.md#ci).
 
+## Token savings
+
+rtok has 15 token-saving mechanisms, all merged and described in one place:
+[docs/token-savings.md](docs/token-savings.md). They work at different points of one pipeline:
+
+- **Reads and searches:** `read` returns an outline when it is shorter than the file
+  ([auto mode](docs/token-savings.md#7-read-auto-mode), default); the optional
+  [guard](docs/token-savings.md#13-guard-symbol-grep) answers a one-symbol `Grep` from the graph index.
+- **Command output:** `rtok run` [formatters](docs/token-savings.md#14-cmd-formatters) shrink what a command prints.
+- **Session start and memory:** the [repo map](docs/token-savings.md#6-sessionstart-repo-map) and memory recall share one
+  800-token injection budget; [HTTP embeddings](docs/token-savings.md#10-http-embeddings-for-memory) are optional.
+- **Proxy request:** in `compress` mode (the default) old tool results, JSON, blobs and skills are archived or folded
+  ([1](docs/token-savings.md#1-proxy-compress-mode), [4](docs/token-savings.md#4-json-tree-folding),
+  [5](docs/token-savings.md#5-archive-live-blobs-and-skills), [8](docs/token-savings.md#8-pleasantry-strip),
+  [11](docs/token-savings.md#11-llm-summaries-in-compress)); then `tools[]` is
+  [rewritten](docs/token-savings.md#3-tools-rewrite-and-compact-schema), and the opt-in
+  [context management](docs/token-savings.md#12-anthropic-context-management) and
+  [semantic cache](docs/token-savings.md#2-semantic-cache) apply.
+- **Estimator:** [stats calibrate](docs/token-savings.md#15-stats-calibrate) fits the token estimator every threshold uses.
+
+Savings are measured on the fixtures and corpora named in the linked sections, not promised for every workload;
+items without a measurement say so. See the ranking above for the numbers and dates.
+
 ## Documentation
 
 All pages, grouped, are listed in [docs/README.md](docs/README.md). The main ones:
 
+- [Token savings](docs/token-savings.md): the 15 mechanisms, defaults and measured savings
 - [Configuration](docs/config.md) and [project root](docs/config-root.md)
 - [Hooks](docs/hooks.md) and [host install (`rtok agents`)](docs/agents.md)
 - [Plugin runtime](docs/plugin-runtime.md) and [WASM plugins](docs/wasm-plugins.md)
