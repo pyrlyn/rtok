@@ -89,7 +89,7 @@
 # enabled         = true                # false = plain reverse proxy (bypass compress/bookkeeping); does NOT stop HTTP
 # bind            = "127.0.0.1"
 # port            = 8790
-# mode            = "passthrough"       # passthrough | compress
+# mode            = "compress"          # compress | passthrough. compress runs archive, toon, compress and noise on the agent lane
 # upstream        = "https://api.anthropic.com"      # RTOK_UPSTREAM; chain behind another proxy for A/B
 # openai_upstream = "https://api.openai.com"         # RTOK_OPENAI_UPSTREAM
 # gemini_upstream = "https://generativelanguage.googleapis.com"  # RTOK_GEMINI_UPSTREAM

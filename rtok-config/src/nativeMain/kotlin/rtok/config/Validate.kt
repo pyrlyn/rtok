@@ -221,8 +221,8 @@ object Validate {
         }
         item.str()?.let { s ->
             when {
-                dotted == "proxy.mode" && s != "passthrough" && s != "compress" -> {
-                    errors += "$at: $dotted must be passthrough or compress"
+                dotted == "proxy.mode" && s != PROXY_MODE_PASSTHROUGH && s != PROXY_MODE_COMPRESS -> {
+                    errors += "$at: $dotted must be $PROXY_MODE_PASSTHROUGH or $PROXY_MODE_COMPRESS"
                 }
 
                 dotted == "plugins.read.default_mode" && s !in listOf("full", "lines", "map", "signatures") -> {
