@@ -1,6 +1,6 @@
 // Port of tests/compress_snapshot.rs: one snapshot of a stable text rendering, `compressProse` at Full
 // intensity. The fence body must survive byte-identical while the prose around it is stripped. The
-// `.snap` file is the Rust one, unchanged.
+// closing fence must also stay on its own line.
 package rtok.modes
 
 import rtok.modes.CaveIntensity.Full

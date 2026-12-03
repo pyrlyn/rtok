@@ -78,11 +78,10 @@ internal fun findFence(text: String): Pair<Int, Int>? {
     val (start, ch, len) = open ?: return null
     while (idx < lines.size) {
         val line = lines[idx]
-        val at = pos
         pos += line.length
         idx++
         val r = fenceRun(line) ?: continue
-        if (r.first == ch && r.second >= len && r.third.isRustTrimEmpty()) return start to (at + line.length - r.third.length)
+        if (r.first == ch && r.second >= len && r.third.isRustTrimEmpty()) return start to pos
     }
     return start to text.length
 }

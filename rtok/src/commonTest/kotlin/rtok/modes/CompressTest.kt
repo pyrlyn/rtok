@@ -83,8 +83,7 @@ class CompressTest {
     @Test fun fencesFollowMarkdownOpeningAndClosingRules() {
         for (fence in listOf("```\nthe really\n`````", "~~~\nthe really\n~~~", "   ```\nthe really\n   ```", "```\nthe really\n```   ")) {
             val out = compressProse("The intro\n$fence\nThe outro", Full)
-            assertTrue(out.contains(fence.trimEnd()), out)
-            assertTrue(out.endsWith("outro"), out)
+            assertEquals("intro\n$fence\noutro", out)
         }
         for (body in listOf("``` the really", "~~~", "`` the really ``", "````` the")) {
             val fence = "````\nx\n$body\nthe really exact\n````"
@@ -94,6 +93,11 @@ class CompressTest {
     }
 
     @Test fun inlineTripleBacktickSpansStayInline() = assertEquals("```the really``` span and rest.", compressProse("The ```the really``` span and the rest.", Full))
+
+    @Test fun adjacentFencesKeepTheirLineEndings() {
+        val blocks = "~~~\r\nthe code\r\n~~~\r\n```\nthe example\n```\n"
+        for (intensity in all) assertEquals(blocks, compressProse(blocks, intensity))
+    }
 
     @Test fun emptyNeedleIsIdentity() = assertEquals("command then", replaceCi("command then", "", " "))
 

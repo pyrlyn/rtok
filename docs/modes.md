@@ -2,7 +2,8 @@
 
 **How it works.** `compressProse(text, intensity)` strips English fluff deterministically:
 fenced code blocks (CommonMark rules: ``` or ~~~, ≤3 spaces indent, closer at least as long)
-and backtick spans are copied verbatim; outside them it drops leading pleasantries (all
+and backtick spans are copied verbatim, including the closing fence's line ending.
+Outside them it drops leading pleasantries (all
 intensities), filler words and articles (Full/Ultra), and "and then / and also / as well as"
 (Ultra). Negations (`not`, `never`, `no`, `only`, `except`) and words glued to names/paths
 are never dropped. `evaluateLadder` climbs the YAGNI ladder
