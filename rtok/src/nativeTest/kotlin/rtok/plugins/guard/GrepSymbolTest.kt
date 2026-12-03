@@ -14,6 +14,12 @@ import rtok.support.withRuntime
 import rtok.sys.*
 import kotlin.test.*
 
+/** Call sites past the definition. A content grep returns every line; the index answer returns the definition and a count. */
+private const val GREP_SYMBOL_CALL_SITES = 40
+
+/** The answer must be at least this many characters shorter than the matching lines. */
+private const val GREP_SYMBOL_SAVED_CHARS_FLOOR = 200
+
 class GrepSymbolTest {
     private fun j(vararg kv: Pair<String, Any>) =
         JsonObject(
@@ -121,20 +127,14 @@ class GrepSymbolTest {
             assertEquals(0, rt.store.measurementCount("guard"))
         }
 
-    @Test fun flagOffLetsTheGrepRun() = project("t369-off", false, listOf("lib.rs" to lib)) { rt, _ -> assertNull(grep(rt, j("pattern" to "parse_since"))) }
+    @Test fun flagOffByDefault() = project("t369-off", false, listOf("lib.rs" to lib)) { rt, _ -> assertNull(grep(rt, j("pattern" to "parse_since"))) }
 
-    /** Call sites past the definition. A content grep returns every line; the index answer returns the definition and a count. */
-    private const val GREP_SYMBOL_CALL_SITES = 40
-
-    /** The answer must be at least this many characters shorter than the matching lines. */
-    private const val GREP_SYMBOL_SAVED_CHARS_FLOOR = 200
-
-    @Test fun builtInDefaultIsShorterThanAContentGrep() {
-        assertTrue(Config().plugins.guard.grepSymbol)
+    @Test fun anAnswerIsShorterThanAContentGrepOnAManyReferenceName() {
+        assertFalse(Config().plugins.guard.grepSymbol)
         assertFalse(Config().plugins.guard.denyGrepGlob)
         val calls = (1..GREP_SYMBOL_CALL_SITES).joinToString("") { "    parse_since(\"${it}d\")\n" }
         val file = lib + calls
-        project("t369-default", true, listOf("lib.rs" to file)) { rt, _ ->
+        project("t369-many-refs", true, listOf("lib.rs" to file)) { rt, _ ->
             val reason = grep(rt, j("pattern" to "parse_since"))!!
             val grepLines = file.lines().filter { "parse_since" in it }.joinToString("\n")
             val saved = grepLines.length - reason.length

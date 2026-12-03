@@ -17,7 +17,7 @@ Code: `rtok/src/nativeMain/kotlin/rtok/plugins/guard/`.
 - **Native Grep/Glob redirect (T50.4)**, opt-in (`deny_grep_glob`): denies pointing at MCP `search`/`tree`
   while `read` is on. The measurement row records 0 bytes (`before_bytes` and `after_bytes`), so the default
   stays off. Recommended profile, when `plugins.read` is enabled: `deny_grep_glob = true`.
-- **Symbol Grep (T369).** `grep_symbol` (default on) answers a Grep whose pattern is one identifier from the
+- **Symbol Grep (T369).** `grep_symbol` (opt-in, default off) answers a Grep whose pattern is one identifier from the
   graph index: one to five definitions, no glob/type/multiline, path either empty or the index root. The deny
   carries `answered from the rtok index, Grep not run`, the definition text, and a reference count. A miss
   returns null and the Grep runs. The stored measurement is 0 tokens on purpose (the Grep output was never
@@ -31,8 +31,14 @@ Code: `rtok/src/nativeMain/kotlin/rtok/plugins/guard/`.
 
 ## Enable / disable
 On by default. `[plugins.guard] enabled = false` turns it off; `window_turns` (8), `deny_grep_glob` (false),
-`grep_symbol` (true), `skills` (false), `skill_max_bytes` (8192). `grep_symbol = false` lets every Grep
-through. `deny_grep_glob = true` is the recommended redirect, and it does nothing while the read plugin is off.
+`grep_symbol` (false), `skills` (false), `skill_max_bytes` (8192). `grep_symbol = true` turns the symbol
+answer on; `false` lets every Grep through.
+
+**Why `grep_symbol` stays off (measured).** In 3,915 local Claude Code transcripts there are 4 native `Grep`
+calls and none has a symbol-shaped pattern, so the switch would have answered 0 calls and saved 0 tokens.
+The answer also replaces the matching lines with definitions and a reference count, which drops the call
+sites a usage search asks for. The fixture gain in `GrepSymbolTest.anAnswerIsShorterThanAContentGrepOnAManyReferenceName`
+(40 call sites in one file) is real but synthetic. `deny_grep_glob = true` is the recommended redirect, and it does nothing while the read plugin is off.
 
 ## Test
 `./gradlew :rtok:macosArm64Test` — `GuardTest` (36 tests, including the `check` cases), `SkillTest` (10), plus the
@@ -43,7 +49,8 @@ Copilot `view` → guard key assertion in `TypesTest`. `GuardCheckE2eSpec` (`./g
   `[plugins.graph] backend` last wrote). It does not index on the hook. More than five definitions, a scoped
   path that is not a directory under the root, or a stale row that no longer names the symbol all fall
   through. On a file with one mention the answer can be longer than that one line; the saving shows up when
-  the name is referenced many times (see `GrepSymbolTest.builtInDefaultIsShorterThanAContentGrep`).
+  the name is referenced many times (see `GrepSymbolTest.anAnswerIsShorterThanAContentGrepOnAManyReferenceName`). The deny drops the call-site
+  lines themselves, so a caller that wanted usages has to search another way.
 - The frontmatter check uses a small own parser (`frontmatterKeys`): block
   mappings with plain/quoted keys and single-line flow mappings. Anything it cannot read counts as exempt
   (fail open). No new dependency.

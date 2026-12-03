@@ -735,7 +735,7 @@ data class Endpoint(
     val enabled: Boolean = true,
     val windowTurns: UInt = 8u,
     val denyGrepGlob: Boolean = false,
-    val grepSymbol: Boolean = true,
+    val grepSymbol: Boolean = false,
     val skills: Boolean = false,
     val skillMaxBytes: UInt = 8192u,
 )

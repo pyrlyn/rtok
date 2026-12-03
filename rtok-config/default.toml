@@ -529,7 +529,7 @@
 # enabled      = true
 # window_turns = 8
 # deny_grep_glob = false           # opt-in: deny native Grep/Glob, point at MCP search/tree. Recommended only with the read plugin; the measurement row records 0 bytes
-# grep_symbol = true               # answer a Grep for one identifier from the index; a miss lets the Grep run
+# grep_symbol = false              # opt-in: answer a Grep for one identifier from the index; a miss lets the Grep run
 
 [plugins.memory]
 # enabled        = true
