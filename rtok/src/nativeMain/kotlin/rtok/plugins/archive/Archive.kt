@@ -38,7 +38,7 @@ fun outsideLiveZone(
     results: List<ToolResultRef>,
     cx: Ctx,
 ): List<ToolResultRef> {
-    val keep = archiveCfg(cx).keepTurns.toInt()
+    val keep = archiveCfg(cx).keepTurns.toLong()
     return results.filter { it.turn >= keep }
 }
 
@@ -54,7 +54,7 @@ fun rewriteSkills(
 ): List<Measurement> {
     val a = archiveCfg(cx)
     if (!a.skills) return emptyList()
-    return recordRun(skills.filter { it.turn >= a.keepTurns.toInt() }.mapNotNull { rewriteSkill(it, cx) }, cx)
+    return recordRun(skills.filter { it.turn >= a.keepTurns.toLong() }.mapNotNull { rewriteSkill(it, cx) }, cx)
 }
 
 /** T51.1: shrink large JSON dumps / `data:` / base64 payloads from turn 2 up. On by default (`live_blobs`). */
@@ -166,7 +166,7 @@ private fun rewriteBlock(
                         if (a.tiers) {
                             tierLive(text, id, est, r.turn, a).also { kind = it.second }.first
                         } else {
-                            pointer(text, id, est, a.headLines.toInt(), a.tailLines.toInt())
+                            pointer(text, id, est, a.headLines.lineLimit(), a.tailLines.lineLimit())
                         }
                     } ?: return null
                 Triple(id, live, kind)
@@ -216,7 +216,7 @@ private fun rewriteBlob(
         when (val d = decision(key, cx)) {
             Decision.Failed -> return null
             is Decision.Found -> if (d.d.expanded || d.d.pointer.startsWith(TOON_PREFIX)) return null else d.d.archiveId to d.d.pointer
-            Decision.None -> archiveNew(key, text, cx) { id -> pointer(text, id, est, a.headLines.toInt(), a.tailLines.toInt()) } ?: return null
+            Decision.None -> archiveNew(key, text, cx) { id -> pointer(text, id, est, a.headLines.lineLimit(), a.tailLines.lineLimit()) } ?: return null
         }
     b.content = JsonPrimitive(live)
     return measurement("live_blob", text, live, id, Class.Json, cx, est)
@@ -270,6 +270,11 @@ fun clip(line: String): String {
     return if (cut.length < line.length) "$cut…" else line
 }
 
+private const val L1_HEAD_FACTOR = 3
+private const val L1_TAIL_FACTOR = 2
+
+internal fun UInt.lineLimit(factor: Int = 1): Int = (toLong() * factor).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+
 internal fun pointer(
     text: String,
     id: String,
@@ -282,7 +287,7 @@ internal fun pointer(
     val sb = StringBuilder(pointerLine(text, id, est))
 
     fun add(ls: List<String>) = ls.forEach { sb.append('\n').append(clip(it)) }
-    if (n <= head + tail) {
+    if (n - head <= tail) {
         add(lines)
     } else {
         add(lines.subList(0, head))
@@ -302,7 +307,7 @@ internal fun l1Extract(
     val n = lines.size
     val sb = StringBuilder("[tier L1: $n lines · lossless extract]\n")
     lines.take(head).forEachIndexed { i, l -> sb.append("L${i + 1}: ${clip(l)}\n") }
-    if (n > head + tail) sb.append("… ${n - head - tail} omitted lines …\n")
+    if (n - head > tail) sb.append("… ${n - head - tail} omitted lines …\n")
     for (i in maxOf(n - tail, 0).coerceAtLeast(head) until n) sb.append("L${i + 1}: ${clip(lines[i])}\n")
     return sb.toString().trimEnd()
 }
@@ -314,14 +319,13 @@ private fun tierLive(
     est: UInt,
     turn: Int,
     a: ArchiveCfg,
-): Pair<String, String> {
-    val head = a.headLines.toInt()
-    val tail = a.tailLines.toInt()
-    return if (turn == a.keepTurns.toInt()) {
-        "${pointer(text, id, est, head, tail)}\n${l1Extract(text, head * 3, tail * 2)}" to "tier_l1"
+): Pair<String, String> =
+    if (turn.toLong() == a.keepTurns.toLong()) {
+        val preview = pointer(text, id, est, a.headLines.lineLimit(), a.tailLines.lineLimit())
+        val extract = l1Extract(text, a.headLines.lineLimit(L1_HEAD_FACTOR), a.tailLines.lineLimit(L1_TAIL_FACTOR))
+        "$preview\n$extract" to "tier_l1"
     } else {
         pointerLine(text, id, est) to "tier_l0"
     }
-}
 
 private fun tierKind(live: String) = if ("[tier L1:" in live) "tier_l1" else "tier_l0"

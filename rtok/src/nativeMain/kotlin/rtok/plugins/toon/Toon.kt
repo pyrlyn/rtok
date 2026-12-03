@@ -26,7 +26,7 @@ object ToonPlugin : Plugin {
     ): List<Measurement> {
         val cfg = cx.pluginConfig(ID, ToonCfg.serializer(), ToonCfg())
         if (!cfg.enabled) return emptyList()
-        return outsideLiveZone(req.toolResults(), cx).mapNotNull { rewriteBlock(it, cx, cfg.minRows.toInt()) }
+        return outsideLiveZone(req.toolResults(), cx).mapNotNull { rewriteBlock(it, cx, cfg.minRows) }
     }
 }
 
@@ -38,7 +38,7 @@ private fun Ctx.err(
 private fun rewriteBlock(
     r: ToolResultRef,
     cx: Ctx,
-    minRows: Int,
+    minRows: UInt,
 ): Measurement? {
     val content = r.content
     val orig = blockText(content) ?: (content as? JsonArray)?.toString() ?: return null
@@ -54,7 +54,8 @@ private fun rewriteBlock(
         return Measurement(ID, "encode", orig.utf8Len(), d.pointer.utf8Len(), cx.estimate(orig, Class.Code), cx.estimate(d.pointer, Class.Code), d.archiveId)
     }
     val table = runCatching { StrictJson.parse(orig) }.getOrNull() ?: return null
-    val keys = tabularKeys(table, minRows) ?: return null
+    if (minRows > Int.MAX_VALUE.toUInt()) return null
+    val keys = tabularKeys(table, minRows.toInt()) ?: return null
     val encoded = encode(table.jsonArray, keys)
     // Decide before writing anything, so a skipped block leaves no decision behind.
     val estBefore = cx.estimate(orig, Class.Code)
@@ -143,7 +144,7 @@ private fun encodeCell(v: JsonElement): String =
     }
 
 /** A bare cell must read back as the same string: empty, delimiters, padding, or number/bool/null-looking text is quoted. */
-internal fun needsQuotes(s: String): Boolean = s.isEmpty() || s.any { it in ",{}\"\n\r\t" } || s.startsWith(' ') || s.endsWith(' ') || looksScalar(s)
+internal fun needsQuotes(s: String): Boolean = s.isEmpty() || s.any { it in ",{}\"\n\r\t" } || s.first().isWhitespace() || s.last().isWhitespace() || looksScalar(s)
 
 private val JSON_NUMBER = Regex("""-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?""")
 

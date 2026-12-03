@@ -250,7 +250,7 @@ internal fun replayCtt(
     if (tokens < rp.minTokens || remain <= rp.keepTurns) return satMul(tokens, remain)
     val lines = rtokLines(content)
     val n = lines.size
-    val (head, tail) = if (n <= rp.headLines + rp.tailLines) n to 0 else rp.headLines to rp.tailLines
+    val (head, tail) = if (n - rp.headLines <= rp.tailLines) n to 0 else rp.headLines to rp.tailLines
     val kept = (lines.subList(0, head) + lines.subList(n - tail, n)).sumOf { utf8Len(rtok.plugins.archive.clip(it)) + 1 }
     val pointer = estTokens(kept + 64)
     return satMul(tokens, rp.keepTurns) + satMul(pointer, remain - rp.keepTurns)

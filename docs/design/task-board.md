@@ -1,7 +1,7 @@
 # Design: `rtok task` as a file board with two-way remote sync (T8)
 
-Status: approved direction, implemented in steps T8.1 to T8.9. User docs land in
-[docs/tasks.md](../tasks.md) with T8.7.
+Status: approved direction, implemented in steps T8.1 to T8.9.
+[T8.7](../../plan/T8.7/task.md) tracks the planned user guide in `docs/tasks.md`.
 
 ## What the creator asked for
 

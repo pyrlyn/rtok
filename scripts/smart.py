@@ -18,8 +18,8 @@ SHARED = ("settings.gradle.kts", "build.gradle.kts", "gradle.properties", "gradl
           "gradle/wrapper/", "build-logic/", "buildSrc/", "mise.toml", "scripts/smart.py")
 
 def git(*a):
-    r = subprocess.run(["git", *a], cwd=ROOT, capture_output=True, text=True)
-    return r.stdout.strip() if r.returncode == 0 else None
+    r = subprocess.run(["git", *a], cwd=ROOT, capture_output=True)
+    return os.fsdecode(r.stdout).rstrip("\n") if r.returncode == 0 else None
 
 def modules():
     """Gradle path -> directory, from settings.gradle.kts (include + projectDir remaps)."""
@@ -33,11 +33,13 @@ def modules():
     return dirs
 
 def deps(dirs):
-    """Module -> modules it depends on (project(":x") in its build.gradle.kts)."""
+    """Module dependencies include the task that builds the embedded web UI."""
     out = {}
     for p, d in dirs.items():
         f = os.path.join(ROOT, d, "build.gradle.kts")
-        out[p] = set(re.findall(r'project\("(:[\w.-]+)"\)', Path(f).read_text())) if os.path.exists(f) else set()
+        script = Path(f).read_text() if os.path.exists(f) else ""
+        out[p] = set(re.findall(r'project\("(:[\w.-]+)"\)', script))
+        out[p].update(re.findall(r'"(:[\w.-]+):webDist"', script))
     return out
 
 def decide(base):
@@ -45,11 +47,17 @@ def decide(base):
     wasm_dir = dirs.pop(":rtok-wasm", None)
     if base is None:
         return "FULL", "diff base could not be determined", dirs, []
-    committed = git("diff", "--name-only", f"{base}...HEAD")
+    # Both modules need checking when a file moves. NUL separators keep Git from quoting paths.
+    diff = ("diff", "--name-only", "--no-renames", "-z")
+    committed = git(*diff, f"{base}...HEAD")
     if committed is None:
         return "FULL", f"diff base {base} not found", dirs, []
-    changed = set(filter(None, committed.splitlines() + (git("diff", "--name-only", "HEAD") or "").splitlines()
-                         + (git("ls-files", "--others", "--exclude-standard") or "").splitlines()))
+    local = git(*diff, "HEAD")
+    untracked = git("ls-files", "--others", "--exclude-standard", "-z")
+    changed = set()
+    for listing in (committed, local, untracked):
+        if listing:
+            changed.update(listing.rstrip("\0").split("\0"))
     # The optional host joins only for its own changes, not every change to a dependency such as rtok-sys.
     if wasm_dir and any(f.startswith(wasm_dir + "/") for f in changed):
         dirs[":rtok-wasm"] = wasm_dir
@@ -88,8 +96,12 @@ def main():
     elif not affected:
         print("smart: nothing to run"); return 0
     else:
-        cmd = ["./gradlew"] + [f"{p}:{task}" for p in affected]
-        if kind == "test" and ":rtok" in affected: cmd += [":rtok:cliTest", ":rtok-e2e:e2eTest"]
+        cmd = ["./gradlew"] + [f"{p}:{task}" for p in affected if kind != "test" or p != ":rtok-e2e"]
+        if kind == "test":
+            if ":rtok" in affected:
+                cmd.append(":rtok:cliTest")
+            if ":rtok" in affected or ":rtok-e2e" in affected:
+                cmd.append(":rtok-e2e:e2eTest")
     if ":rtok-wasm" in affected:
         cmd += ["-Prtok.wasm=true"]
     print("smart: " + " ".join(cmd), flush=True)

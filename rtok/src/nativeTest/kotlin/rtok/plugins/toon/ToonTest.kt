@@ -22,7 +22,7 @@ private fun j(s: String) = Json.parseToJsonElement(s)
 /** Toon on/off, `min_rows`, and archive `keep_turns` (0: single-turn encoding tests). */
 private fun toon(
     enabled: Boolean,
-    minRows: Int,
+    minRows: Long,
     keep: UInt = 0u,
 ): (Config) -> Config =
     { c ->
@@ -199,6 +199,14 @@ class ToonTest {
             )
         }
 
+    @Test fun aRowThresholdAboveTheSignedRangeKeepsTheOriginalTable() =
+        withRuntime("toon-large-min", toon(true, UInt.MAX_VALUE.toLong())) { cx ->
+            val body = toolReq(rows3x4())
+            val (ms, out) = filter(body, Ctx(cx))
+            assertTrue(ms.isEmpty())
+            assertEquals(body, out)
+        }
+
     @Test fun roundTripValues() {
         for (cell in listOf(
             "beta\nline-two",
@@ -255,6 +263,11 @@ class ToonTest {
         assertEquals(table, decode(encode(table, tabularKeys(table, 1)!!)))
         val one = j("""[{"a":"x,y","b":1,"c":true}]""")
         assertEquals(one, decode(encode(one.jsonArray, tabularKeys(one, 1)!!)))
+    }
+
+    @Test fun unicodePaddingSurvivesInTheFirstColumn() {
+        val table = j("""[{"a":"\u00a0label","b":1,"c":true},{"a":"\u2003","b":2,"c":false}]""")
+        assertEquals(table, decode(encode(table.jsonArray, tabularKeys(table, 1)!!)))
     }
 
     @Test fun malformedRowsAreRejected() {
