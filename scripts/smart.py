@@ -18,8 +18,8 @@ SHARED = ("settings.gradle.kts", "build.gradle.kts", "gradle.properties", "gradl
           "gradle/wrapper/", "build-logic/", "buildSrc/", "mise.toml", "scripts/smart.py")
 
 def git(*a):
-    r = subprocess.run(["git", *a], cwd=ROOT, capture_output=True, text=True)
-    return r.stdout.strip() if r.returncode == 0 else None
+    r = subprocess.run(["git", *a], cwd=ROOT, capture_output=True)
+    return os.fsdecode(r.stdout).rstrip("\n") if r.returncode == 0 else None
 
 def modules():
     """Gradle path -> directory, from settings.gradle.kts (include + projectDir remaps)."""
@@ -47,11 +47,17 @@ def decide(base):
     wasm_dir = dirs.pop(":rtok-wasm", None)
     if base is None:
         return "FULL", "diff base could not be determined", dirs, []
-    committed = git("diff", "--name-only", f"{base}...HEAD")
+    # Both modules need checking when a file moves. NUL separators keep Git from quoting paths.
+    diff = ("diff", "--name-only", "--no-renames", "-z")
+    committed = git(*diff, f"{base}...HEAD")
     if committed is None:
         return "FULL", f"diff base {base} not found", dirs, []
-    changed = set(filter(None, committed.splitlines() + (git("diff", "--name-only", "HEAD") or "").splitlines()
-                         + (git("ls-files", "--others", "--exclude-standard") or "").splitlines()))
+    local = git(*diff, "HEAD")
+    untracked = git("ls-files", "--others", "--exclude-standard", "-z")
+    changed = set()
+    for listing in (committed, local, untracked):
+        if listing:
+            changed.update(listing.rstrip("\0").split("\0"))
     # The optional host joins only for its own changes, not every change to a dependency such as rtok-sys.
     if wasm_dir and any(f.startswith(wasm_dir + "/") for f in changed):
         dirs[":rtok-wasm"] = wasm_dir
