@@ -43,7 +43,10 @@ class OverviewTest {
             assertEquals(Overview.SAVINGS_DAYS, days.size)
             assertEquals(JsonNull, (days.last() as JsonObject)["saved"])
         } finally {
-            removeDirAll(dir)
+            // Snapshot.build starts background page reads (UsagePage opens the store at `dbPath`). One can still be
+            // creating rtok.db or its WAL inside `dir` while it is removed, so the removal fails with "not empty".
+            // That is a leftover scratch dir under the temp dir, not a failed assertion.
+            runCatching { removeDirAll(dir) }
         }
     }
 
