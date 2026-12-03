@@ -187,8 +187,8 @@ val JUNK_EXTRA_KINDS = listOf("cache", "temp", "logs", "crash-dumps")
 )
 
 @Serializable data class ToolsRewrite(
-    val enabled: Boolean = false,
-    val compactSchema: Boolean = false,
+    val enabled: Boolean = true,
+    val compactSchema: Boolean = true,
     val maxDescriptionTokens: UInt = 60u,
     val allow: List<String> = emptyList(),
     val deny: List<String> = emptyList(),
@@ -239,11 +239,17 @@ val JUNK_EXTRA_KINDS = listOf("cache", "temp", "logs", "crash-dumps")
     val gate: String = "",
 )
 
+/** Agent lane runs archive, toon, compress and terminal-noise stripping. */
+const val PROXY_MODE_COMPRESS = "compress"
+
+/** Forward the request bytes unchanged. */
+const val PROXY_MODE_PASSTHROUGH = "passthrough"
+
 @Serializable data class Proxy(
     val enabled: Boolean = true,
     val bind: String = "127.0.0.1",
     val port: UShort = 8790u,
-    val mode: String = "passthrough",
+    val mode: String = PROXY_MODE_COMPRESS,
     val upstream: String = "https://api.anthropic.com",
     val openaiUpstream: String = "https://api.openai.com",
     val geminiUpstream: String = "https://generativelanguage.googleapis.com",
