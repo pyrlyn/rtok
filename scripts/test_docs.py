@@ -15,6 +15,14 @@ class DocumentationTest(unittest.TestCase):
                 version = re.search(re.escape(plugin) + r' version "([^"]+)"', build).group(1)
                 self.assertIn(f"{name} `{version}`", guide)
 
+    def test_wasm_guide_uses_available_build_inputs(self):
+        guide = (ROOT / "docs/wasm-plugins.md").read_text(encoding="utf-8")
+        for directory in re.findall(r"^cd (\S+) && .*cargo build", guide, re.MULTILINE):
+            self.assertTrue((ROOT / directory / "Cargo.toml").is_file(), directory)
+        fixture = ROOT / "rtok-wasm/src/nativeTest/fixtures/wasm-demo.wasm"
+        self.assertTrue(fixture.is_file())
+        self.assertIn(fixture.name, guide)
+
     def test_local_markdown_links_resolve(self):
         for page in [ROOT / "README.md", ROOT / "toolchain.md", *(ROOT / "docs").rglob("*.md")]:
             for link in re.findall(r"\]\(([^\s)#]+)", page.read_text(encoding="utf-8")):
