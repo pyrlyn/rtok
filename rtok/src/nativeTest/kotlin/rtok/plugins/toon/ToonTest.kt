@@ -22,7 +22,7 @@ private fun j(s: String) = Json.parseToJsonElement(s)
 /** Toon on/off, `min_rows`, and archive `keep_turns` (0: single-turn encoding tests). */
 private fun toon(
     enabled: Boolean,
-    minRows: Int,
+    minRows: Long,
     keep: UInt = 0u,
 ): (Config) -> Config =
     { c ->
@@ -197,6 +197,14 @@ class ToonTest {
                     .jsonObject.keys
                     .toList(),
             )
+        }
+
+    @Test fun aRowThresholdAboveTheSignedRangeKeepsTheOriginalTable() =
+        withRuntime("toon-large-min", toon(true, UInt.MAX_VALUE.toLong())) { cx ->
+            val body = toolReq(rows3x4())
+            val (ms, out) = filter(body, Ctx(cx))
+            assertTrue(ms.isEmpty())
+            assertEquals(body, out)
         }
 
     @Test fun roundTripValues() {
