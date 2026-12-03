@@ -29,7 +29,7 @@ nothing even when the cap is non-zero.
 
 ## Test
 
-`./gradlew :rtok:linuxX64Test --tests rtok.plugins.graph.RepoMapTest` (macOS: `macosArm64Test`).
+`./gradlew :rtok:macosArm64Test --tests rtok.plugins.graph.RepoMapTest` (Linux: `linuxX64Test` with `-Prtok.allTargets=true`).
 
 ## Limitations
 

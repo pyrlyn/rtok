@@ -13,6 +13,12 @@ import rtok.support.tmpDir
 import rtok.support.withRuntime
 import kotlin.test.*
 
+/**
+ * Eighty indexed symbols. At the prose rate that listing is over [RECOMMENDED_MAP_TOKENS]; the recommended
+ * cap must drop lines, and the built-in default must still inject nothing.
+ */
+private const val FULL_MAP_SYMBOLS = 80
+
 class RepoMapTest {
     private fun seedMap(
         rt: Runtime,
@@ -95,12 +101,6 @@ class RepoMapTest {
             val trimmed = assertNotNull(start(rt), "trimmed map")
             assertTrue(trimmed.text.lines().size < a.text.lines().size, "cap must drop a line\nfull=${a.text}\ntrim=${trimmed.text}")
         }
-
-    /**
-     * Eighty indexed symbols. At the prose rate that listing is over [RECOMMENDED_MAP_TOKENS]; the recommended
-     * cap must drop lines, and the built-in default must still inject nothing.
-     */
-    private const val FULL_MAP_SYMBOLS = 80
 
     @Test fun recommendedCapTrimsALongIndexAndTheDefaultStaysOff() =
         withRuntime("map-recommended") { rt ->
