@@ -1,6 +1,7 @@
 package rtok.plugins.archive
 
 import kotlinx.serialization.json.Json
+import rtok.config.Config
 import rtok.plugin.sdk.Ctx
 import rtok.plugin.sdk.Measurement
 import rtok.plugin.sdk.WireRequest
@@ -45,9 +46,8 @@ private const val ANTHROPIC_WIRE_SAVED = 9214L
 
 /** Token deltas for `[plugins.archive]` flags, on the same payloads `ArchiveTest` already uses. */
 class ArchiveFlagsTest {
-
     @Test fun builtInDefaultsLeaveTiersOffAndShrinkBlobsAndSkills() {
-        val archive = rtok.config.Config().plugins.archive
+        val archive = Config().plugins.archive
         assertFalse(archive.tiers)
         assertTrue(archive.liveBlobs)
         assertTrue(archive.skills)
@@ -83,7 +83,10 @@ class ArchiveFlagsTest {
         assertEquals(ANTHROPIC_WIRE_SAVED, saved)
     }
 
-    private fun tierSaved(turns: Int, tiers: Boolean): Long {
+    private fun tierSaved(
+        turns: Int,
+        tiers: Boolean,
+    ): Long {
         var out = 0L
         withRuntime("tiers-$turns-$tiers", compress { it.copy(tiers = tiers) }) { cx ->
             val req = request((1..turns).map { big("t$it") })
