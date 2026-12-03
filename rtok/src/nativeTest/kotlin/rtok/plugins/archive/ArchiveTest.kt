@@ -142,7 +142,7 @@ class ArchiveTest {
     @Test fun aShortL1ExtractPrintsEachLineOnce() = assertEquals("[tier L1: 3 lines · lossless extract]\nL1: a\nL2: b\nL3: c", l1Extract("a\nb\nc", 2, 2))
 
     @Test fun liveBlobsStayWholeWhileTheFlagIsOff() =
-        withRuntime("blobs-off", compress()) { cx ->
+        withRuntime("blobs-off", compress { it.copy(liveBlobs = false) }) { cx ->
             val req = request(List(6) { dump("d") })
             assertTrue(rewriteBlobs(req.liveBlobs(), Ctx(cx)).isEmpty())
             assertTrue(req.values().all { it.startsWith("[") })

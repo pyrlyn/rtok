@@ -330,7 +330,7 @@ class ValidateTest {
             writeString(p, "[$t]\n$k = $b\n")
             assertTrue(issues(p).any { it.contains(k) }, "$k=$b ${issues(p)}")
         }
-        for ((t, k, ok) in listOf(Triple(sc, "threshold", "0.99"), Triple(sc, "threshold", "1"), Triple("plugins.read", "delta_max_ratio", "0.6"), Triple(sc, "embed_backend", "\"hash\""))) {
+        for ((t, k, ok) in listOf(Triple(sc, "threshold", "0.99"), Triple(sc, "threshold", "1"), Triple("plugins.read", "delta_max_ratio", "0.6"), Triple(sc, "embed_backend", "\"hash\""), Triple(sc, "embed_backend", "\"hash2\""))) {
             writeString(p, "[$t]\n$k = $ok\n")
             assertTrue(issues(p).isEmpty(), "$k=$ok ${issues(p)}")
         }
