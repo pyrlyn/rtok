@@ -17,7 +17,7 @@ object Validate {
             "plugins.graph.map_rank" to listOf("refs", "pagerank"),
             "plugins.graph.backend" to GRAPH_BACKENDS,
             "proxy.flex.on_429" to listOf("none", "backoff", "default"),
-            "plugins.proxy.semantic_cache.embed_backend" to listOf("hash"),
+            "plugins.proxy.semantic_cache.embed_backend" to listOf(EMBED_BACKEND_DIRECT, EMBED_BACKEND_P29),
         )
     private val UNIT_RATIO_KEYS = listOf("plugins.proxy.semantic_cache.threshold", "plugins.read.delta_max_ratio")
     const val TASK_PREFIX_MAX = 8
@@ -221,8 +221,8 @@ object Validate {
         }
         item.str()?.let { s ->
             when {
-                dotted == "proxy.mode" && s != "passthrough" && s != "compress" -> {
-                    errors += "$at: $dotted must be passthrough or compress"
+                dotted == "proxy.mode" && s != PROXY_MODE_PASSTHROUGH && s != PROXY_MODE_COMPRESS -> {
+                    errors += "$at: $dotted must be $PROXY_MODE_PASSTHROUGH or $PROXY_MODE_COMPRESS"
                 }
 
                 dotted == "plugins.read.default_mode" && s !in READ_MODES -> {
