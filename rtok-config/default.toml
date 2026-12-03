@@ -494,7 +494,7 @@
 # delta_max_ratio  = 0.6                # full file when the diff is not below this fraction
 
 [plugins.json_tree]
-# enabled = false                     # fold repeated nested JSON in old tool results; off until a measurement shows a saving
+# enabled = true                      # fold repeated nested JSON in old tool results when the fold estimates fewer tokens
 
 [plugins.archive]
 # enabled    = true
