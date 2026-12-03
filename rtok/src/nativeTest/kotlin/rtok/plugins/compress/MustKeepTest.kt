@@ -43,6 +43,13 @@ class MustKeepTest {
 }
 
 class LlmTest {
+    @Test fun llmStaysOffAndDiffsStayOutUntilCodeIsSet() {
+        val llm = rtok.config.Config().plugins.compress.llm
+        assertFalse(llm.enabled)
+        assertFalse(llm.code)
+        assertTrue(isCode("diff --git a/x b/x\n@@ -1 +1 @@\n-a\n+b\n"))
+    }
+
     @Test fun diffsAndSourceAreCodeLogsAreNot() {
         assertTrue(isCode("diff --git a/x b/x\n--- a/x\n+++ b/x\n@@ -1 +1 @@\n-a\n+b"))
         assertTrue(isCode("fn a() {\n    let x = 1;\n    x;\n}\n"))

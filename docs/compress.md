@@ -19,6 +19,22 @@ The archive row is unchanged; `expand <id>` returns the original bytes. The live
 (`[plugins.archive] keep_turns`) is never touched.
 
 ## Model summaries (`[plugins.compress.llm]`)
+`enabled` stays false. A summary is a paid call to `model` (default `claude-haiku-4-5`) and the bytes it
+returns are not known until the call returns, so there is no offline saving to turn the default on.
+`code` stays false: `isCode` treats a `diff --git` / `@@` body and a source-shaped body as code, and those
+keep the extractive view so the agent still has the lines it edits against.
+
+Recommended profile when a proxy credential is already on the internal lane and the spend is acceptable:
+
+```toml
+[plugins.compress.llm]
+enabled = true
+code = false   # true also summarises diffs and source
+```
+
+`enabled = false` is the built-in default. `LlmTest.llmStaysOffAndDiffsStayOutUntilCodeIsSet` locks both flags
+and the diff classification.
+
 With `llm.enabled = true` a stored model summary (`archive_summaries`, keyed by archive id and
 `version = sha256(prompt.toml)[..12] + "+" + model`) replaces the extractive view; a missing one is offered
 to the background queue. `prompt.toml` is embedded byte-for-byte (`PromptToml.kt`) so the version key stays stable. `must_keep` spans (paths, identifiers, errors, numbers, commands, ids) guard a summary: one that
