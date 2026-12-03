@@ -714,13 +714,19 @@ data class Endpoint(
     val skills: Boolean = true,
 )
 
+/** Direct tier only: identical prompts, no embedding. */
+const val EMBED_BACKEND_DIRECT = "hash"
+
+/** P29 `hashEmbed` semantic tier (scheme `hash2`). */
+const val EMBED_BACKEND_P29 = "hash2"
+
 @Serializable data class SemanticCache(
     val enabled: Boolean = false,
     val threshold: Float = 0.99f,
     val ttlS: ULong = 300u,
     val maxMessages: UInt = 1u,
     val requireEmptyTools: Boolean = true,
-    val embedBackend: String = "hash",
+    val embedBackend: String = EMBED_BACKEND_DIRECT,
     val cacheByModel: Boolean = true,
     val cacheByProvider: Boolean = true,
 )

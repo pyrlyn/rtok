@@ -515,7 +515,7 @@
 # ttl_s = 300
 # max_messages = 1                      # bifrost uses 3; start stricter for agents
 # require_empty_tools = true
-# embed_backend = "hash"                # "hash" = direct tier only until P29 embeddings
+# embed_backend = "hash"                # "hash" = direct tier only; "hash2" = P29 hashEmbed semantic tier (docs/semantic-cache.md)
 # cache_by_model = true
 # cache_by_provider = true
 

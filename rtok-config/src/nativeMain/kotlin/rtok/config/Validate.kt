@@ -17,7 +17,7 @@ object Validate {
             "plugins.graph.map_rank" to listOf("refs", "pagerank"),
             "plugins.graph.backend" to GRAPH_BACKENDS,
             "proxy.flex.on_429" to listOf("none", "backoff", "default"),
-            "plugins.proxy.semantic_cache.embed_backend" to listOf("hash"),
+            "plugins.proxy.semantic_cache.embed_backend" to listOf(EMBED_BACKEND_DIRECT, EMBED_BACKEND_P29),
         )
     private val UNIT_RATIO_KEYS = listOf("plugins.proxy.semantic_cache.threshold", "plugins.read.delta_max_ratio")
     const val TASK_PREFIX_MAX = 8
