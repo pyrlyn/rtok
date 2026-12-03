@@ -225,8 +225,8 @@ object Validate {
                     errors += "$at: $dotted must be $PROXY_MODE_PASSTHROUGH or $PROXY_MODE_COMPRESS"
                 }
 
-                dotted == "plugins.read.default_mode" && s !in listOf("full", "lines", "map", "signatures") -> {
-                    errors += "$at: $dotted must be full, lines, map, or signatures"
+                dotted == "plugins.read.default_mode" && s !in READ_MODES -> {
+                    errors += "$at: $dotted must be ${READ_MODES.joinToString(", ")}"
                 }
 
                 dotted == "plugins.graph.watch" && s != "off" && s != "notify" -> {
