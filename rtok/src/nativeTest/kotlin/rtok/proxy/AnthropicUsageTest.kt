@@ -5,11 +5,51 @@ package rtok.proxy
 import kotlinx.serialization.json.*
 import kotlin.test.*
 
+/** The edit object must stay under this many added bytes. */
+private const val CONTEXT_EDIT_ADDED_BYTES_MAX = 120
+
+/** Anthropic's default `clear_tool_uses_20250919` trigger: nothing is cleared below this many input tokens. */
+private const val ANTHROPIC_DEFAULT_CLEAR_TRIGGER_TOKENS = 100_000
+
 /** Port of the Wire tests in src/proxy/anthropic.rs. */
 class AnthropicUsageTest {
     @Test fun anthropicReadsBodyAndSseUsage() {
         assertEquals(Usage(3, 0, 0, 2), AnthropicWire.usageFromBody(js("""{"usage":{"input_tokens":3,"output_tokens":2}}""")))
         assertEquals(Usage(0, 0, 4, 0), AnthropicWire.usageFromSse(js("""{"message":{"usage":{"cache_read_input_tokens":4}}}""")))
+    }
+
+    @Test fun contextManagementStaysOffBecauseTheRequestGrows() {
+        assertFalse(
+            rtok.config
+                .Config()
+                .proxy.contextManagement,
+        )
+        val raw = """{"model":"m"}"""
+        val on = AnthropicWire.applyContextEdits(js(raw), true)!!
+        assertEquals(
+            AnthropicWire.CLEAR_TOOL_USES_EDIT,
+            on.jsonObject["context_management"]!!
+                .jsonObject["edits"]!!
+                .jsonArray[0]
+                .jsonObject["type"]!!
+                .jsonPrimitive.content,
+        )
+        val added = on.toString().encodeToByteArray().size - js(raw).toString().encodeToByteArray().size
+        assertTrue(added in 1..CONTEXT_EDIT_ADDED_BYTES_MAX, "added $added")
+    }
+
+    /**
+     * The measurement behind the default: the six-turn agent fixture (103,730 bytes) stays under Anthropic's
+     * default trigger, so the provider would clear nothing, while the edit still adds bytes to every request.
+     */
+    @Test fun sixTurnFixtureIsBelowTheDefaultClearTrigger() {
+        val raw = proxyFixture("anthropic_messages_6turns.json").decodeToString()
+        val body = js(raw)
+        val on = AnthropicWire.applyContextEdits(body, true)!!
+        val added = on.toString().encodeToByteArray().size - body.toString().encodeToByteArray().size
+        assertTrue(added in 1..CONTEXT_EDIT_ADDED_BYTES_MAX, "added $added")
+        val tokens = rtok.estimate(body.toString(), rtok.plugin.sdk.Class.Json, rtok.config.Estimator())
+        assertTrue(tokens < ANTHROPIC_DEFAULT_CLEAR_TRIGGER_TOKENS, "fixture $tokens tokens")
     }
 
     @Test fun contextEditsAreOptInAndNeverOverwrite() {

@@ -3,6 +3,7 @@
 // body is forwarded as it arrived, so the prompt cache keeps hitting.
 package rtok.proxy
 
+import rtok.modes.stripPleasantries
 import rtok.plugin.sdk.*
 import rtok.store.Sanitize
 import rtok.store.SerdeJson
@@ -18,8 +19,9 @@ object Noise {
         val refs: List<BodyRef> = req.toolResults() + req.liveBlobs()
         // Paths are resolved against the current body, so each ref is cleaned in turn.
         for (r in refs) {
-            val (out, hit) = Sanitize.strings(r.content, Sanitize::terminalNoise)
-            if (hit) {
+            val (clean, noise) = Sanitize.strings(r.content, Sanitize::terminalNoise)
+            val (out, polite) = Sanitize.strings(clean, ::stripPleasantries)
+            if (noise || polite) {
                 r.content = out
                 changed = true
             }

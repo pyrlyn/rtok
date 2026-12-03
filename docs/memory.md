@@ -16,6 +16,19 @@ Notes are recalled by title without an LLM extraction step.
 ## Enable / disable
 `[plugins.memory] enabled` (default on). Knobs: `recall_titles`, `recall_tokens`, `prompt_recall` (0 = off), `admit`, `admit_min_chars`, `admit_similarity`, `forget_after_days`, `spawn_brief`, `handoff`, `sync_tokens`, `[plugins.memory.extract]` (off by default; runs the configured `command`).
 
+`[plugins.memory.embed] enabled` stays false. `hybrid` stays true, so once embeddings are on, `mem_search` and prompt recall use RRF of FTS5 and KNN (`rtok-store` `Embed.kt`). `provider = "local"` (the default) embeds with the offline hash. `provider = "http"` posts to `{url}/embeddings` (OpenAI shape: `{"model","input"}` in, `data[0].embedding` out) through the existing Ktor client (`libs/http`, `libs/http-ktor`). No new C library: Linux keeps libcurl via that client (`docs/c-code.md`), macOS keeps the Darwin engine. A text longer than `max_chars` (8000), a non-2xx response, or a vector whose length is not `dimensions` returns null and the search stays FTS5. `api_key_env` names the env var for `Authorization: Bearer`; empty sends no key.
+
+```toml
+[plugins.memory.embed]
+enabled = true
+provider = "http"
+url = "http://127.0.0.1:11434/v1"
+model = "nomic-embed-text"
+dimensions = 768
+```
+
+`HttpEmbedTest` covers the URL, the local default, a 3-float vector, a note over `max_chars`, and a wrong-length vector. `./gradlew :rtok:macosArm64Test --tests rtok.plugins.memory.HttpEmbedTest` (Linux: `linuxX64Test` with `-Prtok.allTargets=true`). Turn it off with `enabled = false` or `provider = "local"`.
+
 ## Test
 `./gradlew :rtok:macosArm64Test --tests 'rtok.plugins.memory.*'` (126 tests).
 
@@ -23,3 +36,7 @@ Notes are recalled by title without an LLM extraction step.
 - `sync --dry-run` prints the unified diff; `--stat` with `--dry-run` prints stat lines and totals instead.
 - Lines print plain (no TTY styling yet).
 - The handoff test with indexed symbol ranges waits for graph (tree-sitter) symbol ranges.
+- `provider = "http"` makes one blocking request per saved note and per search query (10 s connect, 30 s
+  request timeout), with no batching, retry or cache. The endpoint receives the note text, so point it at a
+  local server (for example Ollama) unless the notes may leave the machine.
+- The vector length must equal `dimensions`; a model that returns another length is ignored and search stays FTS5.

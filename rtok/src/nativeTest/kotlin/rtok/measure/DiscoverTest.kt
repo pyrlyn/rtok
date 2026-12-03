@@ -44,11 +44,10 @@ class DiscoverTest {
     @Test fun ranksUncoveredFamiliesByOutputTokens() {
         val bodies = listOf(post("terraform plan", "x".repeat(4000)), post("terraform plan -out p", "x".repeat(2000)), post("ping -c 3 host", "y".repeat(8000)), post("du -sh .", "z"))
         val d = Discover.rank(bodies, settings(), 10)
-        // terraform (6000 B in 2 calls) and ping (8000 B in 1 call): ping reads more.
-        assertEquals(listOf("ping", "terraform", "du"), d.gaps.map { it.family })
-        assertEquals(2L to 6000L, d.gaps[1].calls to d.gaps[1].bytes)
-        assertEquals(1500, d.gaps[1].estTokens)
-        assertEquals("terraform plan", d.gaps[1].example)
+        // terraform is a formatter now. ping (8000 B) still outranks du (1 B).
+        assertEquals(listOf("ping", "du"), d.gaps.map { it.family })
+        assertEquals(4L to 2L, d.scanned to d.covered)
+        assertEquals(1L to 8000L, d.gaps[0].calls to d.gaps[0].bytes)
     }
 
     @Test fun aRuleOrAFormatterMeansCovered() {

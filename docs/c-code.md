@@ -15,6 +15,8 @@ Allowed for now, to move faster, when the Kotlin ecosystem has no equivalent.
 | SQLite | `pyrlyn.kit:db-room` (pyrlyn-kit) via `androidx.sqlite:sqlite-bundled` | The whole store, including FTS5 full-text search | SQLite is C; it ships prebuilt in the dependency, we don't compile it |
 | libcurl (Linux only) | `libs/http-ktor` via `io.ktor:ktor-client-curl` | HTTP client on Linux | Ktor's only Kotlin/Native engine on Linux; macOS uses the Darwin engine (no C) |
 
+Memory HTTP embeddings (`plugins/memory/HttpEmbed.kt`, `provider = "http"`) use this same client. No new C library and no new dependency.
+
 ## Our own C code
 
 Policy: we don't write our own C without necessity. **This list must be updated whenever own C code is added or

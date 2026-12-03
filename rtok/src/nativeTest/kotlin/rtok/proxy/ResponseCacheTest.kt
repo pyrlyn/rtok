@@ -2,6 +2,7 @@
 
 package rtok.proxy
 
+import rtok.config.EMBED_BACKEND_P29
 import rtok.config.SemanticCache
 import rtok.config.envVar
 import kotlin.test.*
@@ -29,6 +30,14 @@ class ResponseCacheTest {
         val cfg = SemanticCache(enabled = true, threshold = 0.99f, embedBackend = "fixture")
         val r = CacheAudit.audit("${envVar("RTOK_FIXTURES")}/p9_semantic_cache_corpus", cfg).getOrThrow()
         assertEquals(0, r.falseHitPairs, "false hits at ${r.hitRate} hit_rate")
+    }
+
+    @Test fun p29HashEmbedAuditHasNoFalseHits() {
+        val cfg = SemanticCache(enabled = true, threshold = 0.99f, embedBackend = EMBED_BACKEND_P29)
+        val r = CacheAudit.audit("${envVar("RTOK_FIXTURES")}/p9_semantic_cache_corpus", cfg, CacheAudit.EmbedSource.P29).getOrThrow()
+        assertEquals(0, r.falseHitPairs, "false hits ${r.falseHitPairs} of ${r.semanticPairs} at ${r.hitRate}")
+        // The measurement behind keeping the tier off: six distinct tasks give no semantic hit, so no saving either.
+        assertEquals(0, r.semanticPairs, "semantic pairs at ${r.hitRate}")
     }
 
     @Test fun anErrorResponseIsNeverCached() {
