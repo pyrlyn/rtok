@@ -10,6 +10,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import rtok.config.Config
 import rtok.config.envVar
 import rtok.mcp.AgentTools
+import rtok.mcp.Wrap
 import rtok.modes.stripPleasantries
 import rtok.otel.i
 import rtok.otel.s
@@ -21,6 +22,7 @@ import rtok.plugin.sdk.Injection
 import rtok.plugin.sdk.PreToolDecision
 import rtok.plugin.sdk.SessionStart
 import rtok.plugins.Registry
+import rtok.plugins.cmd.Settings
 import rtok.store.LockWait
 import rtok.store.Origin
 import rtok.store.Sanitize
@@ -52,15 +54,31 @@ private const val RTOK_TOOL_PREFIX = "mcp__rtok__"
 
 /**
  * Hook work that belongs to other modules (worktree, otel export, MCP result wrapping).
- * Each default does nothing; the owning module replaces it when it lands.
+ * The defaults call the implementations that landed; tests can still replace a slot.
  */
 object HookLinks {
-    var completePendingWorktree: (rt: Runtime, cwd: String, agent: String) -> Unit = { _, _, _ -> }
-    var unlockEndedWorktree: (cwd: String, agent: String) -> Unit = { _, _ -> }
+    var completePendingWorktree: (rt: Runtime, cwd: String, agent: String) -> Unit = { rt, cwd, agent ->
+        rtok.worktree.ClaimStore.completePending(rt.store, cwd, agent)
+    }
+    var unlockEndedWorktree: (cwd: String, agent: String) -> Unit = rtok.worktree.Git::unlockEnded
     var spawnOtelExport: (rt: Runtime) -> Unit = rtok.otel.Export::spawnChild
 
-    /** MCP `shorten_result` for a foreign tool's result under Cursor; true when it shortened [result] in place. */
-    var shortenMcpResult: (rt: Runtime, server: String, tool: String, result: Array<JsonElement>) -> Boolean = { _, _, _, _ -> false }
+    /**
+     * MCP `shorten_result` for a foreign tool's result under Cursor. Rewrites [result] in place and returns true
+     * when [Wrap.shortenResult] cut a content block. The measurement plugin/kind match the wrap path (`archive` / `mcp`).
+     */
+    var shortenMcpResult: (rt: Runtime, server: String, tool: String, result: Array<JsonElement>) -> Boolean = ::shortenForeignMcpResult
+}
+
+private fun shortenForeignMcpResult(
+    rt: Runtime,
+    server: String,
+    tool: String,
+    slot: Array<JsonElement>,
+): Boolean {
+    val cut = (slot.getOrNull(0) as? JsonObject)?.let { Wrap.shortenResult(rt, Settings.fromConfig(rt.config), server, tool, it, "archive", "mcp") }
+    if (cut != null) slot[0] = cut
+    return cut != null
 }
 
 /**

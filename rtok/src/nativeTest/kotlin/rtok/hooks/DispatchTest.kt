@@ -13,16 +13,22 @@ import rtok.config.envVar
 import rtok.mcp.AgentTools
 import rtok.plugin.Runtime
 import rtok.plugin.sdk.Class
+import rtok.store.addPendingWorktree
 import rtok.store.inbox
 import rtok.store.kvSet
 import rtok.store.logsAfter
 import rtok.store.mainAgent
 import rtok.store.measurementCount
+import rtok.store.openWorktreeClaims
+import rtok.store.pendingWorktrees
 import rtok.store.registerAgent
 import rtok.store.sendMessage
 import rtok.store.undelivered
 import rtok.sys.tempDir
 import kotlin.test.*
+
+/** Two hundred lines is the size WrapTest already shows is past the `[mcp]` rule. */
+private const val MCP_RESULT_LINES = 200
 
 class DispatchTest {
     init {
@@ -346,6 +352,57 @@ class DispatchTest {
 
     @Test fun anotherServersToolKeepsItsArguments() {
         assertNull(updated(preTool("mcp__other__read", "caller-other").second))
+    }
+
+    @Test fun sessionStartCompletesAPendingWorktree() {
+        val dir = rtok.sys.canonicalize(rtok.support.tmpDir("hook-claim"))!!
+        try {
+            mem("hook-claim").use { cx ->
+                val path = rtok.sys.canon(dir)
+                cx.cwd = path
+                cx.store.addPendingWorktree(path, "t-hook")
+                val payload = """{"hook_event_name":"SessionStart","session_id":"hook-claim","cwd":"$path","source":"startup"}"""
+                dispatch(payload.encodeToByteArray(), HookInput.parse(payload), cx)
+                assertTrue(cx.store.pendingWorktrees().none { it.first == path }, cx.store.pendingWorktrees().toString())
+                assertTrue(cx.store.openWorktreeClaims().any { it.first == path }, cx.store.openWorktreeClaims().toString())
+            }
+        } finally {
+            rtok.sys.removeDirAll(dir)
+        }
+    }
+
+    @Test fun unlockEndedWorktreeReachesGit() {
+        val dir = rtok.support.tmpDir("hook-unlock")
+        try {
+            val (_, wt) = rtok.support.worktreeLayout(dir)
+            val admin =
+                rtok.sys
+                    .readToString("$wt/.git")
+                    .trim()
+                    .removePrefix("gitdir:")
+                    .trim()
+            rtok.sys.writeString("$admin/locked", "Grok / grok-4.7 | t958 | 2026-10-22 | agent aaaa-1\n")
+            assertFails { HookLinks.unlockEndedWorktree(wt, "aaaa-1") }
+        } finally {
+            rtok.sys.removeDirAll(dir)
+        }
+    }
+
+    @Test fun cursorMcpResultIsShortenedThroughHookLinks() {
+        val text = (1..MCP_RESULT_LINES).joinToString("") { "line $it\n" }
+        val payload =
+            """{"hook_event_name":"PostToolUse","session_id":"hook-mcp","cwd":"/tmp","tool_name":"list","mcp_server_name":"linear","tool_input":{},"tool_response":{"content":[{"type":"text","text":${JsonPrimitive(text)}}]}}"""
+        mem("hook-mcp") { it.copy(hook = it.hook.copy(host = "cursor")) }.use { cx ->
+            val out = dispatch(payload.encodeToByteArray(), HookInput.parse(payload), cx).decodeToString()
+            assertTrue("rtok expand " in out, out)
+            assertTrue(out.length < text.length)
+        }
+        val small =
+            """{"hook_event_name":"PostToolUse","session_id":"hook-mcp-small","cwd":"/tmp","tool_name":"list","mcp_server_name":"linear","tool_input":{},"tool_response":{"content":[{"type":"text","text":"hi\n"}]}}"""
+        mem("hook-mcp-small") { it.copy(hook = it.hook.copy(host = "cursor")) }.use { cx ->
+            val out = dispatch(small.encodeToByteArray(), HookInput.parse(small), cx).decodeToString()
+            assertFalse("rtok expand " in out, out)
+        }
     }
 
     @Test fun cursorMcpTextLosesALeadingPleasantry() {
