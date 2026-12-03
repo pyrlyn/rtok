@@ -57,7 +57,7 @@ fun rewriteSkills(
     return recordRun(skills.filter { it.turn >= a.keepTurns.toInt() }.mapNotNull { rewriteSkill(it, cx) }, cx)
 }
 
-/** T51.1: shrink large JSON dumps / `data:` / base64 payloads from turn 2 up; off by default (`live_blobs`). */
+/** T51.1: shrink large JSON dumps / `data:` / base64 payloads from turn 2 up. On by default (`live_blobs`). */
 fun rewriteBlobs(
     blobs: List<BlobRef>,
     cx: Ctx,

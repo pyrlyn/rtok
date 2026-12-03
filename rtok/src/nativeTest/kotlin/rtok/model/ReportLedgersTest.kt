@@ -48,7 +48,7 @@ class ReportLedgersTest {
         assertEquals(4uL, l.savings.totalRows)
         assertEquals(listOf("expand", "full", "head_tail", "tool_result"), l.savings.kinds)
         assertEquals(listOf("cmd" to "cargo", "read" to "src/a.rs"), l.sinks.rows.map { it.cls to it.sink }, "archive is already shortened")
-        assertEquals("[plugins.read] default_mode = full", l.sinks.rows[1].switch)
+        assertEquals("[plugins.read] default_mode = ${rtok.config.READ_MODE_AUTO}", l.sinks.rows[1].switch)
         assertEquals(listOf(2uL, 1uL, 0uL), l.calls.rows.map { it.calls })
         assertEquals(listOf(4.0, 10.0, null), l.calls.rows.map { it.p50Ms })
         assertEquals(listOf(ReportHook("PreToolUse", 1u), ReportHook("unknown", 1u)), l.calls.hooks)

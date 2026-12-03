@@ -76,8 +76,22 @@ fun pluginStateKey(
     key: String,
 ) = "plugin:$plugin:$key"
 
-/** `[plugins.memory.embed]` as store settings. `provider = "http"` needs an HTTP client (not yet approved), so it stays offline. */
-fun embedSettings(e: MemoryEmbed) = EmbedSettings(e.enabled, e.provider, e.model, e.dimensions, e.hybrid, remote = null)
+/**
+ * `[plugins.memory.embed]` as store settings. `provider = "http"` with a non-empty `url` attaches
+ * [rtok.plugins.memory.HttpEmbedder] (the Ktor client already used by compress and docs). `local`
+ * stays on hash vectors. `enabled` stays false until the operator turns vector search on.
+ */
+fun embedSettings(
+    e: MemoryEmbed,
+    http: rtok.http.HttpClientFactory = rtok.http.ktor.KtorHttp.FACTORY,
+) = EmbedSettings(
+    e.enabled,
+    e.provider,
+    e.model,
+    e.dimensions,
+    e.hybrid,
+    remote = if (e.provider == rtok.plugins.memory.EMBED_PROVIDER_HTTP && e.url.isNotBlank()) rtok.plugins.memory.HttpEmbedder(e, http) else null,
+)
 
 /** Everything a plugin may touch: config, the store, the session. Close it to drop an in-memory scratch dir. */
 class Runtime private constructor(
