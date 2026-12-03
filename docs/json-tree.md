@@ -19,9 +19,12 @@ shaped like an id is always quoted, so it never reads as a reference. Only used 
 fewer tokens; the original is archived and the decision persisted, like `archive`/`toon`.
 
 ## Enable / disable
+On by default. The fold runs only when it estimates fewer tokens than the original JSON, and only
+outside the archive live zone (`keep_turns`).
+
 ```toml
 [plugins.json_tree]
-enabled = false   # off by default
+enabled = false   # pin the previous default
 ```
 
 ## Test
@@ -30,5 +33,8 @@ uses a seeded generator; no new dependency). SHA-1 lives in `rtok-sys`
 (`Sha1`, 2 vectors in the test).
 
 ## Limitations
+- One user turn, or a result inside `keep_turns`, is not folded. A uniform table is left for `toon`.
 - The MCP `shorten_result` path waits for `cmd`/`mcp`.
 - Non-integer numbers print as received.
+- The design fixture in `JsonTreeTest` is the measurement: two of six copies fold under the built-in
+  `keep_turns` and save 170 estimated tokens together. A body that would grow is left unchanged.

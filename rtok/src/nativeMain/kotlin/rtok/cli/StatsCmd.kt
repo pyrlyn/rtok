@@ -57,7 +57,13 @@ val STATS =
         val json = cfg.stats.format == "json"
         when {
             inv.flag("calibrate") -> {
-                inv.io.out(calibrateOrSkip(cfg.estimator) + "\n")
+                val key =
+                    rtok.config
+                        .envVar(CalibrateClient.KEY_ENV)
+                        ?.trim()
+                        ?.ifEmpty { null }
+                val samples = key?.let { CalibrateClient.samples(it, cfg.stats.calibrateSamples.toInt()) }
+                inv.io.out(calibrateOrSkip(cfg.estimator, cfg.plugins.archive.minTokens, samples) + "\n")
             }
 
             inv.flag("cache") -> {

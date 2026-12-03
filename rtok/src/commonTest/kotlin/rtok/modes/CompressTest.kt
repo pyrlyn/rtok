@@ -111,4 +111,11 @@ class CompressTest {
         assertEquals("Assure! Sure! The result.", compressProse("Assure! Sure! The result.", Lite))
         assertEquals("Done.", compressProse("Sure! Sure thing! Done.", Lite))
     }
+
+    @Test fun stripPleasantriesKeepsEverythingElse() {
+        val code = "def f():\n    return  1\n"
+        assertTrue(code === stripPleasantries(code), "untouched text is returned as is")
+        assertEquals("The bug is in auth.\n    indented  line", stripPleasantries("Sure! I'd be happy to help. The bug is in auth.\n    indented  line"))
+        assertEquals("Assure! The result.", stripPleasantries("Assure! The result."))
+    }
 }

@@ -288,6 +288,10 @@ class FormattersTest {
                 "for" to "",
                 "while" to "",
                 "until" to "",
+                "terraform" to "",
+                "xcodebuild" to "",
+                "rust_trace" to "",
+                "yarn" to "",
             )
         for (stem in Formatters.FORMATTER_STEMS) assertTrue(arms.any { it.first == stem }, "$stem missing from arms")
         val parsed = ins().map(::golden).filter { it.argv.isNotEmpty() }

@@ -63,6 +63,27 @@ class NoiseTest {
         assertSame(junk, Noise.strip(AnthropicWire, junk))
     }
 
+    @Test fun leadingPleasantriesLeaveTheToolResult() {
+        val polite = "Sure! I'd be happy to help. The bug is in auth."
+        val body = """{"messages":[{"role":"user","content":[{"type":"tool_result","tool_use_id":"t","content":${j(polite)}}]}]}"""
+        val got = stripped(AnthropicWire, body)
+        val text =
+            got["messages"]!!
+                .jsonArray[0]
+                .jsonObject["content"]!!
+                .jsonArray[0]
+                .jsonObject["content"]!!
+                .jsonPrimitive.content
+        assertEquals("The bug is in auth.", text)
+        assertTrue(text.length < polite.length)
+    }
+
+    @Test fun indentedCodeInAToolResultIsForwardedAsItArrived() {
+        val code = "def f():\n    if x:\n        return  1\n"
+        val body = """{"messages":[{"role":"user","content":[{"type":"tool_result","tool_use_id":"t","content":${j(code)}}]}]}""".encodeToByteArray()
+        assertSame(body, Noise.strip(AnthropicWire, body))
+    }
+
     @Test fun strippingTwiceChangesNothing() {
         val body = """{"messages":[{"role":"user","content":[{"type":"tool_result","tool_use_id":"t","content":${j(noisy)}}]}]}"""
         val once = Noise.strip(AnthropicWire, body.encodeToByteArray())
