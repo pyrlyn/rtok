@@ -16,6 +16,19 @@ Notes are recalled by title without an LLM extraction step.
 ## Enable / disable
 `[plugins.memory] enabled` (default on). Knobs: `recall_titles`, `recall_tokens`, `prompt_recall` (0 = off), `admit`, `admit_min_chars`, `admit_similarity`, `forget_after_days`, `spawn_brief`, `handoff`, `sync_tokens`, `[plugins.memory.extract]` (off by default; runs the configured `command`).
 
+`[plugins.memory.embed] enabled` stays false. `hybrid` stays true, so once embeddings are on, `mem_search` and prompt recall use RRF of FTS5 and KNN (`rtok-store` `Embed.kt`). `provider = "local"` (the default) embeds with the offline hash. `provider = "http"` posts to `{url}/embeddings` (OpenAI shape: `{"model","input"}` in, `data[0].embedding` out) through the existing Ktor client (`libs/http`, `libs/http-ktor`). No new C library: Linux keeps libcurl via that client (`docs/c-code.md`), macOS keeps the Darwin engine. A text longer than `max_chars` (8000), a non-2xx response, or a vector whose length is not `dimensions` returns null and the search stays FTS5. `api_key_env` names the env var for `Authorization: Bearer`; empty sends no key.
+
+```toml
+[plugins.memory.embed]
+enabled = true
+provider = "http"
+url = "http://127.0.0.1:11434/v1"
+model = "nomic-embed-text"
+dimensions = 768
+```
+
+`HttpEmbedTest` covers the URL, the local default, a 3-float vector, a note over `max_chars`, and a wrong-length vector. `./gradlew :rtok:linuxX64Test --tests rtok.plugins.memory.HttpEmbedTest` (macOS: `macosArm64Test`).
+
 ## Test
 `./gradlew :rtok:macosArm64Test --tests 'rtok.plugins.memory.*'` (126 tests).
 
