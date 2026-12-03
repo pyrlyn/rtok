@@ -18,11 +18,17 @@ The agent lane's policy already allows the cache. Other lanes stay off until
 
 ## Enable / disable
 
-`enabled` stays **false**. The P9 corpus audit with its stored orthogonal vectors has 0 false hits
-(`ResponseCacheTest.p9FixtureAuditZeroFalseHits`). Those vectors are not `hashEmbed`. The P29 audit
-(`ResponseCacheTest.p29HashEmbedAuditHasNoFalseHits`) re-embeds the same six requests and requires
-0 false hits at 0.99. Until that test is the basis of a default, the cache stays off: a false hit
-returns another task's answer.
+`enabled` stays **false**, and `embed_backend` stays `"hash"`. Measured on this tree (macOS arm64):
+
+| Audit | Corpus | Ordered pairs | Semantic hits at 0.99 | False hits |
+| --- | --- | --- | --- | --- |
+| `p9FixtureAuditZeroFalseHits` (stored orthogonal vectors) | 6 requests | 30 | 0 | 0 |
+| `p29HashEmbedAuditHasNoFalseHits` (re-embedded with `hashEmbed`) | 6 requests | 30 | 0 | 0 |
+
+Zero false hits is the safety bar, and it holds. Zero semantic hits means the corpus shows no saving
+either, so there is no measured reason to turn the tier on for everyone: a false hit returns another
+task's answer, and a default must be backed by a hit rate on real traffic. Turn it on yourself when
+your own traffic repeats prompts.
 
 Recommended profile after that test is green on your tree:
 
@@ -38,8 +44,8 @@ on exact prompts only.
 
 ## Test
 
-`./gradlew :rtok:linuxX64Test --tests rtok.proxy.ResponseCacheTest --tests rtok.config.ValidateTest.unitRatioKeysAndEmbedBackendAreRangeChecked`
-(macOS: `macosArm64Test`).
+`./gradlew :rtok:macosArm64Test --tests rtok.proxy.ResponseCacheTest :rtok-config:macosArm64Test`
+(Linux: `linuxX64Test` with `-Prtok.allTargets=true`).
 
 ## Limitations
 
