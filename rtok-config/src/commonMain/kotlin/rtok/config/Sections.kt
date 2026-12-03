@@ -704,8 +704,8 @@ data class Endpoint(
     val headLines: UInt = 8u,
     val tailLines: UInt = 4u,
     val tiers: Boolean = false,
-    val liveBlobs: Boolean = false,
-    val skills: Boolean = false,
+    val liveBlobs: Boolean = true,
+    val skills: Boolean = true,
 )
 
 @Serializable data class SemanticCache(

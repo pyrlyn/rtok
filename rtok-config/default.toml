@@ -502,9 +502,9 @@
 # min_tokens = 1500                     # only rewrite tool results above this (estimated)
 # head_lines = 8
 # tail_lines = 4
-# tiers      = false                    # optional L0/L1/L2 depth (OpenViking spec, AGPL-3.0 — rtok does not vendor/link/subprocess; native implementation)
-# live_blobs = false                    # shrink nested JSON dumps + data: blobs in user blocks, never results/system/tools/last-2-turns (opt-in)
-# skills     = false                    # opt-in skill body archiving outside the live zone
+# tiers      = false                    # L0 pointer / L1 extract. Off: on a 6-turn fixture the hot L1 extract is longer than the head/tail pointer. See docs/archive.md.
+# live_blobs = true                     # shrink nested JSON dumps + data: blobs in user blocks, never results/system/tools/last-2-turns
+# skills     = true                     # archive skill bodies outside the live zone
 
 [plugins.proxy]
 # enabled = true                        # the proxy plugin (usage capture); the server itself is [proxy]
