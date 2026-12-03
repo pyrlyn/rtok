@@ -33,6 +33,8 @@ object AnthropicWire : Wire {
     /**
      * Opt-in server-side context editing (T51.2): the default `clear_tool_uses` edit when [enabled] and the
      * caller set no `context_management`. Never overwrites; the new body, or null when unchanged.
+     * The edit adds bytes to the request. The provider's clear is not visible offline, so
+     * `[proxy] context_management` stays false. See docs/context-management.md.
      */
     fun applyContextEdits(
         body: JsonElement,
@@ -42,10 +44,13 @@ object AnthropicWire : Wire {
         return if (!enabled || o == null || "context_management" in o) {
             null
         } else {
-            val edit = buildJsonObject { putJsonArray("edits") { addJsonObject { put("type", "clear_tool_uses_20250919") } } }
+            val edit = buildJsonObject { putJsonArray("edits") { addJsonObject { put("type", CLEAR_TOOL_USES_EDIT) } } }
             JsonObject(o + ("context_management" to edit))
         }
     }
+
+    /** Anthropic context-editing type for clearing old tool results. */
+    const val CLEAR_TOOL_USES_EDIT = "clear_tool_uses_20250919"
 
     private const val SKILL_BODY = "Base directory for this skill: "
 

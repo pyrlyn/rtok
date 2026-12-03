@@ -3,6 +3,7 @@
 // last user message's feature-hashed vector among prompts sharing everything else. Only 2xx is stored.
 package rtok.proxy
 
+import rtok.config.EMBED_BACKEND_DIRECT
 import rtok.config.SemanticCache
 import rtok.plugin.sdk.Measurement
 import rtok.store.SEMANTIC_CACHE_HIT_KIND
@@ -53,7 +54,7 @@ class ResponseCache(
     ): CacheHit? {
         val hash = CacheKey.canonicalHash(prompt).toList()
         val exact = direct[hash]?.takeIf { it.fresh(cfg) }
-        return exact?.let { hit(it, 1f, true) } ?: if (cfg.embedBackend == "hash") null else semanticHit(prompt, cfg)
+        return exact?.let { hit(it, 1f, true) } ?: if (cfg.embedBackend == EMBED_BACKEND_DIRECT) null else semanticHit(prompt, cfg)
     }
 
     private fun semanticHit(
@@ -84,7 +85,7 @@ class ResponseCache(
         direct.entries.removeAll { !it.value.fresh(cfg) }
         semantic.removeAll { it.entry.hash == hash || !it.entry.fresh(cfg) }
         val e = Entry(hash, response.copyOf(), contentType, status, clock.markNow())
-        if (cfg.embedBackend != "hash") semantic += Row(embedVector(prompt), CacheKey.scopeHash(prompt).toList(), e)
+        if (cfg.embedBackend != EMBED_BACKEND_DIRECT) semantic += Row(embedVector(prompt), CacheKey.scopeHash(prompt).toList(), e)
         direct[hash] = e
     }
 

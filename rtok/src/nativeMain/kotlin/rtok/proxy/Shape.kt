@@ -125,7 +125,9 @@ object Shape {
     ): ByteArray {
         val tr = state.cfg.proxy.toolsRewrite
         val result = if (tr.enabled) parse(original)?.let { ToolsRewriter.rewrite(it, tr, state.cfg.estimator) } else null
-        val d = result?.delta ?: return original
+        val d = result?.delta
+        // An unchanged catalog is not a saving. Recording it would show a tools_rewrite row on every tool-bearing request.
+        if (result == null || d == null || !d.changed) return original
         recorded?.let { r ->
             val ref =
                 d.original?.let { tools ->
@@ -138,7 +140,7 @@ object Shape {
             val m = Measurement("proxy", "tools_rewrite", d.beforeBytes.toULong(), d.afterBytes.toULong(), d.estBefore.toUInt(), d.estAfter.toUInt(), ref, r.callId)
             Ledger.measurement(state, r, m, "tools rewrite")
         }
-        return if (d.changed) encode(result.body) else original
+        return encode(result.body)
     }
 
     /** `compress` mode: every enabled plugin's `proxy_filter` over the parsed body (T5.3). */
