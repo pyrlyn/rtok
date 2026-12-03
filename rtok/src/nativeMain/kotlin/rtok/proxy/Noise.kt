@@ -3,6 +3,8 @@
 // body is forwarded as it arrived, so the prompt cache keeps hitting.
 package rtok.proxy
 
+import rtok.modes.PROXY_PROSE_INTENSITY
+import rtok.modes.compressProse
 import rtok.plugin.sdk.*
 import rtok.store.Sanitize
 import rtok.store.SerdeJson
@@ -19,8 +21,10 @@ object Noise {
         // Paths are resolved against the current body, so each ref is cleaned in turn.
         for (r in refs) {
             val (out, hit) = Sanitize.strings(r.content, Sanitize::terminalNoise)
-            if (hit) {
-                r.content = out
+            val base = if (hit) out else r.content
+            val prose = compressProse(base, PROXY_PROSE_INTENSITY)
+            if (hit || prose.length < base.length) {
+                r.content = prose
                 changed = true
             }
         }

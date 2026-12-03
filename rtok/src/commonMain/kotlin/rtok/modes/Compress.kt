@@ -4,6 +4,12 @@ package rtok.modes
 
 enum class CaveIntensity { Lite, Full, Ultra }
 
+/**
+ * Intensity the proxy and the Cursor hook use. Lite strips leading pleasantries and leaves filler, articles,
+ * and fenced code alone. Full and Ultra stay for direct callers.
+ */
+val PROXY_PROSE_INTENSITY = CaveIntensity.Lite
+
 private val PLEASANTRIES =
     listOf(
         "I'd be happy to help you with that.",
