@@ -7,6 +7,14 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class DocumentationTest(unittest.TestCase):
+    def test_testing_guide_matches_gradle_plugins(self):
+        build = (ROOT / "build.gradle.kts").read_text(encoding="utf-8")
+        guide = (ROOT / "docs/testing.md").read_text(encoding="utf-8")
+        for name, plugin in (("Kotlin", 'kotlin("multiplatform")'), ("KSP", 'id("com.google.devtools.ksp")')):
+            with self.subTest(plugin=name):
+                version = re.search(re.escape(plugin) + r' version "([^"]+)"', build).group(1)
+                self.assertIn(f"{name} `{version}`", guide)
+
     def test_local_markdown_links_resolve(self):
         for page in [ROOT / "README.md", ROOT / "toolchain.md", *(ROOT / "docs").rglob("*.md")]:
             for link in re.findall(r"\]\(([^\s)#]+)", page.read_text(encoding="utf-8")):

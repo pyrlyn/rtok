@@ -4,16 +4,16 @@
 Two test styles live side by side in every module, configured once in the root `build.gradle.kts`
 (`subprojects {}` convention):
 - **kotlin.test** (`@Test` classes): existing unit tests keep this form.
-- **Kotest 6.2.6** (`io.kotest` Gradle plugin + KSP `2.2.21-2.0.5`, `kotest-framework-engine` and
+- **Kotest 6.2.6** (`io.kotest` Gradle plugin, `kotest-framework-engine` and
   `kotest-assertions-core` in `commonTest`): new specs (`FunSpec`, `shouldBe`, …). KSP generates the
   native launcher for specs; both kinds run in the same `macosArm64Test` binary and report to the
   same JUnit XML (`build/test-results/macosArm64Test`).
 
 Kotest is a test-only dependency, so it is not wrapped in an adapter.
 
-Toolchain notes: Kotest 6.2.6 brings kotlin-stdlib 2.2.21, so Kotlin is 2.2.21 (from 2.2.20) to
-keep the stdlib and the native compiler in step; after that bump a one-time `./gradlew clean` is
-needed (stale native caches fail at link time with `knifunptr_platform_posix…`). The root
+The [root build](../build.gradle.kts) pins Kotlin `2.4.21` and KSP `2.3.12`.
+After a Kotlin upgrade, run `mise exec -- ./gradlew clean` once to clear stale native
+caches that can fail at link time with `knifunptr_platform_posix…`. The root
 buildscript forces `org.jetbrains:annotations:23.0.0` on the plugin classpath (Dokka vs Gradle's
 embedded-Kotlin pin once KSP joins).
 
