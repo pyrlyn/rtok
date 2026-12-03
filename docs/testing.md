@@ -29,6 +29,7 @@ unaffected). End-to-end CLI tests are a separate task (below).
   Smart tasks enable `-Prtok.wasm=true` when files in `rtok-wasm/` change, including in a full run;
   other changes keep the plugin host opt-in.
   Edits confined to `rtok-e2e/` run `:rtok-e2e:e2eTest` directly.
+  Changes to the embedded Compose UI also select the web server and its CLI consumers.
 
 Measured on the Mac (one edit, warm daemon, seconds):
 

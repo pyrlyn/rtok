@@ -33,11 +33,13 @@ def modules():
     return dirs
 
 def deps(dirs):
-    """Module -> modules it depends on (project(":x") in its build.gradle.kts)."""
+    """Module dependencies include the task that builds the embedded web UI."""
     out = {}
     for p, d in dirs.items():
         f = os.path.join(ROOT, d, "build.gradle.kts")
-        out[p] = set(re.findall(r'project\("(:[\w.-]+)"\)', Path(f).read_text())) if os.path.exists(f) else set()
+        script = Path(f).read_text() if os.path.exists(f) else ""
+        out[p] = set(re.findall(r'project\("(:[\w.-]+)"\)', script))
+        out[p].update(re.findall(r'"(:[\w.-]+):webDist"', script))
     return out
 
 def decide(base):

@@ -57,6 +57,16 @@ class SmartTest(unittest.TestCase):
         self.assertNotIn(":rtok-e2e:macosArm64Test", cmd)
         self.assertNotIn(":rtok:cliTest", cmd)
 
+    def test_embedded_ui_reaches_the_server_and_cli(self):
+        for module in ("rtok-web-compose", "rtok-web-model"):
+            with self.subTest(module=module):
+                changed = [f"{module}/build.gradle.kts"]
+                cmd = self.run_smart(changed)
+                self.assertIn(":rtok-web:macosArm64Test", cmd)
+                self.assertIn(":rtok:cliTest", cmd)
+                self.assertEqual(1, cmd.count(":rtok-e2e:e2eTest"))
+                self.assertIn(":rtok:assemble", self.run_smart(changed, "build"))
+
     def test_unchanged_tree_runs_nothing(self):
         self.assertIsNone(self.run_smart([]))
 
