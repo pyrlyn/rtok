@@ -95,7 +95,7 @@
 # gemini_upstream = "https://generativelanguage.googleapis.com"  # RTOK_GEMINI_UPSTREAM
 # timeout_s       = 600                 # upstream request timeout
 # include_usage   = true                # OpenAI streaming: add stream_options.include_usage when missing
-# context_management = false            # Anthropic /v1/messages only: add clear_tool_uses edit + beta header (opt-in)
+# context_management = false            # Anthropic /v1/messages only: add clear_tool_uses edit + beta header. Recommended profile in docs/context-management.md; the request grows, so the default stays off
 # dry_run         = false               # --dry-run: print effective [proxy] settings and exit, don't serve
 
 [proxy.tools_rewrite]                 # off: request bytes stay identical

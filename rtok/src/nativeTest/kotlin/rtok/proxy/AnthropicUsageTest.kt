@@ -12,6 +12,18 @@ class AnthropicUsageTest {
         assertEquals(Usage(0, 0, 4, 0), AnthropicWire.usageFromSse(js("""{"message":{"usage":{"cache_read_input_tokens":4}}}""")))
     }
 
+    /** The edit object on `{"model":"m"}` must stay under this many added bytes. */
+    private const val CONTEXT_EDIT_ADDED_BYTES_MAX = 120
+
+    @Test fun contextManagementStaysOffBecauseTheRequestGrows() {
+        assertFalse(rtok.config.Config().proxy.contextManagement)
+        val raw = """{"model":"m"}"""
+        val on = AnthropicWire.applyContextEdits(js(raw), true)!!
+        assertEquals(AnthropicWire.CLEAR_TOOL_USES_EDIT, on.jsonObject["context_management"]!!.jsonObject["edits"]!!.jsonArray[0].jsonObject["type"]!!.jsonPrimitive.content)
+        val added = on.toString().encodeToByteArray().size - js(raw).toString().encodeToByteArray().size
+        assertTrue(added in 1..CONTEXT_EDIT_ADDED_BYTES_MAX, "added $added")
+    }
+
     @Test fun contextEditsAreOptInAndNeverOverwrite() {
         assertNull(AnthropicWire.applyContextEdits(js("""{"model":"m"}"""), false))
         val on = AnthropicWire.applyContextEdits(js("""{"model":"m"}"""), true)!!
