@@ -405,6 +405,21 @@ class DispatchTest {
         }
     }
 
+    @Test fun cursorMcpTextLosesALeadingPleasantry() {
+        val polite = "Sure! I'd be happy to help. The issue is closed."
+        val payload =
+            """{"hook_event_name":"PostToolUse","session_id":"cursor-prose","cwd":"/tmp","tool_name":"list_issues","mcp_server_name":"linear","tool_input":{},"tool_response":{"content":[{"type":"text","text":"$polite"}]}}"""
+        mem("cursor-prose") { it.copy(hook = it.hook.copy(host = "cursor")) }.use { cx ->
+            val out = dispatch(payload.encodeToByteArray(), HookInput.parse(payload), cx).decodeToString()
+            assertTrue("The issue is closed." in out, out)
+            assertFalse("I'd be happy" in out, out)
+        }
+        mem("claude-prose") { it }.use { cx ->
+            val out = dispatch(payload.encodeToByteArray(), HookInput.parse(payload), cx).decodeToString()
+            assertFalse("updated_mcp_tool_output" in out, out)
+        }
+    }
+
     @Test fun agentActivityIsToolPlusShortMainArgument() {
         val input = HookInput.parse("""{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"${"x".repeat(100)}","description":"d"}}""")
         assertEquals("Bash: " + "x".repeat(60), agentActivity(input))

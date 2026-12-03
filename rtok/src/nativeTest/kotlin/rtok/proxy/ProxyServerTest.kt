@@ -135,7 +135,7 @@ class ProxyServerTest {
 
     @Test fun healthAndLiveAnswerOnTheirOwnRoutes() {
         ProxyUnderTest.start("health").use { p ->
-            assertEquals("""{"enabled":true,"mode":"passthrough","ok":true,"recording":true}""", get("${p.url}/health").text())
+            assertEquals("""{"enabled":true,"mode":"compress","ok":true,"recording":true}""", get("${p.url}/health").text())
             val live = get("${p.url}/live")
             assertEquals(200, live.status)
             assertTrue(live.text().startsWith("["), live.text())

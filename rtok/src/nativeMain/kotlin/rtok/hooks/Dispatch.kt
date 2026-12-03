@@ -11,6 +11,7 @@ import rtok.config.Config
 import rtok.config.envVar
 import rtok.mcp.AgentTools
 import rtok.mcp.Wrap
+import rtok.modes.stripPleasantries
 import rtok.otel.i
 import rtok.otel.s
 import rtok.plugin.Runtime
@@ -24,6 +25,7 @@ import rtok.plugins.Registry
 import rtok.plugins.cmd.Settings
 import rtok.store.LockWait
 import rtok.store.Origin
+import rtok.store.Sanitize
 import rtok.store.autoAddProject
 import rtok.store.endAgent
 import rtok.store.endSession
@@ -541,10 +543,13 @@ private fun cursorMcpOutput(
     cx: Runtime,
 ): JsonElement? {
     if (cx.config.hook.host != "cursor" || isRtokMcp(input)) return null
-    val result = arrayOf(mcpResult(input.toolResponse ?: return null) ?: return null)
+    val raw = mcpResult(input.toolResponse ?: return null) ?: return null
+    val (compressed, polite) = Sanitize.strings(raw, ::stripPleasantries)
+    val result = arrayOf(compressed)
     val server = input.mcpServerName() ?: "mcp"
     val tool = (input.toolName ?: "tool").removePrefix("MCP:")
-    return if (HookLinks.shortenMcpResult(cx, server, tool, result)) result[0] else null
+    val shortened = HookLinks.shortenMcpResult(cx, server, tool, result)
+    return if (shortened || polite) result[0] else null
 }
 
 private fun injectEvent(

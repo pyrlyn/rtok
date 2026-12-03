@@ -89,7 +89,7 @@
 # enabled         = true                # false = plain reverse proxy (bypass compress/bookkeeping); does NOT stop HTTP
 # bind            = "127.0.0.1"
 # port            = 8790
-# mode            = "passthrough"       # passthrough | compress
+# mode            = "compress"          # compress | passthrough. compress runs archive, toon, compress and noise on the agent lane
 # upstream        = "https://api.anthropic.com"      # RTOK_UPSTREAM; chain behind another proxy for A/B
 # openai_upstream = "https://api.openai.com"         # RTOK_OPENAI_UPSTREAM
 # gemini_upstream = "https://generativelanguage.googleapis.com"  # RTOK_GEMINI_UPSTREAM
@@ -98,9 +98,9 @@
 # context_management = false            # Anthropic /v1/messages only: add clear_tool_uses edit + beta header (opt-in)
 # dry_run         = false               # --dry-run: print effective [proxy] settings and exit, don't serve
 
-[proxy.tools_rewrite]                 # off: request bytes stay identical
-# enabled = false
-# compact_schema = false                # also first-sentence property descriptions + redundant default/examples inside input_schema; originals archived (Measurement.ref_id)
+[proxy.tools_rewrite]                 # agent lane; other lanes stay off until [proxy.lanes.<lane>] tools_rewrite
+# enabled = true
+# compact_schema = true                 # first-sentence property descriptions + redundant default/examples inside input_schema; originals archived (Measurement.ref_id)
 # max_description_tokens = 60           # 0 = no truncate; sentence boundary; estimator Class::Prose
 # allow = []                            # empty = keep all names not in deny
 # deny = []                             # drop these names from tools[]; later calls still forward
@@ -481,7 +481,7 @@
 
 [plugins.read]
 # enabled          = true
-# default_mode     = "full"             # full | lines | map | signatures
+# default_mode     = "auto"             # auto | full | lines | map | signatures. auto: signatures when shorter than the file
 # max_chars        = 20000              # above this, head/tail + archive id
 # native_max_bytes = 32768              # PreToolUse(Read) deny threshold; never below this
 # range_max_lines = 300              # a native Read with limit 1..=N passes the hook; 0 = unranged only
@@ -494,7 +494,7 @@
 # delta_max_ratio  = 0.6                # full file when the diff is not below this fraction
 
 [plugins.json_tree]
-# enabled = false                     # fold repeated nested JSON in old tool results; off until a measurement shows a saving
+# enabled = true                      # fold repeated nested JSON in old tool results when the fold estimates fewer tokens
 
 [plugins.archive]
 # enabled    = true
@@ -502,9 +502,9 @@
 # min_tokens = 1500                     # only rewrite tool results above this (estimated)
 # head_lines = 8
 # tail_lines = 4
-# tiers      = false                    # optional L0/L1/L2 depth (OpenViking spec, AGPL-3.0 — rtok does not vendor/link/subprocess; native implementation)
-# live_blobs = false                    # shrink nested JSON dumps + data: blobs in user blocks, never results/system/tools/last-2-turns (opt-in)
-# skills     = false                    # opt-in skill body archiving outside the live zone
+# tiers      = false                    # L0 pointer / L1 extract. Off: on a 6-turn fixture the hot L1 extract is longer than the head/tail pointer. See docs/archive.md.
+# live_blobs = true                     # shrink nested JSON dumps + data: blobs in user blocks, never results/system/tools/last-2-turns
+# skills     = true                     # archive skill bodies outside the live zone
 
 [plugins.proxy]
 # enabled = true                        # the proxy plugin (usage capture); the server itself is [proxy]
@@ -515,7 +515,7 @@
 # ttl_s = 300
 # max_messages = 1                      # bifrost uses 3; start stricter for agents
 # require_empty_tools = true
-# embed_backend = "hash"                # "hash" = direct tier only until P29 embeddings
+# embed_backend = "hash"                # "hash" = direct tier only; "hash2" = P29 hashEmbed semantic tier (docs/semantic-cache.md)
 # cache_by_model = true
 # cache_by_provider = true
 
@@ -568,7 +568,7 @@
 # enabled    = true
 # max_tokens = 2000                     # per response; beyond it: head + "N more, expand <id>"
 # impact_tokens = 1500                  # impact: files grouped and ranked up to this budget, then "+K files, M refs not shown"; --all or 0 = every row
-# map_tokens = 0                        # SessionStart repo map cap (counts toward the injection budget next to memory.recall_tokens); 0 = off
+# map_tokens = 0                        # SessionStart repo map cap (counts toward the injection budget next to memory.recall_tokens); 0 = off. Recommended profile: 200 (docs/graph.md)
 # map_rank   = "pagerank"               # SessionStart map order: refs = references per name; pagerank = files by personalized PageRank, personalized by recently edited files and the last checkpoint after a compact
 # body_lines = 40                       # symbol(): source lines shown per definition
 # auto_index = true                     # every symbol/callers/impact call walks the tree; false = index once, then `rtok graph index` or the watcher
