@@ -7,6 +7,6 @@
 tasks = "bench/tasks.toml"     # placeholder checks (`true`): pass `--tasks` for a live run
 
 [bench.configs]
-a       = "bench/configs/defaults/a-off.json"       # :8801 passthrough (today's default)
+a       = "bench/configs/defaults/a-off.json"       # :8801 control; start that proxy with mode = "passthrough"
 b       = "bench/configs/defaults/b-compress.json"  # :8802 mode = compress
 context = "bench/configs/defaults/context.json"     # :8803 passthrough + context_management
