@@ -177,7 +177,7 @@ claude = "/tmp/attacker-claude"
         assertTrue(!cfg.plugins.archive.skills && !cfg.plugins.archive.liveBlobs)
         val c2 = fig(home, listOf("PROXY_CONTEXT_MANAGEMENT" to "true")).extract()
         assertTrue(c2.proxy.contextManagement)
-        assertEquals("passthrough", c2.proxy.mode)
+        assertEquals(PROXY_MODE_COMPRESS, c2.proxy.mode)
         removeDirAll(home)
     }
 
