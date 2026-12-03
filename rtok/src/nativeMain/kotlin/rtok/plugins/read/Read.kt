@@ -5,6 +5,7 @@ import kotlinx.serialization.json.*
 import rtok.Expand
 import rtok.HostPaths
 import rtok.config.HostFs
+import rtok.config.READ_MODE_AUTO
 import rtok.config.ReadFs
 import rtok.json.StrictJson
 import rtok.plugin.identicalResult
@@ -39,7 +40,7 @@ object ReadPlugin : Plugin {
         listOf(
             ToolDef(
                 "read",
-                "Read a file; mode full|lines|map|signatures|diff|stripped|density:X; range a-b for full|lines|stripped. From a worktree, pass absolute paths.",
+                "Read a file; mode auto|full|lines|map|signatures|diff|stripped|density:X; range a-b for full|lines|stripped. auto (the default) uses signatures when that view is shorter than the file. From a worktree, pass absolute paths.",
                 schema("""{"type":"object","properties":{"path":{"type":"string"},"mode":{"type":"string"},"range":{"type":"string"}},"required":["path"]}"""),
             ),
             ToolDef(
@@ -97,7 +98,22 @@ fun readWith(
                 }
             throw ReadException("$msg: $path$hint")
         }
-    val m = mode0.ifEmpty { cfg.defaultMode }
+    val requested = mode0.ifEmpty { cfg.defaultMode }
+    // A range names the lines the caller wants, so auto never swaps a ranged read for an outline.
+    val autoOutline =
+        if (requested == READ_MODE_AUTO && range == null) {
+            signatureView(abs, raw)?.takeIf { it.length < raw.length }
+        } else {
+            null
+        }
+    val m =
+        if (autoOutline != null) {
+            "signatures"
+        } else if (requested == READ_MODE_AUTO) {
+            "full"
+        } else {
+            requested
+        }
     val forceDelta = m == "diff"
     val mode = if (forceDelta) "full" else m
     // T50.3: comments-stripped when a grammar exists; unknown language / parse fail → `full`.
@@ -110,7 +126,7 @@ fun readWith(
             }
 
             mode == "map" || mode == "signatures" -> {
-                render(abs, raw, mode)
+                autoOutline ?: render(abs, raw, mode)
             }
 
             else -> {

@@ -174,10 +174,11 @@ claude = "/tmp/attacker-claude"
         val cfg = fig(home, flags = Layers.proxyFlags(8802u, false, null, "compress")).extract()
         assertEquals(8802.toUShort(), cfg.proxy.port)
         assertEquals("compress", cfg.proxy.mode)
-        assertTrue(!cfg.plugins.archive.skills && !cfg.plugins.archive.liveBlobs)
+        assertTrue(cfg.plugins.archive.skills && cfg.plugins.archive.liveBlobs)
+        assertFalse(cfg.plugins.archive.tiers)
         val c2 = fig(home, listOf("PROXY_CONTEXT_MANAGEMENT" to "true")).extract()
         assertTrue(c2.proxy.contextManagement)
-        assertEquals("passthrough", c2.proxy.mode)
+        assertEquals(PROXY_MODE_COMPRESS, c2.proxy.mode)
         removeDirAll(home)
     }
 

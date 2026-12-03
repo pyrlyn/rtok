@@ -14,6 +14,8 @@
 ## Configure and run
 
 - [Configuration](config.md)
+- [Proxy mode](proxy.md)
+- [Tools rewrite](tools-rewrite.md)
 - [Project root and `--since`](config-root.md)
 - [MCP config](mcp-config.md)
 - [Prompt modes](modes.md)
@@ -38,7 +40,8 @@
 - [Plugin runtime](plugin-runtime.md)
 - [WASM plugins](wasm-plugins.md)
 - [archive](archive.md) · [toon](toon.md) · [compress](compress.md) · [checkpoint and inject](checkpoint-inject.md) ·
-  [guard](guard.md) · [cmd](cmd.md) · [docs](docs-plugin.md) · [json_tree](json-tree.md) · [memory](memory.md)
+  [guard](guard.md) · [cmd](cmd.md) · [docs](docs-plugin.md) · [json_tree](json-tree.md) · [memory](memory.md) ·
+  [semantic cache](semantic-cache.md) · [graph](graph.md) · [read](read.md)
 
 
 ## Design and experiments
