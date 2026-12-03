@@ -5,4 +5,5 @@ from `[estimator]`); chars are Unicode code points. Not a billed count.
 **Enable / disable.** Always on; rates configurable via `[estimator]`.
 **Test.** `./gradlew :rtok:macosArm64Test` (TokensTest; TokenSavingsTest holds the `cmd` saving to its floor,
 see [cmd.md](cmd.md)).
-**Limitations.** `stats --calibrate` is a stub returning `skipped`.
+**Limitations.** `stats --calibrate` is a stub returning `skipped`. A real calibration through
+Anthropic `count_tokens` is proposed in #324; see [token-savings.md](token-savings.md#15-stats-calibrate).

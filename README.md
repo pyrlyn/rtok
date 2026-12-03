@@ -52,10 +52,39 @@ steps from the same shared module, and is not used to generate `ci.yml`.
 
 Details: [toolchain.md](toolchain.md#ci).
 
+## Token savings
+
+rtok has 15 token-saving mechanisms across the proxy, the hooks, the MCP tools and the `rtok run`
+output filters. [docs/token-savings.md](docs/token-savings.md) has one section for each: what it
+does, its default, the measured saving, and where the code is. Most are proposed in open pull
+requests that are not merged yet; each section says which PR and what `main` does today.
+
+| # | Mechanism | Default on main | Measured saving |
+| --- | --- | --- | --- |
+| 1 | [Proxy compress mode](docs/token-savings.md#1-proxy-compress-mode) | `passthrough`; `compress` in #310 | at least 8,000 estimated tokens on a 103,730-byte fixture |
+| 2 | [Semantic cache](docs/token-savings.md#2-semantic-cache) | off; off in #314 | none: 0 semantic hits, 0 false hits (6 requests, 30 pairs) |
+| 3 | [Tools rewrite and compact schema](docs/token-savings.md#3-tools-rewrite-and-compact-schema) | off; on in #311 | at least 30% of the `tools[]` JSON on one fixture (test floor) |
+| 4 | [JSON tree folding](docs/token-savings.md#4-json-tree-folding) | off; on in #312 | 170 estimated tokens on the design-tree fixture |
+| 5 | [Archive live blobs and skills](docs/token-savings.md#5-archive-live-blobs-and-skills) | off; on in #313 | 10,296 / 8,514 tokens on six JSON dumps / six skill bodies |
+| 6 | [SessionStart repo map](docs/token-savings.md#6-sessionstart-repo-map) | off; off in #315 | Not measured |
+| 7 | [Read auto mode](docs/token-savings.md#7-read-auto-mode) | `full`; `auto` in #316 | -89% on first reads (2,203,479 -> 236,427 tokens, 1,390 files) |
+| 8 | [Pleasantry strip](docs/token-savings.md#8-pleasantry-strip-compressprose) | not wired; #317 | about 0 (20 characters in 3,915 transcripts) |
+| 9 | [Hook links](docs/token-savings.md#9-hook-links) | no-ops; wired in #318 | Not measured |
+| 10 | [HTTP embeddings for memory](docs/token-savings.md#10-http-embeddings-for-memory) | off; off in #319 | Not measured |
+| 11 | [LLM summaries in compress](docs/token-savings.md#11-llm-summaries-in-compress) | off; off in #320 | Not measured |
+| 12 | [Anthropic context management](docs/token-savings.md#12-anthropic-context-management) | off; off in #321 | none: +69 bytes per request |
+| 13 | [Guard symbol Grep](docs/token-savings.md#13-guard-symbol-grep) | off; off in #322 | 0 tokens (no matching call in 3,915 transcripts) |
+| 14 | [cmd formatters](docs/token-savings.md#14-cmd-formatters) | on; four families added in #323 | 5,143 -> 1,654 bytes (-68%) on 4 fixtures |
+| 15 | [Stats calibrate](docs/token-savings.md#15-stats-calibrate) | stub; works in #324 | Not measured |
+
+Savings are measured on the fixtures and corpora named in the linked sections, not promised for
+every workload.
+
 ## Documentation
 
 All pages, grouped, are listed in [docs/README.md](docs/README.md). The main ones:
 
+- [Token savings](docs/token-savings.md): the 15 mechanisms, defaults and measured savings
 - [Configuration](docs/config.md) and [project root](docs/config-root.md)
 - [Hooks](docs/hooks.md) and [host install (`rtok agents`)](docs/agents.md)
 - [Plugin runtime](docs/plugin-runtime.md) and [WASM plugins](docs/wasm-plugins.md)

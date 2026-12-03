@@ -13,6 +13,7 @@
 
 ## Configure and run
 
+- [Token savings (the 15 mechanisms)](token-savings.md)
 - [Configuration](config.md)
 - [Project root and `--since`](config-root.md)
 - [MCP config](mcp-config.md)
@@ -40,6 +41,10 @@
 - [archive](archive.md) · [toon](toon.md) · [compress](compress.md) · [checkpoint and inject](checkpoint-inject.md) ·
   [guard](guard.md) · [cmd](cmd.md) · [docs](docs-plugin.md) · [json_tree](json-tree.md) · [memory](memory.md)
 
+
+## Comparisons
+
+- [rtok compared with other tools](compare/README.md)
 
 ## Design and experiments
 
