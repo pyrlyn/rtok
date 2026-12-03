@@ -48,10 +48,26 @@ fixture (nothing was invented): `terraform` plan (refresh count, change headers,
 the `Plan:` line), `xcodebuild` (compile count, errors, the build result), `rust_trace` (ranges of
 `ok N` around the panic), and `yarn` (a run of three or more warnings that share a peer-dependency
 suffix). `DiscoverTest.ranksUncoveredFamiliesByOutputTokens` now expects `ping` and `du` only.
-`./gradlew :rtok:linuxX64Test --tests rtok.plugins.cmd.FormattersTest --tests rtok.measure.DiscoverTest`
-(macOS: `macosArm64Test`).
+Golden fixtures, bytes (`rtok/src/commonTest/fixtures/cmd_golden`), before = the rule engine's output on `main`:
+
+| Fixture | Input | Before | After |
+| --- | --- | --- | --- |
+| `terraform_plan` | 3,239 | 830 | 441 |
+| `xcodebuild_build` | 8,148 | 807 | 539 |
+| `rust_trace` | 526 | 321 | 251 |
+| `yarn_install` | 3,874 | 3,185 | 423 |
+| total | 15,787 | 5,143 | 1,654 (-68% vs before) |
+
+There is no per-formatter switch: `[plugins.cmd] enabled = false` (or `rewrite = false`, then run the
+command without `rtok run`) is the off switch, as for the other formatters. Test:
+`./gradlew :rtok:macosArm64Test --tests rtok.plugins.cmd.FormattersTest --tests rtok.measure.DiscoverTest`
+(Linux: `linuxX64Test` with `-Prtok.allTargets=true`).
 
 ## Limitations
+- `terraform`: attribute lines without `->` (new values on create) are dropped, changed attributes are
+  deduplicated across resources, and `-/+` replace lines are not kept (the `# … must be replaced` header and
+  the `Plan:` line are). `yarn`: a collapsed run names the peer dependency, not each package that wants it.
+  `rust_trace` is the golden fixture's own command stem.
 - `cat <code file>` uses the `[cat]` rule instead of a tree-sitter outline, and the re-read delta for
   `cat` is skipped.
 - Windows-only paths (cmd.exe raw args, PowerShell runs) exist as pure functions only; no Windows

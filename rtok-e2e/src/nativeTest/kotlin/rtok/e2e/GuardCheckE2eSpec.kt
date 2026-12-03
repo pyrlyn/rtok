@@ -69,11 +69,12 @@ class GuardCheckE2eSpec :
         }
         test("discover ranks a recorded family no rule covers") {
             Sandbox("discover").use { s ->
-                s.post("""{"command":"terraform plan"}""", "x".repeat(LONG_OUTPUT))
+                // `ping` has no formatter or rule; terraform got one, so it no longer counts as uncovered.
+                s.post("""{"command":"ping -c 1 example.com"}""", "x".repeat(LONG_OUTPUT))
                 s.post("""{"command":"git status"}""", "y")
                 val out = s.rtok("discover").out
                 out shouldContain "bash calls 2  covered 1  unreadable rows 0\n"
-                out shouldContain "terraform"
+                out shouldContain "ping"
                 s.rtok("discover", "--json").out shouldContain "\"est_tokens\": 100"
             }
         }
