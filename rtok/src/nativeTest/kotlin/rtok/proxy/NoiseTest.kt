@@ -78,6 +78,12 @@ class NoiseTest {
         assertTrue(text.length < polite.length)
     }
 
+    @Test fun indentedCodeInAToolResultIsForwardedAsItArrived() {
+        val code = "def f():\n    if x:\n        return  1\n"
+        val body = """{"messages":[{"role":"user","content":[{"type":"tool_result","tool_use_id":"t","content":${j(code)}}]}]}""".encodeToByteArray()
+        assertSame(body, Noise.strip(AnthropicWire, body))
+    }
+
     @Test fun strippingTwiceChangesNothing() {
         val body = """{"messages":[{"role":"user","content":[{"type":"tool_result","tool_use_id":"t","content":${j(noisy)}}]}]}"""
         val once = Noise.strip(AnthropicWire, body.encodeToByteArray())

@@ -4,12 +4,6 @@ package rtok.modes
 
 enum class CaveIntensity { Lite, Full, Ultra }
 
-/**
- * Intensity the proxy and the Cursor hook use. Lite strips leading pleasantries and leaves filler, articles,
- * and fenced code alone. Full and Ultra stay for direct callers.
- */
-val PROXY_PROSE_INTENSITY = CaveIntensity.Lite
-
 private val PLEASANTRIES =
     listOf(
         "I'd be happy to help you with that.",
@@ -186,6 +180,16 @@ private fun Char.isAsciiAlnum() = this in 'a'..'z' || this in 'A'..'Z' || this i
 private fun Char.isAsciiAlpha() = this in 'a'..'z' || this in 'A'..'Z'
 
 private fun String.asciiLower() = buildString { for (c in this@asciiLower) append(if (c in 'A'..'Z') c + 32 else c) }
+
+/**
+ * Leading pleasantries only, for tool output on the proxy and hook paths. Unlike [compressProse] at any
+ * intensity, nothing else is touched: its whitespace cleanup would flatten the indentation of code and YAML
+ * that tool results carry outside fences. Returns [text] itself when there is nothing to strip.
+ */
+fun stripPleasantries(text: String): String {
+    val cut = stripLeadingPleasantries(text)
+    return if (cut.length == text.length) text else cut.trimStart()
+}
 
 private fun stripLeadingPleasantries(text: String): String {
     var rest = text

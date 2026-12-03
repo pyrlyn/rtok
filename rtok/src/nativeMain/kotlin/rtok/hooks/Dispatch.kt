@@ -4,15 +4,13 @@
 package rtok.hooks
 
 import db.isLocked
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import rtok.modes.PROXY_PROSE_INTENSITY
-import rtok.modes.compressProse
 import rtok.config.Config
 import rtok.config.envVar
 import rtok.mcp.AgentTools
+import rtok.modes.stripPleasantries
 import rtok.otel.i
 import rtok.otel.s
 import rtok.plugin.Runtime
@@ -25,6 +23,7 @@ import rtok.plugin.sdk.SessionStart
 import rtok.plugins.Registry
 import rtok.store.LockWait
 import rtok.store.Origin
+import rtok.store.Sanitize
 import rtok.store.autoAddProject
 import rtok.store.endAgent
 import rtok.store.endSession
@@ -527,32 +526,12 @@ private fun cursorMcpOutput(
 ): JsonElement? {
     if (cx.config.hook.host != "cursor" || isRtokMcp(input)) return null
     val raw = mcpResult(input.toolResponse ?: return null) ?: return null
-    val compressed = compressMcpProse(raw)
+    val (compressed, polite) = Sanitize.strings(raw, ::stripPleasantries)
     val result = arrayOf(compressed)
     val server = input.mcpServerName() ?: "mcp"
     val tool = (input.toolName ?: "tool").removePrefix("MCP:")
     val shortened = HookLinks.shortenMcpResult(cx, server, tool, result)
-    return if (shortened || compressed !== raw) result[0] else null
-}
-
-/** Lite pleasantry strip on Cursor MCP `content[].text`. A block that does not shrink is left as it arrived. */
-private fun compressMcpProse(result: JsonElement): JsonElement {
-    val obj = result as? JsonObject ?: return result
-    val blocks = obj["content"] as? JsonArray ?: return result
-    var changed = false
-    val out =
-        blocks.map { block ->
-            val row = block as? JsonObject ?: return@map block
-            val text = (row["text"] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return@map block
-            val cut = compressProse(text, PROXY_PROSE_INTENSITY)
-            if (cut.length < text.length) {
-                changed = true
-                JsonObject(row + ("text" to JsonPrimitive(cut)))
-            } else {
-                block
-            }
-        }
-    return if (changed) JsonObject(obj + ("content" to JsonArray(out))) else result
+    return if (shortened || polite) result[0] else null
 }
 
 private fun injectEvent(
