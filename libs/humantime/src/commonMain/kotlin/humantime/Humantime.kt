@@ -66,7 +66,10 @@ fun parseHumanDuration(text: String): Duration {
             secs = Checked.addExact(secs, nanos / NANOS_PER_SECOND)
             nanos %= NANOS_PER_SECOND
         }
-        if (i < s.length && s[i] == '+') i++
+        if (i < s.length && s[i] == '+') {
+            i++
+            if (i == s.length) throw DurationParseException("expected number at $i")
+        }
     }
     return secs.seconds + nanos.nanoseconds
 }

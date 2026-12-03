@@ -3,6 +3,9 @@
 Installs, updates and removes rtok on supported agent hosts (hooks, MCP, proxy and plugin surfaces).
 
 ## How it works
+Duration filters such as `rtok agents junk clear --older-than` accept groups like
+`1h30m`, `1h 30m` or `1h+30m`. A trailing `+` requires another duration group.
+
 - Every host has a descriptor in `Hosts` (variants: CLI and desktop apps, and what each can carry: `hooks`, `mcp`,
   `proxy`, `plugin`) and an install side in `Agents` (`files`, `installed`, `apply`, `pluginSurfaces`).
 - `AgentsRun.run` (Install.kt) is one install, update or remove:
