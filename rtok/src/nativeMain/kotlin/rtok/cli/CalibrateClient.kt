@@ -22,7 +22,9 @@ object CalibrateClient {
     const val KEY_ENV = "ANTHROPIC_API_KEY"
 
     const val URL = "https://api.anthropic.com/v1/messages/count_tokens"
-    const val MODEL = "claude-3-5-haiku-latest"
+
+    /** Same model as `[plugins.compress.llm]`, so one current model id is maintained, not two. */
+    val MODEL = rtok.config.CompressLlm().model
     const val ANTHROPIC_VERSION = "2023-06-01"
     const val CONNECT_TIMEOUT_MS = 10_000L
     const val REQUEST_TIMEOUT_MS = 30_000L

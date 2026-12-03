@@ -59,18 +59,39 @@ fun calibrateProbe(
     }
 }
 
-/** Chars per token for [samples] of [cls], or [fallback] when none of them counted. */
+/**
+ * Chars per token for [samples] of [cls], or [fallback] when none of them counted. `count_tokens` counts the
+ * whole request, so every sample carries the same message overhead. With two or more probe lengths the rate is
+ * the inverse least-squares slope of tokens over chars, which cancels that overhead; with one length it is the
+ * plain ratio.
+ */
 fun fitClassRate(
     cls: Class,
     samples: List<CalSample>,
     fallback: Float,
 ): Float {
     val rows = samples.filter { it.cls == cls && it.tokens > 0 && it.text.isNotEmpty() }
-    if (rows.isEmpty()) return fallback.coerceAtLeast(MIN_CHARS_PER_TOKEN)
-    val chars = rows.sumOf { it.text.codePointCountCompat().toLong() }
-    val tokens = rows.sumOf { it.tokens.toLong() }
-    if (tokens <= 0L) return fallback.coerceAtLeast(MIN_CHARS_PER_TOKEN)
-    return (chars.toFloat() / tokens.toFloat()).coerceAtLeast(MIN_CHARS_PER_TOKEN)
+    val floor = fallback.coerceAtLeast(MIN_CHARS_PER_TOKEN)
+    val xs = rows.map { it.text.codePointCountCompat().toDouble() }
+    val ys = rows.map { it.tokens.toDouble() }
+    val rate =
+        when {
+            rows.isEmpty() -> {
+                null
+            }
+
+            xs.distinct().size < 2 -> {
+                xs.sum() / ys.sum()
+            }
+
+            else -> {
+                val mx = xs.average()
+                val my = ys.average()
+                val slope = xs.indices.sumOf { (xs[it] - mx) * (ys[it] - my) } / xs.sumOf { (it - mx) * (it - mx) }
+                if (slope > 0.0) 1.0 / slope else null
+            }
+        }
+    return rate?.toFloat()?.coerceAtLeast(MIN_CHARS_PER_TOKEN) ?: floor
 }
 
 fun fitEstimator(

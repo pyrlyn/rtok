@@ -15,12 +15,15 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-class CalibrateClientTest {
-    /** Counted tokens are the probe length divided by this. */
-    private const val CHARS_PER_TOKEN = 2
+/** Counted tokens are the probe length divided by this. */
+private const val CHARS_PER_TOKEN = 2
 
+/** Any count the provider might return; the parser must hand it back unchanged. */
+private const val PROVIDER_INPUT_TOKENS = 12
+
+class CalibrateClientTest {
     @Test fun inputTokensReadsTheProviderField() {
-        assertEquals(12, CalibrateClient.inputTokens("""{"input_tokens":12}"""))
+        assertEquals(PROVIDER_INPUT_TOKENS, CalibrateClient.inputTokens("""{"input_tokens":$PROVIDER_INPUT_TOKENS}"""))
         assertNull(CalibrateClient.inputTokens("""{"error":"no"}"""))
     }
 
