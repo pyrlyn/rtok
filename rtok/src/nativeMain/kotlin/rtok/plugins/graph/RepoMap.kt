@@ -7,6 +7,12 @@ import rtok.plugin.sdk.Injection
 import rtok.plugin.sdk.SessionStart
 import rtok.plugins.checkpoint.lastPaths
 
+/**
+ * Recommended SessionStart cap. The built-in default stays 0: the map is injected text, and a session with no
+ * later symbol reads would only grow. 200 sits beside `memory.recall_tokens` (200) inside `inject.budget_tokens` (800).
+ */
+const val RECOMMENDED_MAP_TOKENS = 200u
+
 internal object RepoMap {
     private const val NANOS = 1_000_000_000L
 

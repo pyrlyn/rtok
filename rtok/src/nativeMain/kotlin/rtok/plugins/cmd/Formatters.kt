@@ -126,6 +126,10 @@ object Formatters {
             "for",
             "while",
             "until",
+            "terraform",
+            "xcodebuild",
+            "rust_trace",
+            "yarn",
         )
 
     fun filterKind(
@@ -484,6 +488,14 @@ object Formatters {
             b == "sqlite3" -> Tables.sqlite3(output)
 
             b == "mise" -> Mise.tidy(output)
+
+            b == "terraform" -> Plans.terraform(output)
+
+            b == "xcodebuild" -> Plans.xcodebuild(output)
+
+            b == "rust_trace" -> Plans.rustTrace(output)
+
+            b == "yarn" -> Plans.yarn(output)
 
             else -> null
         }

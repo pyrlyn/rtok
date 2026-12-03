@@ -164,7 +164,8 @@ class ConfigTest {
 
     @Test fun toolsRewriteDefaultsOverlayAndUnknownKey() {
         val d = ToolsRewrite()
-        assertFalse(d.enabled)
+        assertTrue(d.enabled)
+        assertTrue(d.compactSchema)
         assertEquals(60u, d.maxDescriptionTokens)
         assertTrue(d.allow.isEmpty() && d.deny.isEmpty())
         val cfg = parse("[proxy.tools_rewrite]\nenabled = true\nmax_description_tokens = 40\ndeny = [\"Bash\"]\n")

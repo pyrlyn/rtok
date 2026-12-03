@@ -101,6 +101,12 @@ private fun collision(literal: String) =
 
 private val on: (Config) -> Config = { c -> c.copy(plugins = c.plugins.copy(jsonTree = c.plugins.jsonTree.copy(enabled = true), archive = c.plugins.archive.copy(keepTurns = 0u))) }
 
+/** Two oldest of six user turns, the built-in `keep_turns`. */
+private const val JSON_TREE_OLD_TURN_COUNT = 2
+
+/** Estimated tokens the two folded design trees save under the built-in estimator (measured 170). */
+private const val JSON_TREE_OLD_TURN_SAVED_TOKENS_FLOOR = 170L
+
 private fun toolReq(v: JsonElement) =
     buildJsonObject {
         putJsonArray("messages") {
@@ -362,4 +368,15 @@ class JsonTreeTest {
             assertTrue(tout.content().startsWith(TOON_PREFIX))
             assertFalse(JSON_TREE_PREFIX in tout.content())
         }
+
+    @Test fun theBuiltInDefaultFoldsOldDesignJson() {
+        assertTrue(Config().plugins.jsonTree.enabled)
+        withRuntime("jt-builtin") { cx ->
+            val (ms, _) = filter(toolMessages(prettyText(design())), Ctx(cx))
+            assertEquals(JSON_TREE_OLD_TURN_COUNT, ms.size)
+            ms.forEach { assertTrue(it.estAfter < it.estBefore) }
+            val saved = ms.sumOf { (it.estBefore - it.estAfter).toLong() }
+            assertTrue(saved >= JSON_TREE_OLD_TURN_SAVED_TOKENS_FLOOR, "saved $saved")
+        }
+    }
 }
