@@ -6,7 +6,8 @@ its theme tokens (accent #3B7DF0, gray #8B949E, mono numbers, sans titles, hairl
 `Chart` page and `card` helpers. The row panel below is local because the library has no
 "not measured" rows, floating (waterfall) bars or dates under labels.
 
-Every number comes from the descriptions of pull requests #310-#324 of pyrlyn/rtok (see ITEMS and
+Every number comes from the descriptions of pull requests #310-#324 of pyrlyn/rtok (all merged on
+2026-12-03), from the tests they added, or from the replay bench run named in ITEMS (see
 docs/token-savings.md). Nothing is invented: an item without a measurement is drawn as
 "not measured", never as a zero bar.
 
@@ -44,25 +45,26 @@ THEME_TEXT = {"light": "#5F6872", "dark": "#9AA4AF"}
 # Data. `pct` is the saving as a share of the item's own baseline (None when it cannot be derived).
 # `style`: "solid" = measured figure, "outline" = floor / approx. / derived. `group`: "pct" (a % exists),
 # "abs" (measured in absolute units only, baseline unknown), "none" (not measured).
-# Dates: the PR's merge date if it merged, else its opening date, in Europe/Kyiv (YYYY-MM-DD). No PR
-# description states an own measurement date (#321 only names the day its source docs were checked).
+# Dates: the PR's squash-merge date in Europe/Kyiv (YYYY-MM-DD); the opening date is used only for a PR that
+# has not merged. No PR description states an own measurement date (#321 only names the day its source
+# docs were checked). Item 1's replay figure was measured by running ProxyBenchTest on 2026-12-03.
 # --------------------------------------------------------------------------------------------------
 PR_TIMES = {  # number: (createdAt UTC, mergedAt UTC or None), from `gh pr view N --json createdAt,mergedAt`
     310: ("2026-12-03T10:06:06Z", "2026-12-03T13:40:23Z"),
     311: ("2026-12-03T10:30:00Z", "2026-12-03T13:45:18Z"),
-    312: ("2026-12-03T10:51:12Z", None),
-    313: ("2026-12-03T11:04:16Z", None),
-    314: ("2026-12-03T11:27:21Z", None),
-    315: ("2026-12-03T11:33:16Z", None),
-    316: ("2026-12-03T11:40:55Z", None),
-    317: ("2026-12-03T11:47:52Z", None),
-    318: ("2026-12-03T11:56:19Z", None),
-    319: ("2026-12-03T12:06:15Z", None),
-    320: ("2026-12-03T12:12:04Z", None),
-    321: ("2026-12-03T12:17:40Z", None),
-    322: ("2026-12-03T12:23:24Z", None),
-    323: ("2026-12-03T12:30:34Z", None),
-    324: ("2026-12-03T12:37:24Z", None),
+    312: ("2026-12-03T10:51:12Z", "2026-12-03T13:50:58Z"),
+    313: ("2026-12-03T11:04:16Z", "2026-12-03T13:55:48Z"),
+    314: ("2026-12-03T11:27:21Z", "2026-12-03T14:00:33Z"),
+    315: ("2026-12-03T11:33:16Z", "2026-12-03T14:05:18Z"),
+    316: ("2026-12-03T11:40:55Z", "2026-12-03T14:10:14Z"),
+    317: ("2026-12-03T11:47:52Z", "2026-12-03T14:14:53Z"),
+    318: ("2026-12-03T11:56:19Z", "2026-12-03T14:19:45Z"),
+    319: ("2026-12-03T12:06:15Z", "2026-12-03T14:24:31Z"),
+    320: ("2026-12-03T12:12:04Z", "2026-12-03T14:29:12Z"),
+    321: ("2026-12-03T12:17:40Z", "2026-12-03T14:34:14Z"),
+    322: ("2026-12-03T12:23:24Z", "2026-12-03T14:38:52Z"),
+    323: ("2026-12-03T12:30:34Z", "2026-12-03T14:43:33Z"),
+    324: ("2026-12-03T12:37:24Z", "2026-12-03T14:48:10Z"),
 }
 
 
@@ -78,9 +80,11 @@ def pr_date(pr):
 
 ITEMS = [
     dict(n=1, name="Proxy compress mode", short="proxy compress", pr=310, stage="Proxy: old tool results",
-         group="pct", pct=23.1, lo=23.1, hi=28.9, pct_label="~23-29%", style="outline",
-         detail=">= 8,000 of ~34.6k est. tokens, 6-turn fixture",
-         tip="at least 8,000 fewer estimated tokens on a ~34.6k-token fixture (test floor; ~10,000 by rough count)"),
+         group="pct", pct=92.2, pct_label="-92%", style="solid",
+         detail="10,054 -> 784 est. tokens, replay bench",
+         tip="-92.2%: 10,054 -> 784 estimated tokens over the 10 tool results of the replay fixture messages.json "
+             "(archive + toon + compress, run of ProxyBenchTest on 2026-12-03); on a whole request the 6-turn "
+             "fixture saves at least 8,000 of ~34.6k est. tokens (approx. 23-29%)"),
     dict(n=2, name="Semantic cache", short="semantic cache", pr=314, stage="Proxy: repeated prompts",
          group="pct", pct=0.0, pct_label="0%", style="solid",
          detail="0 hits, 0 false hits (6 requests, 30 pairs)",
@@ -325,7 +329,7 @@ def ranking_chart():
                kicker=KICKER,
                legend=[("measured", OURS), ("floor, approx. or derived", OURS, "outline"), None,
                        ("not measured: no bar", BASE, "outline")],
-               footnote=["Dates: PR merge date if merged, else opening date (Europe/Kyiv). Figures: PR descriptions #310-#324.",
+               footnote=["Dates: PR merge date (Europe/Kyiv). Figures: PR descriptions #310-#324; item 1: replay bench run 2026-12-03.",
                          "Rank 6= is a tie at 0%. Hover a row for its tooltip. Details: docs/token-savings.md."])
     ch.add(RowPanel("Ranking", "Higher is better \u00b7 measured on the fixtures named in the PRs", rows,
                     axis_unit="share of the item's own baseline saved", tick_step=20))
@@ -345,8 +349,8 @@ def items_chart():
                kicker=KICKER,
                legend=[("measured", OURS), ("floor, approx. or derived", OURS, "outline"), None,
                        ("not measured: no bar", BASE, "outline")],
-               footnote=["Estimated tokens use the rtok estimator, not billed counts. Dates: PR merge date if merged, else opening date (Europe/Kyiv).",
-                         "Figures from PR descriptions #310-#324; floors are the lowest value a test accepts."])
+               footnote=["Estimated tokens use the rtok estimator, not billed counts. Dates: PR merge date (Europe/Kyiv).",
+                         "Figures from PR descriptions #310-#324 and the replay bench; floors are the lowest value a test accepts."])
     for title, note, ns in groups:
         rows = [row_for(BY_N[n], True) for n in ns]
         ch.add(RowPanel(title, note, rows, axis_unit="saving as % of the item's own baseline (where measured)",
@@ -376,7 +380,14 @@ def estimate_chart():
          total("after both", "1,654 B \u00b7 ~10.5% of raw", 1654 / 15787 * 100, "10.5%",
                tip="1,654 of 15,787 bytes (derived share)")],
         axis_unit="remaining share of the raw output (derived from measured bytes)", tick_step=25))
-    cards.append(RowPanel("B \u00b7 Proxy request (estimated tokens, 6-turn fixture)", "Floor: the test requires at least this",
+    cards.append(RowPanel("B \u00b7 Proxy: tool results (est. tokens, replay fixture)", "Measured: ProxyBenchTest, 10 tool results",
+        [total("tool results", "10,054 est. tokens \u00b7 measured", 100, "100%", tip="tool_result blocks of rtok/src/commonTest/fixtures/proxy/messages.json, Code-class estimator"),
+         item_row(1, "proxy compress", 100, 784 / 10054 * 100, "-92.2%", "solid",
+                  "10,054 -> 784 est. tokens; archive + toon + compress on the replay fixture, run 2026-12-03"),
+         total("after compress", "784 est. tokens \u00b7 ~7.8%", 784 / 10054 * 100, "7.8%",
+               tip="784 of 10,054 estimated tokens (derived share)")],
+        axis_unit="remaining share of the tool-result tokens (derived from measured tokens)", tick_step=25))
+    cards.append(RowPanel("C \u00b7 Proxy: whole request (est. tokens, 6-turn fixture)", "Floor: the test requires at least this",
         [total("request", "~34.6k est. tokens \u00b7 approx.", 100, "100%", "outline",
                "103,730-byte fixture, estimated at about 34.6k tokens in #321"),
          item_row(1, "proxy compress", 100, 100 - 8000 / 34600 * 100, ">= -23%", "outline",
@@ -384,12 +395,12 @@ def estimate_chart():
          total("after compress", "<= ~26.6k est. tokens \u00b7 approx.", 100 - 8000 / 34600 * 100, "<= ~77%", "outline",
                "34.6k - 8,000; an upper bound because 8,000 is the floor")],
         axis_unit="remaining share of the request tokens (approx.)", tick_step=25))
-    cards.append(RowPanel("C \u00b7 tools[] JSON (GitHub catalog fixture)", "Floor: the test requires at least 30%",
+    cards.append(RowPanel("D \u00b7 tools[] JSON (GitHub catalog fixture)", "Floor: the test requires at least 30%",
         [total("tools[]", "est. tokens \u00b7 baseline = 100%", 100, "100%", tip="catalog of mcp_catalog_github.json (10 or more tools)"),
          item_row(3, "tools rewrite", 100, 70, ">= -30%", "outline", "test floor, exact saving not measured"),
          total("after rewrite", "<= 70% of tools[]", 70, "<= 70%", "outline", "upper bound: 30% is the floor")],
         axis_unit="remaining share of tools[] (floor)", tick_step=25))
-    cards.append(RowPanel("D \u00b7 Reading files (est. tokens, first read of 1,390 files)", "Follow-up reads are not counted",
+    cards.append(RowPanel("E \u00b7 Reading files (est. tokens, first read of 1,390 files)", "Follow-up reads are not counted",
         [total("full reads", "2,203,479 tokens \u00b7 measured", 100, "100%", tip="first read of every tracked file with default_mode = full"),
          item_row(7, "read auto", 100, 236427 / 2203479 * 100, "-89%", "solid", "2,203,479 -> 236,427 est. tokens"),
          total("after auto", "236,427 tokens \u00b7 ~10.7%", 236427 / 2203479 * 100, "10.7%", tip="236,427 of 2,203,479 tokens (derived share)")],
@@ -400,9 +411,9 @@ def estimate_chart():
                kicker="ESTIMATE \u00b7 rtok \u00b7 token savings",
                legend=[("remaining after a stage", OURS), ("removed by a stage", BASE), None,
                        ("outline: floor, approx. or derived", OURS, "outline")],
-               footnote=["The four cards are not summed: they are measured on different data in different units (bytes, tokens), so no single total is claimed.",
-                         "Left out: items 2, 4, 5, 6, 8, 9, 10, 11, 12, 13, 15 (no measured saving, no stated baseline, or an alternative to stage B).",
-                         "Sources: #323 (A), #310 and #321 (B), #311 (C), #316 (D). Dates: merge date if merged, else opening date (Europe/Kyiv)."])
+               footnote=["The five cards are not summed: they are measured on different data in different units (bytes, tokens), so no single total is claimed.",
+                         "Left out: items 2, 4, 5, 6, 8, 9, 10, 11, 12, 13, 15 (no measured saving, no stated baseline, or an alternative to the proxy stages).",
+                         "Sources: #323 (A), replay bench (B), #310 and #321 (C), #311 (D), #316 (E). Dates: PR merge date (Europe/Kyiv)."])
     for c in cards:
         ch.add(c)
     ch.columns = 1

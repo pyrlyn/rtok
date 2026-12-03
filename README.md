@@ -13,17 +13,18 @@ and can proxy model APIs so prompts and tool results use fewer tokens. It includ
   <img alt="Token-saving methods ranked by percent saved; items without a measurement are marked not measured" src="docs/charts/token-savings-ranking-light.svg">
 </picture>
 
-Top 5 by measured % saved (each % is against that method's own baseline, not a share of one session):
+Top 5 by measured % saved (each % is against that method's own baseline, not a share of one session; all merged 2026-12-03):
 
-1. **Read auto mode** (#316): -89%, 2,203,479 -> 236,427 tokens over the first read of 1,390 files; measured 2026-12-03
-2. **cmd formatters** (#323): -68%, 5,143 -> 1,654 bytes of command output on 4 fixtures; measured 2026-12-03
-3. **Tools rewrite + compact schema** (#311): >=30%, floor: the test requires at least 30% fewer `tools[]` tokens; measured 2026-12-03
-4. **Proxy compress mode** (#310): ~23-29%, approx.: at least 8,000 of about 34.6k estimated tokens on the 6-turn fixture; measured 2026-12-03
-5. **Pleasantry strip** (#317): ~0%, about nothing: 20 of 805.7 M characters in 3,915 transcripts; measured 2026-12-03
+1. **Proxy compress mode** (#310): -92.2%, 10,054 -> 784 estimated tokens of tool results on the replay fixture (`ProxyBenchTest`, measured 2026-12-03); on a whole request at least 8,000 of about 34.6k tokens (approx. 23-29%)
+2. **Read auto mode** (#316): -89%, 2,203,479 -> 236,427 tokens over the first read of 1,390 files; merged 2026-12-03
+3. **cmd formatters** (#323): -68%, 5,143 -> 1,654 bytes of command output on 4 fixtures; merged 2026-12-03
+4. **Tools rewrite + compact schema** (#311): >=30%, floor: the test requires at least 30% fewer `tools[]` tokens; merged 2026-12-03
+5. **Pleasantry strip** (#317): ~0%, about nothing: 20 of 805.7 M characters in 3,915 transcripts; merged 2026-12-03
 
 Only the first four have a real measured saving; the fifth is about nothing. Two more methods (JSON tree
-folding, archive live blobs and skills) are measured in absolute tokens only, and five are not measured at all. The full ranking, the per-stage chart and
-an estimated stage-by-stage reduction are in [docs/token-savings.md](docs/token-savings.md).
+folding, archive live blobs and skills) are measured in absolute tokens only, and five are not measured at all.
+How the 15 methods fit together, their defaults on `main`, the full ranking, the per-stage chart and an
+estimated stage-by-stage reduction are in [docs/token-savings.md](docs/token-savings.md).
 
 ## Quick start
 
@@ -73,31 +74,26 @@ Details: [toolchain.md](toolchain.md#ci).
 
 ## Token savings
 
-rtok has 15 token-saving mechanisms across the proxy, the hooks, the MCP tools and the `rtok run`
-output filters. [docs/token-savings.md](docs/token-savings.md) has one section for each: what it
-does, its default, the measured saving, and where the code is. Most are proposed in open pull
-requests that are not merged yet; each section says which PR and what `main` does today.
+rtok has 15 token-saving mechanisms, all merged and described in one place:
+[docs/token-savings.md](docs/token-savings.md). They work at different points of one pipeline:
 
-| Rank | # | Mechanism | Default on main | Measured saving |
-| --- | --- | --- | --- | --- |
-| 1 | 7 | [Read auto mode](docs/token-savings.md#7-read-auto-mode) | `full`; `auto` in #316 | -89% on first reads (2,203,479 -> 236,427 tokens, 1,390 files) |
-| 2 | 14 | [cmd formatters](docs/token-savings.md#14-cmd-formatters) | on; four families added in #323 | 5,143 -> 1,654 bytes (-68%) on 4 fixtures |
-| 3 | 3 | [Tools rewrite and compact schema](docs/token-savings.md#3-tools-rewrite-and-compact-schema) | off; on in #311 | at least 30% of the `tools[]` JSON on one fixture (test floor) |
-| 4 | 1 | [Proxy compress mode](docs/token-savings.md#1-proxy-compress-mode) | `passthrough`; `compress` in #310 | at least 8,000 estimated tokens on a 103,730-byte fixture |
-| 5 | 8 | [Pleasantry strip](docs/token-savings.md#8-pleasantry-strip-compressprose) | not wired; #317 | about 0 (20 characters in 3,915 transcripts) |
-| 6= | 2 | [Semantic cache](docs/token-savings.md#2-semantic-cache) | off; off in #314 | none: 0 semantic hits, 0 false hits (6 requests, 30 pairs) |
-| 6= | 13 | [Guard symbol Grep](docs/token-savings.md#13-guard-symbol-grep) | off; off in #322 | 0 tokens (no matching call in 3,915 transcripts) |
-| 8 | 12 | [Anthropic context management](docs/token-savings.md#12-anthropic-context-management) | off; off in #321 | none: +69 bytes per request |
-| n/a | 4 | [JSON tree folding](docs/token-savings.md#4-json-tree-folding) | off; on in #312 | 170 estimated tokens on the design-tree fixture |
-| n/a | 5 | [Archive live blobs and skills](docs/token-savings.md#5-archive-live-blobs-and-skills) | off; on in #313 | 10,296 / 8,514 tokens on six JSON dumps / six skill bodies |
-| n/a | 6 | [SessionStart repo map](docs/token-savings.md#6-sessionstart-repo-map) | off; off in #315 | Not measured |
-| n/a | 9 | [Hook links](docs/token-savings.md#9-hook-links) | no-ops; wired in #318 | Not measured |
-| n/a | 10 | [HTTP embeddings for memory](docs/token-savings.md#10-http-embeddings-for-memory) | off; off in #319 | Not measured |
-| n/a | 11 | [LLM summaries in compress](docs/token-savings.md#11-llm-summaries-in-compress) | off; off in #320 | Not measured |
-| n/a | 15 | [Stats calibrate](docs/token-savings.md#15-stats-calibrate) | stub; works in #324 | Not measured |
+- **Reads and searches:** `read` returns an outline when it is shorter than the file
+  ([auto mode](docs/token-savings.md#7-read-auto-mode), default); the optional
+  [guard](docs/token-savings.md#13-guard-symbol-grep) answers a one-symbol `Grep` from the graph index.
+- **Command output:** `rtok run` [formatters](docs/token-savings.md#14-cmd-formatters) shrink what a command prints.
+- **Session start and memory:** the [repo map](docs/token-savings.md#6-sessionstart-repo-map) and memory recall share one
+  800-token injection budget; [HTTP embeddings](docs/token-savings.md#10-http-embeddings-for-memory) are optional.
+- **Proxy request:** in `compress` mode (the default) old tool results, JSON, blobs and skills are archived or folded
+  ([1](docs/token-savings.md#1-proxy-compress-mode), [4](docs/token-savings.md#4-json-tree-folding),
+  [5](docs/token-savings.md#5-archive-live-blobs-and-skills), [8](docs/token-savings.md#8-pleasantry-strip),
+  [11](docs/token-savings.md#11-llm-summaries-in-compress)); then `tools[]` is
+  [rewritten](docs/token-savings.md#3-tools-rewrite-and-compact-schema), and the opt-in
+  [context management](docs/token-savings.md#12-anthropic-context-management) and
+  [semantic cache](docs/token-savings.md#2-semantic-cache) apply.
+- **Estimator:** [stats calibrate](docs/token-savings.md#15-stats-calibrate) fits the token estimator every threshold uses.
 
-Savings are measured on the fixtures and corpora named in the linked sections, not promised for
-every workload.
+Savings are measured on the fixtures and corpora named in the linked sections, not promised for every workload;
+items without a measurement say so. See the ranking above for the numbers and dates.
 
 ## Documentation
 

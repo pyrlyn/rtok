@@ -13,7 +13,7 @@
 
 ## Configure and run
 
-- [Token savings (the 15 mechanisms)](token-savings.md)
+- [Token savings (the 15 mechanisms and how they fit together)](token-savings.md)
 - [Configuration](config.md)
 - [Proxy mode](proxy.md)
 - [Tools rewrite](tools-rewrite.md)
