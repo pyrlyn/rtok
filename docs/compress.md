@@ -1,6 +1,6 @@
 # compress plugin
 
-Proxy filter, default on, active only with `proxy.mode = "compress"`
+Proxy filter, default on. It runs when `proxy.mode = "compress"`, which is the built-in default (see [proxy](proxy.md)).
 and `[plugins.compress] enabled = true`. After the lossless `archive` lane has replaced an old tool result
 with an `[archived …]` pointer, compress swaps that pointer (only if it equals the stored decision and the
 result is shorter) for a deterministic extractive summary:
