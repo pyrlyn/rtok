@@ -222,6 +222,22 @@ internal fun importLastSegment(raw: String): String {
     return t.split(':', '.', '/', '\\').lastOrNull { it.isNotEmpty() } ?: t
 }
 
+/**
+ * Signature (or markdown heading) view when the file has definitions.
+ * Null when the only outline would be the unknown-language line dump.
+ */
+fun signatureView(
+    path: String,
+    src: String,
+): String? {
+    if (isMarkdown(path) || isLlmsTxt(path)) {
+        if (markdownHeadings(src).isEmpty() && llmsLinks(src).isEmpty()) return null
+        return render(path, src, "signatures")
+    }
+    if (tags(path, src).none { it.isDef }) return null
+    return render(path, src, "signatures")
+}
+
 /** Definitions as `kind name line`, or verbatim definition lines. */
 fun render(
     path: String,

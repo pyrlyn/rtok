@@ -681,9 +681,15 @@ data class Endpoint(
     val interactiveStems: List<String> = listOf("python", "node", "psql", "sqlite3", "irb", "bash", "sh", "zsh", "docker", "kubectl"),
 )
 
+/** Unspecified `read` calls pick signatures when that view is shorter than the file, otherwise full. */
+const val READ_MODE_AUTO = "auto"
+
+/** Values `[plugins.read] default_mode` accepts. */
+val READ_MODES = listOf("full", "lines", "map", "signatures", READ_MODE_AUTO)
+
 @Serializable data class Read(
     val enabled: Boolean = true,
-    val defaultMode: String = "full",
+    val defaultMode: String = READ_MODE_AUTO,
     val maxChars: UInt = 20000u,
     val nativeMaxBytes: ULong = 32768u,
     val rangeMaxLines: UInt = 300u,
