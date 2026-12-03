@@ -33,13 +33,15 @@ Each plugin can then be switched with `[plugins] <id> = false` like any other. A
 load is reported on stderr and in the log (`error wasm load ...`) and skipped.
 
 ## Test
-`./gradlew wasmTest -Prtok.wasm=true` (`:rtok-wasm`, 5 tests) and the adapter's own tests in pyrlyn-wasm (`./gradlew check` there). The fixture
-`rtok-wasm/src/nativeTest/fixtures/wasm-demo.wasm` is the wasm-demo-guest used by the WASM plugin tests. Rebuild:
+The host tests load the checked-in [wasm-demo.wasm](../rtok-wasm/src/nativeTest/fixtures/wasm-demo.wasm)
+fixture. Run them from the repository root on macOS arm64.
+
 ```sh
-cd ../rtok && CARGO_TARGET_DIR=/tmp/wasm-demo cargo build --locked -p rtok-wasm-demo-guest \
-  --target wasm32-unknown-unknown --release
-cp /tmp/wasm-demo/wasm32-unknown-unknown/release/rtok_wasm_demo_guest.wasm rtok-wasm/src/nativeTest/fixtures/wasm-demo.wasm
+mise exec -- ./gradlew wasmTest -Prtok.wasm=true
 ```
+
+The adapter has its own tests in pyrlyn-wasm (`./gradlew check` there).
+Rebuilding the demo requires the separate Rust source for `rtok-wasm-demo-guest`.
 
 ## Limitations
 - Chasm is an interpreter, so guest calls are slower than a compiled wasm runtime.

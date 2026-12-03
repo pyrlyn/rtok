@@ -4,16 +4,16 @@
 Two test styles live side by side in every module, configured once in the root `build.gradle.kts`
 (`subprojects {}` convention):
 - **kotlin.test** (`@Test` classes): existing unit tests keep this form.
-- **Kotest 6.2.6** (`io.kotest` Gradle plugin + KSP `2.2.21-2.0.5`, `kotest-framework-engine` and
+- **Kotest 6.2.6** (`io.kotest` Gradle plugin, `kotest-framework-engine` and
   `kotest-assertions-core` in `commonTest`): new specs (`FunSpec`, `shouldBe`, …). KSP generates the
   native launcher for specs; both kinds run in the same `macosArm64Test` binary and report to the
   same JUnit XML (`build/test-results/macosArm64Test`).
 
 Kotest is a test-only dependency, so it is not wrapped in an adapter.
 
-Toolchain notes: Kotest 6.2.6 brings kotlin-stdlib 2.2.21, so Kotlin is 2.2.21 (from 2.2.20) to
-keep the stdlib and the native compiler in step; after that bump a one-time `./gradlew clean` is
-needed (stale native caches fail at link time with `knifunptr_platform_posix…`). The root
+The [root build](../build.gradle.kts) pins Kotlin `2.4.21` and KSP `2.3.12`.
+After a Kotlin upgrade, run `mise exec -- ./gradlew clean` once to clear stale native
+caches that can fail at link time with `knifunptr_platform_posix…`. The root
 buildscript forces `org.jetbrains:annotations:23.0.0` on the plugin classpath (Dokka vs Gradle's
 embedded-Kotlin pin once KSP joins).
 
@@ -28,6 +28,9 @@ unaffected). End-to-end CLI tests are a separate task (below).
 - Smart task selection regressions: `python3 -B -m unittest discover -s scripts -p test_smart.py`.
   Smart tasks enable `-Prtok.wasm=true` when files in `rtok-wasm/` change, including in a full run;
   other changes keep the plugin host opt-in.
+  Edits confined to `rtok-e2e/` run `:rtok-e2e:e2eTest` directly.
+  Changes to the embedded Compose UI also select the web server and its CLI consumers.
+  Git paths can contain Unicode and line breaks. A move affects both the source and destination modules.
 
 Measured on the Mac (one edit, warm daemon, seconds):
 
@@ -41,7 +44,7 @@ KSP adds roughly 1.5–3 s per changed test compilation; a full clean `macosArm6
 
 ## CLI tests
 - In-process: `rtok/src/nativeTest/kotlin/rtok/cli/CliSpec.kt` (Kotest, 17) drives `run(args, io)` with a captured `CliIo`; covers parsing (incl. `--since` through a toy spec), usage errors (exit 2), `Error: …` (exit 1), log/project root/config integration. Tests target our `CommandSpec` layer, not Clikt.
-- End-to-end: module `rtok-e2e` (Kotest, 11, no mocks). `./gradlew e2eTest` links `:rtok:linkDebugExecutableMacosArm64`, runs the real `rtok.kexe` in temp dirs (own `RTOK_HOME`/`HOME`/git env) against real git repos (main checkout, worktree, submodule), asserting stdout, stderr, exit code and files written (log, config). Not part of `macosArm64Test` (skipped there). Output: `rtok-e2e/build/e2e/output.txt`.
+- End-to-end: `mise exec -- ./gradlew e2eTest` links `:rtok:linkDebugExecutableMacosArm64` and runs the `rtok-e2e` Kotest suite against the real `rtok.kexe`. The suite checks stdout, stderr, exit codes and files in isolated environments with real Git checkouts, worktrees and submodules. The Kotest summary in `rtok-e2e/build/e2e/output.txt` gives the current test count.
 - Timing (Mac, one edit in `rtok/cli`): `:rtok:macosArm64Test` 7.7–8.8 s, `e2eTest` 7.7 s.
 
 - Native Kotest has no annotation-based config (Kotlin/Native has no runtime annotations).

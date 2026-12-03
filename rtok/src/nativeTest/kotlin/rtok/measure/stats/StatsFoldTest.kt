@@ -260,6 +260,13 @@ class StatsFoldTest {
         assertTrue(after < tokens * 5)
     }
 
+    @Test fun replayCountsOverlappingLargeWindowsOnce() {
+        val tokens = estTokens(utf8Len(content))
+        val all = rp.copy(headLines = content.lines().size)
+        val huge = rp.copy(headLines = Int.MAX_VALUE, tailLines = Int.MAX_VALUE)
+        assertEquals(replayCtt(content, tokens, 5, all), replayCtt(content, tokens, 5, huge))
+    }
+
     @Test fun archiveReplayNeverDoublesShortBodies() {
         val single = "y".repeat(600)
         val tokens = estTokens(600)

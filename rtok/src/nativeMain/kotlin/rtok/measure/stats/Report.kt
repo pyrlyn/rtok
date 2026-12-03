@@ -14,6 +14,7 @@ import kotlinx.serialization.json.encodeToJsonElement
 import rtok.measure.DictionaryRow
 import rtok.measure.Subagents
 import rtok.measure.stats.SortedMap
+import rtok.plugins.archive.lineLimit
 
 private fun obj(vararg pairs: Pair<String, Any?>): JsonObject = JsonObject(pairs.filter { it.second !== Skip }.associate { (k, v) -> k to json(v) })
 
@@ -261,8 +262,8 @@ data class Replay(
                 Replay(
                     archive.keepTurns.toLong(),
                     archive.minTokens.toLong(),
-                    archive.headLines.toInt(),
-                    archive.tailLines.toInt(),
+                    archive.headLines.lineLimit(),
+                    archive.tailLines.lineLimit(),
                     read.nativeMaxBytes.toLong(),
                     guard.windowTurns.toLong(),
                 )

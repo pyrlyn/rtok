@@ -24,6 +24,12 @@ class HumantimeTest {
         assertEquals(90.minutes, parseHumanDuration("1h30min"))
     }
 
+    @Test fun plusRequiresAnotherGroup() {
+        assertEquals(90.minutes, parseHumanDuration("1h+30m"))
+        assertFailsWith<DurationParseException> { parseHumanDuration("1h+") }
+        assertFailsWith<DurationParseException> { parseHumanDuration("1h+30m+  ") }
+    }
+
     @Test fun whitespaceBetweenNumberAndUnit() {
         assertEquals(30.minutes, parseHumanDuration("30 min"))
         assertEquals(2.hours + 5.minutes, parseHumanDuration("2 hours 5 min"))

@@ -9,9 +9,11 @@ of uniform scalar objects (≥ 3 keys, ≥ `min_rows` rows) becomes
   1,x,true
 ```
 
-only when pointer + TOON estimates fewer tokens than the JSON. The original text is archived and the
+only when pointer + TOON estimates fewer tokens than the JSON. A `min_rows` above the
+maximum array size skips new encodings. The original text is archived and the
 decision persisted per `tool_use_id`, so replays are byte-identical and an expanded id stays original.
-Cells that would read back as another type (empty, delimiters, padding, `123`, `true`, `null`) are quoted.
+Cells with delimiters or leading or trailing Unicode whitespace are quoted, as are
+empty strings and strings such as `123`, `true` and `null`.
 Never touches the last `[plugins.archive] keep_turns` turns, nor blocks `archive`/`json_tree` decided.
 
 ## Enable / disable
