@@ -159,7 +159,7 @@ jobs:
     - id: 'step-3'
       uses: jdx/mise-action@6be3c7ed4c21d4f76b208d351d95aac273ebb76d # v5.2.4
       with:
-        version: '2026.11.14'
+        version: '2026.12.0'
     - id: 'step-4'
       uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
       with:
@@ -223,7 +223,7 @@ jobs:
     - id: 'step-3'
       uses: jdx/mise-action@6be3c7ed4c21d4f76b208d351d95aac273ebb76d # v5.2.4
       with:
-        version: '2026.11.14'
+        version: '2026.12.0'
     - id: 'step-4'
       uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
       with:
