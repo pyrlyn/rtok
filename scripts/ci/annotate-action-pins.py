@@ -68,8 +68,8 @@ def annotate(text: str, pins: dict) -> str:
         out_lines.append(line if line.endswith("\n") or line == body else body + nl)
     text = "".join(out_lines)
     text = re.sub(
-        r'^(\s+version:\s+)2026\.11\.14\s*$',
-        r'\1"2026.11.14"',
+        r'^(\s+version:\s+)2026\.12\.0\s*$',
+        r'\1"2026.12.0"',
         text,
         flags=re.M,
     )
