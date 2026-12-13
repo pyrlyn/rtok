@@ -100,6 +100,18 @@ class ClineTest {
         removeDirAll(s.dir)
     }
 
+    @Test fun reinstallKeepsKeysTheHostAddedToTheMcpEntry() {
+        val s = scratch("mcp-keys", yes = true, mcp = true)
+        val cli = s.cfg.setup.cline.mcpPath
+        writeString(cli, """{"mcpServers":{"rtok":{"command":"/old/rtok","args":["mcp"],"autoApprove":["read"],"disabled":false}}}""")
+        s.cline.apply(s.cfg, Kind.Cli, Mode.Install)
+        val text = readToString(cli)
+        assertTrue("\"autoApprove\"" in text && "\"read\"" in text, text)
+        assertTrue("\"disabled\"" in text, text)
+        assertFalse("/old/rtok" in text, text)
+        removeDirAll(s.dir)
+    }
+
     @Test fun clineIsInTheRegistry() {
         assertTrue(Agents.agent("cline") is Cline)
     }

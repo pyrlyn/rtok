@@ -28,6 +28,9 @@ class AgentsFailure(
 ) : RuntimeException(message)
 
 object AgentsRun {
+    /** Starts the line of a host that failed; the CLI exits 1 when one is printed. */
+    const val HOST_FAILED = "error: host "
+
     /** Every host named, or the first unknown name: checked before any backup is taken. */
     fun resolve(
         hosts: List<String>,
@@ -120,7 +123,11 @@ object AgentsRun {
             var done: String? = null
             val wanted = variants(a).filter { want(it.kind) }
             for (v in wanted) {
-                val step = applyOne(cfg, req, a, v, done.takeIf { shared }, env)
+                // One unreadable host file must not abort the hosts after it or hide the blocks before it. A failed
+                // write may have touched a file, so a real run counts it as a change and keeps the backups.
+                val step =
+                    runCatching { applyOne(cfg, req, a, v, done.takeIf { shared }, env) }
+                        .getOrElse { e -> Step("$HOST_FAILED${a.id} (${v.name}): ${e.message}\n", changed = !cfg.setup.dryRun) }
                 out.append(step.text)
                 if (step.applied) done = v.name
                 changed = changed || step.changed

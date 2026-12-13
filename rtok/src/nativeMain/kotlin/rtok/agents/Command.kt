@@ -14,6 +14,9 @@ data class AgentsOutput(
 ) {
     /** T279: a Claude reinstall that removed the old plugin and failed to install the new one must not exit 0. */
     val reinstallFailed: Boolean get() = Claude.REINSTALL_FAILED in out
+
+    /** A host whose files could not be read or written; the others were still applied. */
+    val hostFailed: Boolean get() = out.lineSequence().any { it.startsWith(AgentsRun.HOST_FAILED) }
 }
 
 object AgentsCommand {
