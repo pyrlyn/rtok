@@ -58,10 +58,12 @@ object HostJson {
         edit(apply, path) { root ->
             val keys = key.split('.')
             val have = keys.fold<String, JsonElement?>(root) { o, k -> (o as? JsonObject)?.get(k) }.let { (it as? JsonObject)?.get(name) }
-            if (have != null && withoutDefaultType(have) == withoutDefaultType(entry)) {
+            // Hosts and users add keys of their own to the entry (`autoApprove`, `disabled`, `env`); rtok owns only its own.
+            val merged = (have as? JsonObject)?.let { JsonObject(it + entry) } ?: entry
+            if (have != null && withoutDefaultType(have) == withoutDefaultType(merged)) {
                 root to NO_CHANGES
             } else {
-                setIn(root, keys, name, entry) to "$key.$name: $summary"
+                setIn(root, keys, name, merged) to "$key.$name: $summary"
             }
         }
 
