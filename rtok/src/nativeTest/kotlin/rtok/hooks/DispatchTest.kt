@@ -43,6 +43,11 @@ class DispatchTest {
 
     private fun fixture(name: String) = rtok.sys.readToString("$fixtures/$name")
 
+    @Test fun aDeferredSessionEndKeepsTheHost() {
+        val c = Config()
+        assertEquals(listOf("hook", "SessionEnd", "--host", "cursor"), deferredArgs(c.copy(hook = c.hook.copy(host = "cursor"))))
+    }
+
     @Test fun copilotOutputShapesPrePostBlockAndEmpty() {
         assertEquals(j("{}"), json(copilotOutput(HookOutput())))
         assertEquals(

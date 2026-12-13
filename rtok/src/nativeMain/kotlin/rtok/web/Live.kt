@@ -27,6 +27,13 @@ import rtok.store.graphEventHead
 import rtok.store.graphEventsAfter
 import rtok.store.sessionRow
 import kotlin.concurrent.AtomicInt
+import kotlin.concurrent.AtomicLong
+
+/**
+ * How long after a [LiveCalls.subscribe] the poller keeps running with no collector: a socket sends its first frame
+ * before it starts collecting, and a poller that saw no subscriber in that gap would stop and leave it with no updates.
+ */
+const val SUBSCRIBE_GRACE_MS = 5_000L
 
 /** Events read per poll; a burst larger than this drains over the next polls. */
 private const val FETCH = 2000L
@@ -160,10 +167,12 @@ private fun replayed(
 class LiveCalls(
     private val cfg: () -> Config,
     private val pollMs: Long = POLL_MS,
+    private val graceMs: Long = SUBSCRIBE_GRACE_MS,
 ) : CallsFeed {
     private val initial = cfg()
     private val frames = MutableStateFlow(callsFrame(CallsView.of(CallsStore(initial.plugins.graph), clockMs())))
     private val running = AtomicInt(0)
+    private val subscribedAt = AtomicLong(0L)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     /** The newest event id when `rtok web` started: "since started" counts the events above it. */
@@ -175,6 +184,7 @@ class LiveCalls(
     val polling: Boolean get() = running.value == 1
 
     override suspend fun subscribe(): Pair<String, StateFlow<String>> {
+        subscribedAt.value = clockMs()
         if (running.compareAndSet(0, 1)) {
             var launched = false
             try {
@@ -203,7 +213,7 @@ class LiveCalls(
         try {
             while (true) {
                 delay(pollMs)
-                if (frames.subscriptionCount.value == 0) {
+                if (frames.subscriptionCount.value == 0 && clockMs() - subscribedAt.value >= graceMs) {
                     running.value = 0
                     // A socket that subscribed between the check and the store found the flag still set and started no
                     // poller; take the role back if one did.
