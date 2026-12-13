@@ -63,6 +63,20 @@ class AddRunTest {
         assertEquals(plan.reason, rec.locked)
     }
 
+    @Test fun aTagNamedLikeTheBranchDoesNotMakeItMerged() {
+        val repo = repo("wt-tag-shadow")
+        val (plan, undo) = Add.run(repo, Worktree(), roomy, "t9" to null, OWNER to null, temp = emptyList())
+        undo.keep()
+        writeString("${plan.path}/b.txt", "b\n")
+        git(plan.path, "add", "-A")
+        git(plan.path, "commit", "-q", "-m", "unmerged work")
+        // A tag of the branch's name on the merged base: git would resolve a bare `t9` to it.
+        git(repo, "tag", "t9", "origin/main")
+        val entry = Worktrees.inventory(repo).single { it.record.path == plan.path }
+        assertFalse(entry.merged, "$entry")
+        assertEquals(State.Unmerged, entry.state, "$entry")
+    }
+
     @Test fun aFailedCreateLeavesNothingBehind() {
         val repo = repo("wt-add-undo")
         val broken =

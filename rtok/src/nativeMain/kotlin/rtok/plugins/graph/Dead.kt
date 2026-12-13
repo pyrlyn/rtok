@@ -225,8 +225,9 @@ object Affected {
         val abs = "$root/$rel"
         val src = runCatching { readBytes(abs).decodeToString() }.getOrDefault("")
         val seen = HashSet<String>()
-        return rtok.plugins.read
-            .tags(abs, src)
+        // The index maps suffixes through `[plugins.graph.extensions]`; a grammar that fails skips this file only.
+        val hits = runCatching { rtok.plugins.read.tagsWithExtensions(abs, src, graphCfg(cx).extensions) }.getOrDefault(emptyList())
+        return hits
             .filter { h -> h.isDef && seen.add(h.name) && cx.symbolDefs(key, h.name).any { it.a == rel } }
             .map { it.name }
     }
