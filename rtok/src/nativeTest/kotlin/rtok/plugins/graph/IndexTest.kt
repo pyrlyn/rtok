@@ -177,6 +177,33 @@ class IndexTest {
             removeDirAll(dir)
         }
 
+    /** An event run after a commit records the new HEAD, so answers stop saying the index is behind it. */
+    @Test fun anEventRunAfterACommitRemembersTheNewHead() =
+        withRuntime("event-head") { rt ->
+            val dir = canonicalize(tmpDir("event-head"))!!
+
+            fun git(vararg args: String) {
+                val (c, _) = ProgressRunner("", "git", listOf("-C", dir, "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false") + args).quiet().runCapped(1L shl 20)
+                check(c.exitCode == 0) { "git ${args.toList()}: ${c.stderr.decodeToString()}" }
+            }
+            try {
+                put(dir, "a.rs", "fn first() {}\n")
+                git("init", "-q", "-b", "main")
+                git("add", "-A")
+                git("commit", "-q", "-m", "one")
+                index(rt, dir)
+                val cx = Ctx(rt)
+                assertEquals("", Outline.headStalePrefix(cx, listOf(dir)))
+                put(dir, "a.rs", "fn second() {}\n")
+                git("commit", "-q", "-am", "two")
+                assertNotEquals("", Outline.headStalePrefix(cx, listOf(dir)), "the stored head is the old commit")
+                Index.runChanged(cx, dir, setOf("$dir/a.rs"), Graph())
+                assertEquals("", Outline.headStalePrefix(cx, listOf(dir)))
+            } finally {
+                removeDirAll(dir)
+            }
+        }
+
     /** A relative event path for a vanished file resolves against the root, not the process directory. */
     @Test fun aRelativeEventForADeletedFileDropsItsRows() =
         withRuntime("event-relative") { rt ->

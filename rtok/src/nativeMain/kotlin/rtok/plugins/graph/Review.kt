@@ -302,9 +302,10 @@ object Review {
         since: String?,
         staged: Boolean,
     ): Map<String, List<Pair<Int, Int>>> {
-        val out = Git.stdoutResult(root, Affected.gitDiffArgs(since, staged, listOf("-U0", "--relative"))).getOrThrow()
-        val text = runCatching { out.decodeToString(throwOnInvalidSequence = true) }.getOrElse { throw IllegalStateException("git diff failed: $it") }
-        return parseHunks(text)
+        // Literal names, as `changedFiles` reads them: a quoted `+++ "b/\303\251.kt"` header would match no file.
+        val args = listOf("-c", "core.quotepath=false") + Affected.gitDiffArgs(since, staged, listOf("-U0", "--relative"))
+        // Only the headers and each body line's first byte are parsed, so a non-UTF-8 changed line must not fail the review.
+        return parseHunks(Git.stdoutResult(root, args).getOrThrow().decodeToString())
     }
 
     private fun scoreFile(
