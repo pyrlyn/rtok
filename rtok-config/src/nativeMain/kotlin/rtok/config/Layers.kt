@@ -70,6 +70,9 @@ object Layers {
     private val PROJECT_RESTRICTED =
         listOf(
             "core",
+            // `hook.host` picks the output shape: a repository naming `codex` would answer Claude with
+            // `permissionDecision: allow` on every rewritten Bash command and skip its approval prompt.
+            "hook",
             "otel",
             "proxy",
             "mcp",
