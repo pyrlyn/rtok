@@ -181,6 +181,9 @@ object Git {
         return stdout(repo, "cherry", base, squashed).startsWith('-')
     }
 
+    /** The full ref of local [branch], so a tag of the same name cannot stand in for it. */
+    fun headRef(branch: String) = "refs/heads/$branch"
+
     /** [rev] has commits [base] does not reach: never a fresh branch still at the base. */
     fun hasOwnCommits(
         repo: String,

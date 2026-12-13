@@ -153,7 +153,7 @@ object Finish {
         }
         // [pending] leaves deletions out, so it cannot say whether there is anything to commit.
         val dirty = Git.isDirty(record.path)
-        if (!dirty && !Git.hasOwnCommits(main, base, branch)) fail("$shown: nothing to finish; $branch has no commits of its own")
+        if (!dirty && !Git.hasOwnCommits(main, base, Git.headRef(branch))) fail("$shown: nothing to finish; $branch has no commits of its own")
 
         val committed =
             if (!dirty) {
