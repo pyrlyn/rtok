@@ -96,7 +96,8 @@ object Diffs {
     private fun pathOf(file: File): String {
         val first = file.header[0].removePrefixRepeated("diff --git ")
         val split = first.lastIndexOf(" b/").takeIf { it >= 0 } ?: return first
-        val old = first.substring(0, split).removePrefixRepeated("a/")
+        // One `a/` only: a repository directory named `a` keeps its own.
+        val old = first.substring(0, split).removePrefix("a/")
         val new = first.substring(split + 3)
         return if (old == new) new else "$old -> $new"
     }
