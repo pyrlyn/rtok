@@ -465,8 +465,11 @@ internal fun deferSessionEnd(
             if (cfg.home.isNotEmpty()) put("RTOK_HOME", cfg.home)
             Trace.childEnv()?.let { (k, v) -> put(k, v) }
         }
-    rtok.sys.spawnDetached(exe, listOf("hook", "SessionEnd"), extra, stdin)
+    rtok.sys.spawnDetached(exe, deferredArgs(cfg), extra, stdin)
 }
+
+/** The re-run keeps the host: under the default `claude` it would end a session the real host never had. */
+internal fun deferredArgs(cfg: Config) = listOf("hook", "SessionEnd", "--host", cfg.hook.host)
 
 private fun preTool(
     input: HookInput,

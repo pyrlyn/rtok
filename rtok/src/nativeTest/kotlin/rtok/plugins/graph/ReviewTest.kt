@@ -142,6 +142,26 @@ class ReviewTest {
             }
         }
 
+    @Test fun reviewReadsAChangedLineThatIsNotUtf8() =
+        repo("review-latin1", lib, null) { rt, dir ->
+            // 0xE9 alone is Latin-1 `é`, an invalid UTF-8 sequence.
+            writeBytes("$dir/lib.rs", "fn parse() {\n    let _ = \"caf".encodeToByteArray() + byteArrayOf(0xE9.toByte()) + "\";\n}\n".encodeToByteArray())
+            val out = Review.review(Ctx(rt), dir, "HEAD", false, false)
+            assertTrue(out.contains("lib.rs"), out)
+            assertTrue(out.contains("  L1-"), out)
+        }
+
+    @Test fun reviewKeepsTheHunksOfANonAsciiFileName() =
+        repo("review-unicode-name", lib, null) { rt, dir ->
+            writeString("$dir/é.rs", lib)
+            git(dir, "add", "-A")
+            git(dir, "commit", "-q", "-m", "name")
+            writeString("$dir/é.rs", "fn parse() {\n    let _ = 2;\n}\n")
+            val out = Review.review(Ctx(rt), dir, "HEAD", false, false)
+            assertTrue(out.contains("é.rs"), out)
+            assertTrue(out.contains("  L1-"), out)
+        }
+
     @Test fun reviewOfACleanTreeSaysNoChanges() =
         repo("review-clean", "fn parse() {}\n", null) { rt, dir ->
             assertEquals("no changes\n", Review.review(Ctx(rt), dir, "HEAD", false, false))

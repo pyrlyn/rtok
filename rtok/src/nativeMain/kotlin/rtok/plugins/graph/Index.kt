@@ -211,6 +211,8 @@ object Index {
             dropped = writeChanged(cx, rk, job, parsed, report, dryRun) or dropped
         }
         if (!dryRun) {
+            // Without this a commit the watcher indexed leaves every answer saying the index is behind HEAD.
+            rememberIndexedHead(cx, root)
             cx.rebuildSymbolIdf(rk)
             if (report.inserted > 0 || dropped) runCatching { ranks.refresh(cx, rk) }
         }

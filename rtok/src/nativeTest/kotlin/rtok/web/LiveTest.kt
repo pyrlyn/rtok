@@ -26,6 +26,8 @@ import kotlin.test.assertTrue
 
 private const val FAST_POLL_MS = 20L
 private const val WAIT_MS = 5_000L
+private const val GRACE_MS = 200L
+private const val LATE_POLLS = 10
 private const val SINCE_START = 3
 private const val ENDS = 30
 private const val RATE = 40u
@@ -82,7 +84,7 @@ class LiveTest {
     fun theFirstSubscriberGetsTheCallsSinceStartAndThePollerStopsWhenNobodyListens() {
         val cfg = config("subscribe")
         write(cfg, ev("before", EventPhase.End))
-        val live = LiveCalls({ cfg }, pollMs = FAST_POLL_MS)
+        val live = LiveCalls({ cfg }, pollMs = FAST_POLL_MS, graceMs = GRACE_MS)
         write(cfg, ev("a", EventPhase.End), ev("b", EventPhase.End))
         runBlocking {
             val (first, flow) = live.subscribe()
@@ -97,6 +99,23 @@ class LiveTest {
             listener.cancel()
             withTimeout(WAIT_MS) { while (live.polling) delay(FAST_POLL_MS) }
             assertFalse(live.polling)
+        }
+    }
+
+    @Test
+    fun aSubscriberThatStartsCollectingAfterSeveralPollsStillGetsUpdates() {
+        val cfg = config("late-collector")
+        write(cfg, ev("before", EventPhase.End))
+        val live = LiveCalls({ cfg }, pollMs = FAST_POLL_MS, graceMs = WAIT_MS)
+        runBlocking {
+            val (_, flow) = live.subscribe()
+            // A socket sends its first frame before it collects; a slow send spans several polls.
+            delay(FAST_POLL_MS * LATE_POLLS)
+            assertTrue(live.polling, "the poller waits for the subscriber that has not collected yet")
+            val listener = launch { flow.collect {} }
+            write(cfg, ev("late", EventPhase.End))
+            withTimeout(WAIT_MS) { flow.first { it.contains("\"call\":\"late\"") } }
+            listener.cancel()
         }
     }
 
