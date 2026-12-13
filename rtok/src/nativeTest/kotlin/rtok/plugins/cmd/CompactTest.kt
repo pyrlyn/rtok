@@ -28,6 +28,19 @@ class CompactTest {
             Compact.cargoTest("running 2 tests\ntest x ... ok\ntest y ... ok\n\ntest result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests c\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n"),
         )
 
+    @Test fun cargoTestKeepsTheCrashOfASuiteThatPrintedNoResult() {
+        val out =
+            "running 3 tests\ntest x ... ok\n\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n" +
+                "     Running tests/deep.rs (target/debug/deps/deep-1)\n\nrunning 1 test\n\n" +
+                "thread 'deep' has overflowed its stack\nfatal runtime error: stack overflow\n" +
+                "error: test failed, to rerun pass `--test deep`\n\nCaused by:\n  process didn't exit successfully: `target/debug/deps/deep-1` (signal: 6, SIGABRT: process abort signal)\n"
+        assertEquals(
+            "thread 'deep' has overflowed its stack\nfatal runtime error: stack overflow\nerror: test failed, to rerun pass `--test deep`\n" +
+                "process didn't exit successfully: `target/debug/deps/deep-1` (signal: 6, SIGABRT: process abort signal)\ncargo test: 3 passed (1 suite)",
+            Compact.cargoTest(out),
+        )
+    }
+
     @Test fun cargoTestCompileErrorIsABuildLog() =
         assertEquals(
             "error[E0308]: mismatched types\n --> src/lib.rs:3:5\nerror: could not compile `c` (lib test) due to 1 previous error",
