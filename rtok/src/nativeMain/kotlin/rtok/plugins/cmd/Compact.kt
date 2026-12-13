@@ -175,9 +175,15 @@ object Compact {
         val totals = Totals()
         val failed = ArrayList<String>()
         val bodies = ArrayList<String>()
+        val crashes = ArrayList<String>()
         var inFailures = false
         var inBody = false
         for (line in output.rustLines()) {
+            // A test binary that aborts (stack overflow, signal) prints no `test result:`; only these lines say so.
+            if (crashLine(line)) {
+                crashes += line.trim()
+                continue
+            }
             if (totals.add(line)) {
                 inFailures = false
                 inBody = false
@@ -203,10 +209,18 @@ object Compact {
             return if (compile) cargoBuild(output) else null
         }
         val out = ArrayList(bodies)
+        // With named failures cargo's `error: test failed` repeats them; without, it is the only sign of a crash.
+        out += crashes.filter { failed.isEmpty() || !it.startsWith("error: test failed") }
         if (failed.isNotEmpty()) out += "FAILED: ${failed.joinToString(", ")}"
         out += totals.line()
         return out.joinToString("\n")
     }
+
+    private fun crashLine(line: String): Boolean =
+        line.startsWith("error: test failed") ||
+            line.startsWith("fatal runtime error") ||
+            line.contains("has overflowed its stack") ||
+            line.contains("process didn't exit successfully")
 
     private enum class Section { None, Staged, Unstaged, Untracked, Unmerged }
 
