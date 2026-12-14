@@ -91,7 +91,10 @@ object Shape {
         policy: LanePolicy,
         body: ByteArray,
     ): ByteArray {
-        val compressed = wire?.let { compress(state, it, parsed, recorded, policy, body) } ?: body
+        val compressed =
+            runCatching { wire?.let { compress(state, it, parsed, recorded, policy, body) } ?: body }
+                .onFailure { takeOffered() }
+                .getOrThrow()
         // Drained on every pass so the next request starts empty.
         val offered = takeOffered()
         if (offered.isNotEmpty()) state.summaries?.submit(Auth.fromHeaders(headers, wire?.provider), offered)
@@ -179,7 +182,11 @@ object Shape {
         val req = WireRequest(wire, parsed)
         var changed = false
         for (p in state.registry.enabled().filterNot { skipped(it.manifest().id) }) {
-            for (m in p.proxyFilter(req, Ctx(cx))) {
+            val measurements =
+                runCatching { p.proxyFilter(req, Ctx(cx)) }
+                    .onFailure { cx.log("error", "plugin", p.manifest().id, "proxy_filter panicked: ${it.message ?: it::class.simpleName}") }
+                    .getOrNull() ?: continue
+            for (m in measurements) {
                 changed = true
                 runCatching { cx.record(m) }.onFailure { state.log(recorded.session, recorded.callId, "error", "measurement: ${it.message}") }
             }
