@@ -113,6 +113,7 @@ internal fun ageDays(
 /** A recursive mutex: one connection, one caller at a time (Rust `Mutex<SqliteConnection>`). */
 internal class ConnLock {
     private val m = nativeHeap.alloc<pthread_mutex_t>()
+    private val destroyed = kotlin.concurrent.AtomicInt(0)
 
     init {
         memScoped {
@@ -132,6 +133,19 @@ internal class ConnLock {
             pthread_mutex_unlock(m.ptr)
         }
     }
+
+    /** Runs [body] once under the lock, then destroys and frees the native mutex. */
+    fun closeWith(body: () -> Unit) {
+        if (!destroyed.compareAndSet(0, 1)) return
+        pthread_mutex_lock(m.ptr)
+        try {
+            body()
+        } finally {
+            pthread_mutex_unlock(m.ptr)
+            pthread_mutex_destroy(m.ptr)
+            nativeHeap.free(m)
+        }
+    }
 }
 
 class Store private constructor(
@@ -146,7 +160,7 @@ class Store private constructor(
 
     internal fun <T> conn(body: (Db) -> T): T = lock.with { body(db) }
 
-    override fun close() = db.close()
+    override fun close() = lock.closeWith { db.close() }
 
     companion object {
         private var longMigrate: ((String, () -> Int) -> Int)? = null

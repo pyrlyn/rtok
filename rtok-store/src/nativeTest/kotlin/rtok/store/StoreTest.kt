@@ -480,4 +480,10 @@ class StoreTest {
         assertEquals(listOf(other), ids("q", paths, 5u))
         assertTrue(ids("p", emptyList(), 5u).isEmpty())
     }
+
+    @Test fun storeCloseIsIdempotent() {
+        val s = Store.openInMemory()
+        s.close()
+        s.close()
+    }
 }
