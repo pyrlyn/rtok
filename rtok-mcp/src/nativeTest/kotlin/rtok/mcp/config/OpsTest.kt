@@ -246,4 +246,16 @@ class EditorsTest {
         apply(s, Mode.Remove, ctx, fs, ::isRtokBin)
         assertEquals("[profiles.a]\nk = 1\n", fs.read(s.configPath))
     }
+
+    @Test fun tomlHeaderCommentContainingBracketsStillMatchesSection() {
+        val s = spec(Format.Toml, "mcp_servers", EntryShape.Command)
+        val before = "[mcp_servers.rtok] # managed by [rtok]\ncommand = \"/old/rtok\"\nargs = [\"mcp\"]\n\n[profiles.a]\nk = 1\n"
+        val fs = MemFs()
+        fs.write(s.configPath, before)
+        assertIs<Report.Wrote>(apply(s, Mode.Install, ctx, fs, ::isRtokBin))
+        val after = fs.read(s.configPath)!!
+        assertEquals(1, after.lines().count { it.startsWith("[mcp_servers.rtok]") }, after)
+        assertIs<Report.Wrote>(apply(s, Mode.Remove, ctx, fs, ::isRtokBin))
+        assertEquals("[profiles.a]\nk = 1\n", fs.read(s.configPath))
+    }
 }
