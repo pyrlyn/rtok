@@ -47,7 +47,7 @@ fun normalize(
         if (c == "..") {
             if (out.isNotEmpty() && out.last() != "/" && out.last() != "..") {
                 out.removeAt(out.size - 1)
-            } else if (out.isEmpty()) {
+            } else if (out.isEmpty() || out.last() == "..") {
                 out += c
             }
         } else {

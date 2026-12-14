@@ -93,4 +93,11 @@ class FsTest {
         }
         assertNull(entryKind(parent(path)!!))
     }
+
+    @Test fun normalizeKeepsConsecutiveLeadingParentSegmentsAndClampsAtRoot() {
+        assertEquals("../../a", normalize("", "../../a"))
+        assertEquals("../../b", normalize("a", "../../../b"))
+        assertEquals("..", normalize("a", "../.."))
+        assertEquals("/b", normalize("/", "../../../b"))
+    }
 }
