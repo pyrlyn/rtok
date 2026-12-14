@@ -76,6 +76,15 @@ class NoiseTest {
                 .jsonPrimitive.content
         assertEquals("The bug is in auth.", text)
         assertTrue(text.length < polite.length)
+        val bare = """{"messages":[{"role":"user","content":[{"type":"tool_result","tool_use_id":"t","content":"Sure!"}]}]}""".encodeToByteArray()
+        assertSame(bare, Noise.strip(AnthropicWire, bare))
+    }
+
+    @Test fun userPromptsKeepLeadingPleasantries() {
+        for (msg in listOf("Sure!", "Of course. Fix auth.")) {
+            val body = """{"messages":[{"role":"user","content":[{"type":"text","text":${j(msg)}}]}]}""".encodeToByteArray()
+            assertSame(body, Noise.strip(AnthropicWire, body), msg)
+        }
     }
 
     @Test fun indentedCodeInAToolResultIsForwardedAsItArrived() {
