@@ -6,7 +6,7 @@ min_version = "2026.11.14"
 
 [tools]
 java = "temurin-25.0.5+8.0.LTS"   # JDK for Gradle and the Kotlin daemon
-kotlin = "2.4.21"                 # CLI compiler for release.main.kts; matches the Gradle plugin
+kotlin = "2.5.0"                 # CLI compiler for release.main.kts; matches the Gradle plugin
 gradle = "9.9.3"                  # same as the wrapper
 python = "3.12.15"                # scripts/smart.py, coverage, size_check, and scripts unit tests
 rust = "1.99.1"                   # builds the Rust wasm demo guest (wasm32-unknown-unknown) used by WASM plugin tests
