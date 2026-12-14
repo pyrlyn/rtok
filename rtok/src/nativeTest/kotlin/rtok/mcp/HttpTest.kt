@@ -121,8 +121,18 @@ class HttpTest {
         assertEquals(Http.LOOPBACK_HOSTS, wide.allowedHosts)
         assertTrue(wide.allowedOrigins.isEmpty())
         assertFailsWith<Http.HttpSetupException> { Http.PublicUrl.parse("ftp://x") }
+        assertFailsWith<Http.HttpSetupException> { Http.PublicUrl.parse("https://[2001:db8::1/mcp") }
         assertNull(Http.PublicUrl.parse(""))
         assertEquals("https://h.example:8443", Http.PublicUrl.parse("https://H.example:8443/x")?.origin)
+        val v6 = Http.PublicUrl.parse("https://[2001:DB8::1]:8443/mcp")!!
+        assertEquals("2001:db8::1", v6.host)
+        assertEquals("https://[2001:db8::1]:8443", v6.origin)
+        val cfg = cfg("http-v6-public")
+        Http.httpServer(cfg).use { server ->
+            val ep = Http.Endpoint(server, token, Http.transport(Http.Addr.parse("127.0.0.1:8791"), v6))
+            val ok = ep.handle(post("""{"jsonrpc":"2.0","id":1,"method":"ping"}""", "host" to "[2001:db8::1]:8443", "origin" to "https://[2001:db8::1]:8443"))
+            assertEquals(200, ok.status)
+        }
     }
 
     @Test fun addrsParseLikeASocketAddr() {
