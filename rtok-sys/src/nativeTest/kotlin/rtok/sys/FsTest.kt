@@ -100,4 +100,8 @@ class FsTest {
         assertEquals("..", normalize("a", "../.."))
         assertEquals("/b", normalize("/", "../../../b"))
     }
+
+    @Test fun tryWriteFdReturnsFalseOnInvalidDescriptor() {
+        assertFalse(tryWriteFd(-1, "x".encodeToByteArray()))
+    }
 }

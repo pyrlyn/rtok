@@ -40,6 +40,7 @@ import rtok.plugins.jsontree.foldJson
 import rtok.shortId
 import rtok.sys.PipedChild
 import rtok.sys.rustLines
+import rtok.sys.tryWriteFd
 import rtok.sys.writeFd
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -327,11 +328,7 @@ object Wrap {
 
     private fun method(msg: JsonElement?): String? = ((msg as? JsonObject)?.get("method") as? JsonPrimitive)?.takeIf { it.isString }?.content
 
-    private fun writeOut(bytes: ByteArray): Boolean =
-        runCatching {
-            writeFd(1, bytes)
-            true
-        }.getOrDefault(false)
+    private fun writeOut(bytes: ByteArray): Boolean = tryWriteFd(1, bytes)
 
     /**
      * Requests one peer sent and the other has not answered, keyed by the id's JSON text (`1` ≠ `"1"`).
@@ -426,8 +423,9 @@ object Wrap {
         val shown = shortId(id)
         jsonTreeFold(cx, rule, tool, text, id)?.let { return it }
         val cut = Rules.apply(settings, text, 0, rule, shown)
-        if (cut.utf8Len() >= text.utf8Len()) return null
         val printed = "$cut\n[rtok $shown · $lines lines · expand: rtok expand $shown]"
+        // Trailer adds bytes; never replace a block with a longer string.
+        if (printed.utf8Len() >= text.utf8Len()) return null
         runCatching {
             cx.record(
                 Measurement(plugin, kind, text.utf8Len(), printed.utf8Len(), cx.estimate(text, Class.Code), cx.estimate(printed, Class.Code), "$server/$tool:$id"),
