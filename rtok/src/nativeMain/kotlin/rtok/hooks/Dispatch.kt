@@ -171,7 +171,7 @@ internal fun dispatchOwnedStrict(
         else -> if (input.hookEventName.isEmpty()) input.hookEventName = event
     }
     // The call row keeps an adapted host's input in Claude's field names (T262.5); Claude's stays byte-identical.
-    val adapted = h in setOf("grok", "copilot", "cursor", "gemini", "codewhale", "cline", "devin")
+    val adapted = h in setOf("grok", "copilot", "cursor", "gemini", "codewhale", "cline", "devin", "commandcode")
     val stored = if (adapted) input.encode().encodeToByteArray() else stdin
     val session = resolveSession(input.sessionId, cfg.core.sessionEnv, env)
     val wait = if (env(DEFERRED_ENV) != null) LockWait.STEADY else HOOK_LOCK_WAIT
