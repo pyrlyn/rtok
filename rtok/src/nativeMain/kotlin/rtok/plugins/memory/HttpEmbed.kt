@@ -40,7 +40,7 @@ class HttpEmbedder(
     private val cfg: MemoryEmbed,
     private val http: HttpClientFactory,
 ) : TextEmbedder {
-    override fun embed(text: String): FloatArray? = text.takeIf { it.isNotEmpty() && it.codePointCountCompat() <= cfg.maxChars.toInt() }?.let(::post)
+    override fun embed(text: String): FloatArray? = text.takeIf { it.isNotEmpty() && it.codePointCountCompat().toUInt() <= cfg.maxChars }?.let(::post)
 
     private fun post(text: String): FloatArray? {
         val key =
@@ -76,6 +76,11 @@ internal fun parseEmbedding(
     val values =
         (first?.get("embedding") as? JsonArray)
             ?.takeIf { it.size.toUInt() == dimensions }
-            ?.map { (it as? JsonPrimitive)?.content?.toFloatOrNull() }
+            ?.map(::finiteFloat)
     return values?.takeIf { v -> v.all { it != null } }?.map { it!! }?.toFloatArray()
+}
+
+private fun finiteFloat(e: kotlinx.serialization.json.JsonElement): Float? {
+    val p = (e as? JsonPrimitive)?.takeIf { !it.isString } ?: return null
+    return p.content.toFloatOrNull()?.takeIf(Float::isFinite)
 }
