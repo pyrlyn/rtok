@@ -304,6 +304,7 @@ workflow(
                     stage="$RUNNER_TEMP/stage/$name"; mkdir -p "$stage" "$RUNNER_TEMP/dist"
                     cp "rtok/build/bin/$TARGET/releaseExecutable/rtok.kexe" "$stage/rtok"
                     cp README.md CHANGELOG.md "$stage/"
+                    cp -R plugins skills "$stage/"
                     tar -C "$RUNNER_TEMP/stage" -czf "$RUNNER_TEMP/dist/$name.tar.gz" "$name"
                     cd "$RUNNER_TEMP/dist"
                     if command -v sha256sum >/dev/null; then sha256sum "$name.tar.gz" > "$name.tar.gz.sha256"

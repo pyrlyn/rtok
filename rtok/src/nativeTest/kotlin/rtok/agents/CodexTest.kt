@@ -148,4 +148,14 @@ class CodexTest {
         assertTrue(Agents.agent("codex") is Codex && after["hooks"] !is JsonArray)
         removeDirAll(dir)
     }
+
+    @Test fun applyHonorsSetupMcpFalse() {
+        val (base, dir) = scratch("no-mcp")
+        val c = base.copy(setup = base.setup.copy(mcp = false))
+        val codex = Codex(CodexPlugin({ _, _, _ -> null }, { false }))
+        codex.apply(c, Kind.Cli, Mode.Install)
+        assertFalse("mcp" in codex.installed(c, Kind.Cli))
+        assertFalse(rtok.sys.exists(c.setup.codex.configPath))
+        removeDirAll(dir)
+    }
 }

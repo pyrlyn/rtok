@@ -31,6 +31,11 @@
 ## Native C
 - Keep [docs/c-code.md](docs/c-code.md) current: update it whenever own C code or a C library is added or removed.
 
+## Host plugins and binary resolution
+- Never bind or fall back to `$HOME/.ketch/bin/rtok` (or Windows `.ketch\bin\rtok.exe` or any other
+  installer-specific binary path) in hooks, launcher scripts, MCP configs, or installers. Invoke `rtok`
+  via `PATH` (leave `rtok`).
+
 ## Higher-level rules
 - If an `AGENTS.md` or `CLAUDE.md` exists higher in the tree, follow it too; on conflict, ask the creator.
 

@@ -65,7 +65,7 @@ class CommandCode(
 
     companion object {
         const val HOST = "commandcode"
-        private const val TIMEOUT_S = 5L
+        private const val DEFAULT_TIMEOUT_S = 5L
 
         /** The linked plugin tree (D21); dry-run and the open offer name `plugins/commandcode` and `ketch install`. */
         val PLUGIN = HostPlugin("plugins/commandcode", "Command Code", null, ::pluginDest, defaultInstall = false)
@@ -86,9 +86,12 @@ class CommandCode(
         fun run(
             cfg: Config,
             remove: Boolean,
-        ): String = HostJson.edit(applyOf(cfg), settingsPath(cfg)) { root -> if (remove) strip(root) else insert(root) }
+        ): String = HostJson.edit(applyOf(cfg), settingsPath(cfg)) { root -> if (remove) strip(root) else insert(root, cfg.setup.hookTimeoutS.toLong()) }
 
-        fun insert(root: JsonObject): Pair<JsonObject, String> {
+        fun insert(
+            root: JsonObject,
+            timeout: Long = DEFAULT_TIMEOUT_S,
+        ): Pair<JsonObject, String> {
             val hooks = LinkedHashMap(root["hooks"] as? JsonObject ?: JsonObject(emptyMap()))
             val added = mutableListOf<String>()
             for (row in HookEvents.installerRows(HOST)) {
@@ -103,7 +106,7 @@ class CommandCode(
                 }
                 val entries = innerHooks(defs[at]).orEmpty()
                 if (entries.none { str(it, "command") == cmd }) {
-                    val hook = JsonObject(mapOf("type" to JsonPrimitive("command"), "command" to JsonPrimitive(cmd), "timeout" to JsonPrimitive(TIMEOUT_S)))
+                    val hook = JsonObject(mapOf("type" to JsonPrimitive("command"), "command" to JsonPrimitive(cmd), "timeout" to JsonPrimitive(timeout)))
                     defs[at] = withInner(defs[at], entries + hook)
                     added += "+ ${row.hostEvent} $cmd"
                 }

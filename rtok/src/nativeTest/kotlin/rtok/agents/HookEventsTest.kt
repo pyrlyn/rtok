@@ -22,6 +22,7 @@ class HookEventsTest {
                 "grok" to 7,
                 "kimi" to 9,
                 "zcode" to 5,
+                "antigravity" to 5,
             )
         assertEquals(want, HookEvents.ALL.groupingBy { it.host }.eachCount())
         assertEquals(want.keys.toList(), HookEvents.ALL.map { it.host }.distinct(), "row order is the host order of the Rust table")

@@ -76,11 +76,12 @@ internal object SkillsAuditProbe {
     private val ROOTS =
         listOf(
             Root(".claude/skills", true, listOf("claude")),
-            // The shared root: Codex, Cursor, Gemini and Copilot read it, Claude does not.
-            Root(".agents/skills", true, listOf("codex", "cursor", "gemini", "copilot")),
+            // The shared root: Antigravity, Codex, Cursor, Gemini and Copilot read it, Claude does not.
+            Root(".agents/skills", true, listOf("antigravity", "codex", "cursor", "gemini", "copilot")),
             Root(".codex/skills", false, listOf("codex")),
             Root(".cursor/skills", false, listOf("cursor")),
             Root(".gemini/skills", false, listOf("gemini")),
+            Root(".gemini/config/skills", false, listOf("antigravity")),
             Root(".copilot/skills", false, listOf("copilot")),
         )
 

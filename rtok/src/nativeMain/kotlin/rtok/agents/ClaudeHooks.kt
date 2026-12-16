@@ -34,7 +34,7 @@ object ClaudeHooks {
         "{\"hookSpecificOutput\":{\"hookEventName\":\"SessionStart\",\"additionalContext\":" +
             "\"rtok is not installed; run $KETCH_INSTALL to enable it.\"}}"
 
-    /** T174: a bare `rtok` resolves at hook-run time (PATH, ketch, fail open; one note on SessionStart). */
+    /** T174: a bare `rtok` resolves at hook-run time (PATH only, fail open; one note on SessionStart). */
     fun command(
         bin: String,
         event: String,
