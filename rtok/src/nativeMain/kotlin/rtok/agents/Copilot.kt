@@ -42,11 +42,12 @@ class Copilot(
         cfg: Config,
         kind: Kind,
     ): List<String> {
-        val hooks = exists(hooksPath(cfg)) && " hook PreToolUse" in runCatching { readToString(hooksPath(cfg)) }.getOrDefault("")
+        val plugin = pluginInstalled(cfg)
+        val hooks = plugin || (exists(hooksPath(cfg)) && " hook PreToolUse" in runCatching { readToString(hooksPath(cfg)) }.getOrDefault(""))
         return listOfNotNull(
             "hooks".takeIf { hooks },
             "mcp".takeIf { McpEntries.hasEntry(mcpPath(cfg), "mcpServers", NAME) },
-            "plugin".takeIf { pluginInstalled(cfg) },
+            "plugin".takeIf { plugin },
         )
     }
 

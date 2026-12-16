@@ -36,12 +36,13 @@ class Kimi(
         cfg: Config,
         kind: Kind,
     ): List<String> {
+        val plugin = pluginDetected(cfg)
         val path = cfg.setup.kimi.configPath
-        val hooks = exists(path) && "rtok hook" in runCatching { readToString(path) }.getOrDefault("")
+        val hooks = plugin || (exists(path) && "rtok hook" in runCatching { readToString(path) }.getOrDefault(""))
         return listOfNotNull(
             "hooks".takeIf { hooks },
             "mcp".takeIf { McpEntries.hasEntry(mcpPath(cfg), "mcpServers", NAME) },
-            "plugin".takeIf { pluginDetected(cfg) },
+            "plugin".takeIf { plugin },
         )
     }
 
@@ -128,7 +129,7 @@ class Kimi(
             val bin = HookLine.rtokHookBin()
             var (added, updated) = 0 to 0
             for ((event, matcher) in entries) {
-                val cmd = "$bin hook $event"
+                val cmd = "$bin hook $event --host $HOST"
                 val mine = doc.arrayOfTables(AOT).filter { ours(it) && event(it) == event && matcher(it) == matcher }
                 for (t in mine.filter { it.str("command") != cmd || it.int("timeout") != timeout }) {
                     t["command"] = TomlValue.Str(cmd)
@@ -177,5 +178,5 @@ private fun event(t: TomlTable) = t.str("event").orEmpty()
 
 private fun matcher(t: TomlTable) = t.str("matcher").orEmpty()
 
-/** rtok's own table: Claude's command spelling for the table's event. */
-private fun ours(t: TomlTable) = t.str("command")?.let { ClaudeHooks.isOurs(it, event(t)) } == true
+/** rtok's own table: `--host kimi`, or legacy Claude spelling upgraded in place. */
+private fun ours(t: TomlTable) = t.str("command")?.let { ClaudeHooks.isOursFor(Kimi.HOST, it, event(t)) || ClaudeHooks.isOurs(it, event(t)) } == true

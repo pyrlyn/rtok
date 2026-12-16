@@ -91,7 +91,7 @@ class CodebuddyTest {
         noCli.apply(s.cfg, Kind.Cli, Mode.Install)
         assertFalse(" hook PreToolUse" in readToString(Codebuddy.settingsPath(s.cfg, Kind.Cli)))
         assertTrue(exists(Codebuddy.mcpPath(s.cfg, Kind.Cli)))
-        assertEquals(listOf("mcp", "plugin"), noCli.installed(s.cfg, Kind.Cli))
+        assertEquals(listOf("hooks", "mcp", "plugin"), noCli.installed(s.cfg, Kind.Cli))
         removeDirAll(s.dir)
     }
 

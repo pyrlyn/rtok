@@ -138,7 +138,7 @@ class GeminiTest {
         writeString(join(ext, "gemini-extension.json"), """{"name":"rtok"}""")
         gemini.apply(c, Kind.Cli, Mode.Install)
         assertTrue((root(c)["hooks"] as? JsonObject)?.get("BeforeTool") == null, "${root(c)}")
-        assertEquals(listOf("mcp", "plugin"), gemini.installed(c, Kind.Cli))
+        assertEquals(listOf("hooks", "mcp", "plugin"), gemini.installed(c, Kind.Cli))
         removeDirAll(c.setup.gemini.dir)
     }
 

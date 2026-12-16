@@ -90,7 +90,7 @@ class CopilotTest {
         assertFalse(lines.any { "mcpServers.rtok" in it }, "no mcp line while nothing changed: $lines")
         assertFalse(exists(Copilot.hooksPath(c)))
         assertTrue("rtok" in readToString(Copilot.mcpPath(c)), "D33: mcp stays while the plugin serves hooks")
-        assertEquals(listOf("mcp", "plugin"), copilot.installed(c, Kind.Cli))
+        assertEquals(listOf("hooks", "mcp", "plugin"), copilot.installed(c, Kind.Cli))
         cleanup(c)
     }
 

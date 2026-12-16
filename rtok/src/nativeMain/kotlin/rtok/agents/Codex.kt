@@ -57,8 +57,9 @@ class Codex(
         val update = mode == Mode.Update && CodexPlugin.installed(cfg) && CodexPlugin.marketplaceState(cfg) == MarketplaceState.Current
         val head = if (update) plugin.update(cfg) else plugin.offer(cfg, remove)
         // On the way out the provider block goes whether or not `--proxy` asked for it.
+        val mcp = if (remove || cfg.setup.mcp) runMcp(cfg, remove) else null
         val proxy = if (remove || cfg.setup.proxy) CodexProxy.run(cfg, remove) else null
-        return listOfNotNull(head, runMcp(cfg, remove), runHooks(cfg, remove || CodexPlugin.installed(cfg)), proxy, Skills.sync(HOST, cfg, remove, plugins))
+        return listOfNotNull(head, mcp, runHooks(cfg, remove || CodexPlugin.installed(cfg)), proxy, Skills.sync(HOST, cfg, remove, plugins))
     }
 
     companion object {
