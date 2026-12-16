@@ -1,0 +1,70 @@
+{
+  "hooks": {
+    "BeforeTool": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "command -v rtok >/dev/null 2>&1 && exec rtok hook PreToolUse --host gemini; [ -x \"$HOME/.ketch/bin/rtok\" ] && exec \"$HOME/.ketch/bin/rtok\" hook PreToolUse --host gemini; exit 0",
+            "timeout": 5000
+          }
+        ]
+      }
+    ],
+    "AfterTool": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "command -v rtok >/dev/null 2>&1 && exec rtok hook PostToolUse --host gemini; [ -x \"$HOME/.ketch/bin/rtok\" ] && exec \"$HOME/.ketch/bin/rtok\" hook PostToolUse --host gemini; exit 0",
+            "timeout": 5000
+          }
+        ]
+      }
+    ],
+    "BeforeAgent": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "command -v rtok >/dev/null 2>&1 && exec rtok hook UserPromptSubmit --host gemini; [ -x \"$HOME/.ketch/bin/rtok\" ] && exec \"$HOME/.ketch/bin/rtok\" hook UserPromptSubmit --host gemini; exit 0",
+            "timeout": 5000
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "command -v rtok >/dev/null 2>&1 && exec rtok hook SessionStart --host gemini; [ -x \"$HOME/.ketch/bin/rtok\" ] && exec \"$HOME/.ketch/bin/rtok\" hook SessionStart --host gemini; printf '%s' '{\"hookSpecificOutput\":{\"additionalContext\":\"rtok is not installed; run ketch install pyrlyn/rtok to enable it.\"}}'; exit 0",
+            "timeout": 5000
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "command -v rtok >/dev/null 2>&1 && exec rtok hook SessionEnd --host gemini; [ -x \"$HOME/.ketch/bin/rtok\" ] && exec \"$HOME/.ketch/bin/rtok\" hook SessionEnd --host gemini; exit 0",
+            "timeout": 5000
+          }
+        ]
+      }
+    ],
+    "PreCompress": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "command -v rtok >/dev/null 2>&1 && exec rtok hook PreCompact --host gemini; [ -x \"$HOME/.ketch/bin/rtok\" ] && exec \"$HOME/.ketch/bin/rtok\" hook PreCompact --host gemini; exit 0",
+            "timeout": 5000
+          }
+        ]
+      }
+    ]
+  }
+}

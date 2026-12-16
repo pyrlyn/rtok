@@ -1,0 +1,22 @@
+#!/bin/sh
+# Copyright (c) 2026 Ivan Tugay
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Licensed under GPL-3.0 or later; see https://www.gnu.org/licenses/gpl-3.0.html
+
+# rtok hook launcher for Command Code (D21: fail open with the ketch hint).
+# The event comes from the link name (`PreToolUse`, `PostToolUse`, …), like the
+# Cline tree's script takes its event from its own file name. The desktop app may
+# start without a shell PATH, so the binary is resolved by hand and the fallback
+# uses only shell builtins (no `cat`: PATH may be empty here).
+event="${0##*/}"
+for bin in "$(command -v rtok 2>/dev/null)" "$HOME/.ketch/bin/rtok" \
+  /usr/local/bin/rtok /opt/homebrew/bin/rtok; do
+  if [ -n "$bin" ] && [ -x "$bin" ]; then
+    exec "$bin" hook "$event" --host commandcode
+  fi
+done
+if [ "$event" = "SessionStart" ]; then
+  printf '%s\n' "rtok is not installed; run ketch install pyrlyn/rtok to enable it." >&2
+fi
+printf '%s\n' '{}'
+exit 0

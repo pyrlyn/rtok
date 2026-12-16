@@ -1,0 +1,14 @@
+{
+  "name": "rtok",
+  "owner": {
+    "name": "pyrlyn"
+  },
+  "description": "rtok plugins for Claude Code",
+  "plugins": [
+    {
+      "name": "rtok",
+      "source": "./plugins/claude",
+      "description": "rtok hooks for Claude Code: lossless token savings for tool output"
+    }
+  ]
+}

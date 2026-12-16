@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "rtok": {
+      "command": "rtok",
+      "args": ["mcp", "--host", "devin"]
+    }
+  }
+}
