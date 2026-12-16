@@ -17,6 +17,40 @@ private fun inSection(
     child: String,
 ) = !line.startsWith("[") || line.startsWith(child) || line.startsWith("[$child")
 
+/** Closing `]` (or `]]`) of a TOML table header, skipping quoted keys and stopping at `#` comments. */
+private fun headerEnd(t: String): Int {
+    val isArray = t.startsWith("[[")
+    var i = if (isArray) 2 else 1
+    while (i < t.length && t[i] != '#') {
+        val c = t[i]
+        if (c == ']') {
+            return when {
+                !isArray -> i
+                t.getOrNull(i + 1) == ']' -> i + 1
+                else -> -1
+            }
+        }
+        i = if (c == '"' || c == '\'') skipQuoted(t, i) else i + 1
+    }
+    return -1
+}
+
+private fun skipQuoted(
+    t: String,
+    start: Int,
+): Int {
+    val quote = t[start]
+    var i = start + 1
+    while (i < t.length) {
+        when {
+            quote == '"' && t[i] == '\\' -> i += 2
+            t[i] == quote -> return i + 1
+            else -> i++
+        }
+    }
+    return t.length
+}
+
 internal object TomlEdit {
     /** [text] with `[keyPath.name]` set to [entry], or removed when [entry] is `null`. */
     fun set(
@@ -112,7 +146,7 @@ internal object TomlEdit {
     private fun stripped(line: String): String {
         val t = line.trim()
         if (!t.startsWith("[")) return t
-        val close = t.lastIndexOf(']')
+        val close = headerEnd(t)
         return if (close >= 0) {
             t
                 .substring(0, close + 1)

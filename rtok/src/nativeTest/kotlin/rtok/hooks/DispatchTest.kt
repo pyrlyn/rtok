@@ -21,6 +21,7 @@ import rtok.store.mainAgent
 import rtok.store.measurementCount
 import rtok.store.openWorktreeClaims
 import rtok.store.pendingWorktrees
+import rtok.store.recentHookInputs
 import rtok.store.registerAgent
 import rtok.store.sendMessage
 import rtok.store.undelivered
@@ -451,6 +452,24 @@ class DispatchTest {
         val input = HookInput.parse("""{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"${"x".repeat(100)}","description":"d"}}""")
         assertEquals("Bash: " + "x".repeat(60), agentActivity(input))
         assertNull(agentActivity(HookInput.parse("""{"hook_event_name":"Stop"}""")))
+    }
+
+    @Test fun commandcodeAdaptedInputIsStoredInCallIo() {
+        val dir = rtok.support.tmpDir("hook-cmdcode")
+        try {
+            val cfg = Config().rebasePaths(dir).let { it.copy(hook = it.hook.copy(host = "commandcode")) }
+            val stdin = """{"session_id":"cc-1","tool_name":"shell","tool_input":{"command":"echo hi"}}""".encodeToByteArray()
+            dispatchOwnedStrict(stdin, "PreToolUse", cfg) { if (it == "COMMANDCODE_PROJECT_DIR") dir else null }
+            rtok.store.Store.open(cfg.core.dbPath).use { store ->
+                val saved = store.recentHookInputs("cc-1", 5).single()
+                val obj = j(saved).jsonObject
+                assertEquals("PreToolUse", obj["hook_event_name"]?.jsonPrimitive?.content)
+                assertEquals("Bash", obj["tool_name"]?.jsonPrimitive?.content)
+                assertEquals(dir, obj["cwd"]?.jsonPrimitive?.content)
+            }
+        } finally {
+            rtok.sys.removeDirAll(dir)
+        }
     }
 
     @Test fun antigravityDispatchRewritesCommandLineAndInjectsSessionStart() {

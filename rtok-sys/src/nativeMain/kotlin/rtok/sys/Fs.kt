@@ -47,7 +47,7 @@ fun normalize(
         if (c == "..") {
             if (out.isNotEmpty() && out.last() != "/" && out.last() != "..") {
                 out.removeAt(out.size - 1)
-            } else if (out.isEmpty()) {
+            } else if (out.isEmpty() || out.last() == "..") {
                 out += c
             }
         } else {
@@ -461,11 +461,11 @@ fun readFd(fd: Int): ByteArray {
     return out.toByteArray()
 }
 
-/** Writes all of [bytes] to [fd] (stdout = 1), flushing stdio first so ordering holds. */
-fun writeFd(
+/** Writes all of [bytes] to [fd] (stdout = 1), flushing stdio first so ordering holds; false on write failure. */
+fun tryWriteFd(
     fd: Int,
     bytes: ByteArray,
-) {
+): Boolean {
     fflush(null)
     var off = 0
     bytes.usePinned { p ->
@@ -473,10 +473,19 @@ fun writeFd(
             val n = write(fd, p.addressOf(off), (bytes.size - off).convert()).toInt()
             when {
                 n > 0 -> off += n
-                n == 0 || !retryWrite(fd) -> break
+                n == 0 || !retryWrite(fd) -> return false
             }
         }
     }
+    return true
+}
+
+/** Writes all of [bytes] to [fd] (stdout = 1), flushing stdio first so ordering holds. */
+fun writeFd(
+    fd: Int,
+    bytes: ByteArray,
+) {
+    tryWriteFd(fd, bytes)
 }
 
 /**

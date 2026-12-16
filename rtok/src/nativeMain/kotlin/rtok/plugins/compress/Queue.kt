@@ -5,8 +5,11 @@ package rtok.plugins.compress
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import rtok.config.Config
 import rtok.store.Store
 import rtok.store.setStoreRaw
@@ -21,7 +24,8 @@ class Queue internal constructor(
     private val store: Store,
     maxInFlight: UInt,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
-) {
+    private val ownsStore: Boolean = false,
+) : AutoCloseable {
     private val maxInFlight = maxInFlight.coerceAtLeast(1u).toInt()
     private val seen = AtomicReference<Set<String>>(emptySet())
     private val inFlight = AtomicInt(0)
@@ -32,7 +36,7 @@ class Queue internal constructor(
         fun create(cfg: Config): Queue? {
             val c = Compressor.create(cfg) ?: return null
             val store = Store.open(cfg.core.dbPath).also { it.setStoreRaw(cfg.core.storeRaw) }
-            return Queue(c, store, cfg.plugins.compress.llm.maxInFlight)
+            return Queue(c, store, cfg.plugins.compress.llm.maxInFlight, ownsStore = true)
         }
     }
 
@@ -70,6 +74,15 @@ class Queue internal constructor(
             val next = (if (cur.size >= SEEN_CAP) emptySet() else cur) + id
             if (seen.compareAndSet(cur, next)) return Admit.Run(slot)
         }
+    }
+
+    override fun close() {
+        val job = scope.coroutineContext[Job]
+        scope.cancel()
+        // Wait for running jobs to leave the store before closing its handle.
+        if (job != null) runBlocking { job.join() }
+        runCatching { compressor.close() }
+        if (ownsStore) runCatching { store.close() }
     }
 
     /** Frees the reservation exactly once, even when a job throws. */

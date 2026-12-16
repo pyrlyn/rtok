@@ -232,7 +232,7 @@ fun signatureView(
 ): String? {
     val hasOutline =
         if (isMarkdown(path) || isLlmsTxt(path)) {
-            markdownHeadings(src).isNotEmpty() || llmsLinks(src).isNotEmpty()
+            markdownHeadings(src).isNotEmpty() || (isLlmsTxt(path) && llmsLinks(src).isNotEmpty())
         } else {
             tags(path, src).any { it.isDef }
         }

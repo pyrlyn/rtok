@@ -333,6 +333,11 @@ class ReadTest {
             assertEquals("3:        val x = 1\n4:        val y = x + 1", read(r.ctx(), "$dir/App.kt", "", "3-4"), "a ranged auto read is the range")
             writeString("$dir/note.txt", "alpha\nbeta\ngamma\n")
             assertEquals("1:alpha\n2:beta\n3:gamma", read(r.ctx(), "$dir/note.txt", "", null))
+            val md = (1..70).joinToString("\n") { "- [link $it](https://example.com/$it)" } + "\n"
+            writeString("$dir/links.md", md)
+            assertNull(signatureView("$dir/links.md", md))
+            val autoMd = read(r.ctx(), "$dir/links.md", "", null)
+            assertTrue("unknown language" !in autoMd && "70:- [link 70]" in autoMd, autoMd)
         }
         val (pinned, pinDir) = readRt("auto-off") { it.copy(plugins = it.plugins.copy(read = it.plugins.read.copy(defaultMode = "full"))) }
         pinned.use { r ->

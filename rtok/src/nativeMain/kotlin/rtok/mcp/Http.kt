@@ -97,17 +97,32 @@ object Http {
                         .substringBefore('?')
                         .substringBefore('#')
                         .substringAfterLast('@')
-                val (host, port) =
-                    if (authority.startsWith("[")) {
-                        authority.substringBefore(']') + "]" to authority.substringAfter("]", "").removePrefix(":")
-                    } else {
-                        authority.substringBefore(':') to authority.substringAfter(':', "")
-                    }
-                if (host.isEmpty() || (port.isNotEmpty() && port.toIntOrNull() == null)) throw bad()
+                val (host, port, v6) = parseAuthority(authority) ?: throw bad()
                 val h = host.lowercase()
+                val authorityHost = if (v6) "[$h]" else h
                 val default = if (scheme == "https") HTTPS_PORT else HTTP_PORT
-                val origin = if (port.isEmpty() || port.toInt() == default) "$scheme://$h" else "$scheme://$h:${port.toInt()}"
+                val origin = if (port.isEmpty() || port.toInt() == default) "$scheme://$authorityHost" else "$scheme://$authorityHost:${port.toInt()}"
                 return PublicUrl(scheme, h, origin)
+            }
+
+            /** `(host, port, v6)` for an authority, or null when bracketed IPv6 or port syntax is invalid. */
+            private fun parseAuthority(authority: String): Triple<String, String, Boolean>? {
+                val parsed =
+                    if (authority.startsWith("[")) {
+                        val close = authority.indexOf(']')
+                        val rest = if (close > 1) authority.substring(close + 1) else null
+                        val port =
+                            when {
+                                rest == null -> null
+                                rest.isEmpty() -> ""
+                                rest.startsWith(":") && rest.length > 1 -> rest.substring(1)
+                                else -> null
+                            }
+                        port?.let { Triple(authority.substring(1, close), it, true) }
+                    } else {
+                        Triple(authority.substringBefore(':'), authority.substringAfter(':', ""), false)
+                    }
+                return parsed?.takeIf { (host, port, _) -> host.isNotEmpty() && (port.isEmpty() || port.toIntOrNull() != null) }
             }
         }
     }

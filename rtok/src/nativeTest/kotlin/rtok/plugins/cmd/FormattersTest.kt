@@ -346,4 +346,18 @@ class FormattersTest {
         assertEquals("mise", fam("mise exec --"))
         assertEquals("git", Formatters.familyOf(settings, listOf("git commit -m \"a|b\""), "ok\n"))
     }
+
+    @Test fun terraformStandsDownOnErrorsAndNoChanges() {
+        val err =
+            "aws_instance.web: Refreshing state... [id=i-1]\n" +
+                "╷\n│ Error: error reading EC2 Instance: AuthFailure\n╵\n"
+        assertNull(Plans.terraform(err))
+        val (kept, kind) = compress(listOf("terraform", "plan"), err, exit = 1)
+        assertNotEquals("formatter", kind)
+        assertTrue("AuthFailure" in kept, kept)
+        val noChanges =
+            "aws_instance.web: Refreshing state... [id=i-1]\n" +
+                "No changes. Your infrastructure matches the configuration.\n"
+        assertNull(Plans.terraform(noChanges))
+    }
 }
