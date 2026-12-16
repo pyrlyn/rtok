@@ -66,7 +66,7 @@ class SkillsTest {
             "commandcode" to ".commandcode/skills",
             "pi" to ".pi/agent/skills",
             "antigravity" to ".gemini/config/skills",
-            "antigravity-cli" to ".gemini/antigravity-cli/skills",
+            "antigravity-cli" to ".gemini/config/skills",
         )) {
             assertTrue(Skills.label(host)!!.endsWith(tail), "$host label")
             assertTrue(Skills.root(host, cfg)!!.endsWith(tail), "$host root")

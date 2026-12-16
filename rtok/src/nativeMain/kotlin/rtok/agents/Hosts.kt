@@ -382,16 +382,15 @@ object Hosts {
                 "antigravity",
                 listOf(
                     Variant(Kind.Cli, "Antigravity CLI", listOf("agy"), listOf()),
-                    Variant(Kind.Desktop, "Antigravity", listOf(), listOf("/Applications/Antigravity.app")),
+                    Variant(Kind.Desktop, "Antigravity", listOf(), listOf("/Applications/Antigravity.app", "~/Applications/Antigravity.app")),
                 ),
                 listOf(
-                    SupportRule(Kind.Cli, "plugin", Support.Offer("--yes")),
-                    SupportRule(Kind.Desktop, "plugin", Support.Flag("--yes")),
-                    SupportRule(null, "hooks", Support.No("Antigravity's PreToolUse cannot rewrite tool input and PostToolUse cannot add context")),
-                    SupportRule(null, "mcp", Support.No("rtok's MCP ships inside the plugin, the only install path")),
+                    SupportRule(null, "hooks", Support.Yes),
+                    SupportRule(null, "mcp", Support.Yes),
+                    SupportRule(null, "plugin", Support.Yes),
                     SupportRule(null, null, Support.No("Antigravity documents no model base-URL override")),
                 ),
-                shared = false,
+                shared = true,
             ),
             Host(
                 "devin",
