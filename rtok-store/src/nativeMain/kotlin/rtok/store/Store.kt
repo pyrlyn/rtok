@@ -110,40 +110,54 @@ internal fun ageDays(
     ts: Long,
 ): Double = max((now - ts).toDouble() / 86_400.0, 0.0)
 
-/** A recursive mutex: one connection, one caller at a time (Rust `Mutex<SqliteConnection>`). */
+/**
+ * A recursive mutex: one connection, one caller at a time (Rust `Mutex<SqliteConnection>`).
+ *
+ * The native mutex is freed by a cleaner once this lock is unreachable, not by [closeWith].
+ * Background work (for example proxy bookkeeping started before a response was sent) can still
+ * enter [with] after `Store.close()`; locking or unlocking freed mutex memory corrupts the heap
+ * (glibc `corrupted size vs. prev_size`). Once unreachable, no thread can call [with] any more.
+ */
+@OptIn(kotlin.experimental.ExperimentalNativeApi::class)
 internal class ConnLock {
-    private val m = nativeHeap.alloc<pthread_mutex_t>()
-    private val destroyed = kotlin.concurrent.AtomicInt(0)
+    internal class NativeMutex {
+        val m = nativeHeap.alloc<pthread_mutex_t>()
 
-    init {
-        memScoped {
-            val a = alloc<pthread_mutexattr_t>()
-            pthread_mutexattr_init(a.ptr)
-            pthread_mutexattr_settype(a.ptr, PTHREAD_MUTEX_RECURSIVE.convert())
-            pthread_mutex_init(m.ptr, a.ptr)
-            pthread_mutexattr_destroy(a.ptr)
+        init {
+            memScoped {
+                val a = alloc<pthread_mutexattr_t>()
+                pthread_mutexattr_init(a.ptr)
+                pthread_mutexattr_settype(a.ptr, PTHREAD_MUTEX_RECURSIVE.convert())
+                pthread_mutex_init(m.ptr, a.ptr)
+                pthread_mutexattr_destroy(a.ptr)
+            }
+        }
+
+        fun destroyAndFree() {
+            pthread_mutex_destroy(m.ptr)
+            nativeHeap.free(m)
         }
     }
 
+    internal val native = NativeMutex()
+    private val closed = kotlin.concurrent.AtomicInt(0)
+
+    @Suppress("unused")
+    private val cleaner = kotlin.native.ref.createCleaner(native) { it.destroyAndFree() }
+
     inline fun <T> with(body: () -> T): T {
-        pthread_mutex_lock(m.ptr)
+        pthread_mutex_lock(native.m.ptr)
         try {
             return body()
         } finally {
-            pthread_mutex_unlock(m.ptr)
+            pthread_mutex_unlock(native.m.ptr)
         }
     }
 
-    /** Runs [body] once under the lock, then destroys and frees the native mutex. */
+    /** Runs [body] once under the lock. The native mutex stays valid for callers that arrive later. */
     fun closeWith(body: () -> Unit) {
-        if (!destroyed.compareAndSet(0, 1)) return
-        pthread_mutex_lock(m.ptr)
-        try {
-            body()
-        } finally {
-            pthread_mutex_unlock(m.ptr)
-            pthread_mutex_destroy(m.ptr)
-            nativeHeap.free(m)
+        with {
+            if (closed.compareAndSet(0, 1)) body()
         }
     }
 }

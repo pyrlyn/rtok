@@ -107,13 +107,35 @@ object Hooks {
     /** Object members in key order, as serde_json's sorted map yields them. */
     private fun JsonObject.sortedEntries() = entries.sortedBy { it.key }
 
+    /** Antigravity lifecycle event keys inside a named top-level group of `hooks.json`. */
+    private val ANTIGRAVITY_EVENTS = setOf("SessionStart", "PreToolUse", "PostToolUse", "PreInvocation", "PostInvocation", "Stop")
+
     /**
      * Every command hook of a settings document: `hooks.<Event>[].{matcher, hooks[].command}`, plus the flat
-     * `hooks.<Event>[].command` shape `doctor`'s hook count also accepts.
+     * `hooks.<Event>[].command` shape `doctor`'s hook count also accepts, and Antigravity's named top-level groups
+     * (`<group>.<Event>[]`).
      */
     internal fun entries(doc: JsonElement): List<Entry> {
         val out = ArrayList<Entry>()
-        val events = (doc as? JsonObject)?.get("hooks") as? JsonObject ?: return out
+        val root = doc as? JsonObject
+        val events = root?.get("hooks") as? JsonObject
+        if (events != null) {
+            collectEventMap("hooks", events, out)
+        } else if (root != null) {
+            for ((groupName, groupEl) in root.sortedEntries()) {
+                val group = (groupEl as? JsonObject)?.takeIf { (it["enabled"] as? JsonPrimitive)?.booleanOrNull != false }
+                val matching = group?.filterKeys { it in ANTIGRAVITY_EVENTS }
+                if (!matching.isNullOrEmpty()) collectEventMap(groupName, JsonObject(matching), out)
+            }
+        }
+        return out
+    }
+
+    private fun collectEventMap(
+        prefix: String,
+        events: JsonObject,
+        out: MutableList<Entry>,
+    ) {
         for ((event, groups) in events.sortedEntries()) {
             (groups as? JsonArray ?: JsonArray(emptyList())).forEachIndexed { gi, group ->
                 val matcher = (group as? JsonObject)?.get("matcher").str()
@@ -129,12 +151,11 @@ object Hooks {
                     if (isCommand && command != null) out += Entry(event, matcher, command, key)
                 }
                 when (val hooks = (group as? JsonObject)?.get("hooks")) {
-                    is JsonArray -> hooks.forEachIndexed { hi, hook -> push(hook, "hooks.$event[$gi].hooks[$hi]") }
-                    else -> push(group, "hooks.$event[$gi]")
+                    is JsonArray -> hooks.forEachIndexed { hi, hook -> push(hook, "$prefix.$event[$gi].hooks[$hi]") }
+                    else -> push(group, "$prefix.$event[$gi]")
                 }
             }
         }
-        return out
     }
 
     /** [check] limited to one host's findings (an id of `HOSTS`); null is all. */
@@ -176,6 +197,7 @@ object Hooks {
             if (seen.add(p.fs.canonical(source))) scan(p, agent, source, RANK_USER, format, other, acc)
         }
         plugins(cfg, p, enabled, claude, acc)
+        antigravityPluginHooks(cfg, p, acc)
         hostPluginLinks(cfg, acc)
         acc.problems += Dupes.find(acc.seen)
         return acc.problems to acc.pluginDirs
@@ -253,6 +275,18 @@ object Hooks {
                 scan(p, "claude", rtok.sys.join(dir, "hooks/hooks.json"), RANK_PLUGIN, Format.Json, scope, acc)
             }
         }
+    }
+
+    /** Antigravity native plugin `hooks.json` at `<pluginsPath>/rtok/hooks.json` (runs with cwd = plugin root). */
+    private fun antigravityPluginHooks(
+        cfg: Config,
+        p: Probes,
+        acc: Acc,
+    ) {
+        val dir = Antigravity.PLUGIN.path(cfg)
+        if (p.fs.kind(dir) != PathKind.Dir) return
+        val scope = Scope(project = dir, pluginRoot = dir, relativeOk = true)
+        scan(p, "antigravity", rtok.sys.join(dir, "hooks.json"), RANK_PLUGIN, Format.Json, scope, acc)
     }
 
     /** agents/plugin.rs `all`: every declared host plugin, by host id. */

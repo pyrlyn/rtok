@@ -29,6 +29,7 @@ internal object McpFiles {
     val BY_HOST: Map<String, (Config, Kind) -> McpFile> =
         mapOf(
             "amp" to { c, _ -> f(siblingIfNamed(c.setup.amp.settingsPath, "settings.json"), AMP_SERVERS) },
+            "antigravity" to { c, _ -> f(Antigravity.mcpPath(c)) },
             "claude" to { c, k -> f(if (k == Kind.Desktop) McpPaths.claudeDesktop() else c.doctor.claudeJson) },
             "cline" to { c, k ->
                 val ext = join(McpPaths.codeUserDir(c), "globalStorage/saoudrizwan.claude-dev/settings/cline_mcp_settings.json")

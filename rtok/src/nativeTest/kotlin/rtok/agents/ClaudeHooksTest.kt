@@ -122,8 +122,11 @@ class ClaudeHooksTest {
         val home = join(tempDir(), "rtok-t174-${kotlin.random.Random.nextLong().toULong()}")
         val empty = join(home, "empty-path").also(::createDirAll)
 
-        fun run(event: String): String {
-            val sh = "HOME='$home' PATH='$empty' exec /bin/sh -c '${ClaudeHooks.command("rtok", event).replace("'", "'\\''")}' </dev/null"
+        fun run(
+            event: String,
+            pathEnv: String = empty,
+        ): String {
+            val sh = "HOME='$home' PATH='$pathEnv' exec /bin/sh -c '${ClaudeHooks.command("rtok", event).replace("'", "'\\''")}' </dev/null"
             val out = ProgressRunner("", "/bin/sh", listOf("-c", sh)).quiet().runCapped(CAP).first
             assertEquals(0, out.exitCode, event)
             return out.stdout.decodeToString()
@@ -133,11 +136,10 @@ class ClaudeHooksTest {
         val note = obj(run("SessionStart"))["hookSpecificOutput"]!!.jsonObject
         assertEquals("SessionStart", note["hookEventName"]!!.jsonPrimitive.content)
         assertTrue("ketch install pyrlyn/rtok" in note["additionalContext"]!!.jsonPrimitive.content)
-        val ketch = join(home, ".ketch/bin")
-        createDirAll(ketch)
-        writeString(join(ketch, "rtok"), "#!/bin/sh\nprintf 'ketch %s' \"\$2\"\n")
-        ProgressRunner("", "/bin/chmod", listOf("755", join(ketch, "rtok"))).quiet().runCapped(CAP)
-        assertEquals("ketch SessionStart", run("SessionStart"))
+        val binDir = join(home, "bin").also(::createDirAll)
+        writeString(join(binDir, "rtok"), "#!/bin/sh\nprintf 'path %s' \"\$2\"\n")
+        ProgressRunner("", "/bin/chmod", listOf("755", join(binDir, "rtok"))).quiet().runCapped(CAP)
+        assertEquals("path SessionStart", run("SessionStart", binDir))
         removeDirAll(home)
     }
 }

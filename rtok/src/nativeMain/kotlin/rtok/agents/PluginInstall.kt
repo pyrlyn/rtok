@@ -48,12 +48,15 @@ object PluginInstall {
             "omp" to { cfg, _ -> found(Omp.PLUGIN.path(cfg), Source.Local) },
             "zcode" to { cfg, _ -> found(Zcode.PLUGIN.path(cfg), Source.Local) },
             "gemini" to { cfg, _ -> tree(join(cfg.setup.gemini.dir, "extensions/rtok"), "gemini-extension.json", Source.Marketplace) },
+            "qwen" to { cfg, _ -> tree(join(cfg.setup.qwen.dir, "extensions/rtok"), "qwen-extension.json", Source.Marketplace) },
+            "commandcode" to { cfg, _ -> found(CommandCode.PLUGIN.path(cfg), Source.Local) },
             "copilot" to { cfg, _ -> manifestParent(join(cfg.setup.copilot.dir, "installed-plugins"), "plugin.json")?.let { found(it, Source.Marketplace) } },
             "grok" to { cfg, _ -> found(Grok.pluginMarker(cfg), Source.Marketplace) },
             "vscode" to { cfg, _ -> listOf(false, true).map(Vscode::plugin).firstOrNull { it.ours(cfg) }?.let { found(it.path(cfg), Source.Marketplace) } },
             "kimi" to { cfg, _ -> parent(Kimi.pluginMarker(cfg))?.let { found(it, Source.Marketplace) } },
-            "antigravity" to { cfg, kind ->
-                found(if (kind == Kind.Cli) Antigravity.cliPluginDest(cfg) else Antigravity.PLUGIN.path(cfg), Source.Marketplace)
+            "antigravity" to { cfg, _ ->
+                val dir = if (Antigravity.cliPluginDetected(cfg) && !Antigravity.PLUGIN.linked(cfg)) Antigravity.cliPluginDest(cfg) else Antigravity.PLUGIN.path(cfg)
+                found(dir, Source.Local)
             },
         )
 

@@ -358,4 +358,80 @@ class TypesTest {
         other.adaptCommandcode("PreToolUse", null)
         assertEquals("mcp__github__execute_query", other.toolName)
     }
+
+    @Test fun antigravityMapsCamelCaseToolCalls() {
+        val startLine = 10
+        val endLine = 30
+        val expectedLimit = endLine - startLine + 1
+        val pre =
+            HookInput.fromJson(
+                o(
+                    "conversationId" to "agy-1",
+                    "workspacePaths" to listOf("/work/app"),
+                    "transcriptPath" to "/work/transcript.jsonl",
+                    "hookEventName" to "PreToolUse",
+                    "stepIdx" to 3,
+                    "toolCall" to o("id" to "toolu_01", "name" to "run_command", "args" to o("CommandLine" to "git status")),
+                ),
+            )
+        pre.adaptAntigravity("PreToolUse")
+        assertEquals("PreToolUse", pre.hookEventName)
+        assertEquals("agy-1", pre.sessionId)
+        assertEquals("/work/app", pre.cwd)
+        assertEquals("/work/transcript.jsonl", pre.transcriptPath)
+        assertEquals("toolu_01", pre.toolUseId)
+        assertEquals("Bash", pre.toolName)
+        assertEquals("git status", pre.toolInput["command"].s)
+        assertNotNull(pre.preTool())
+
+        val read =
+            HookInput.fromJson(
+                o(
+                    "conversationId" to "agy-1",
+                    "cwd" to "/work/app",
+                    "hookEventName" to "PreToolUse",
+                    "toolCall" to o("id" to "toolu_02", "name" to "view_file", "args" to o("AbsolutePath" to "/work/app/a.kt", "StartLine" to startLine, "EndLine" to endLine)),
+                ),
+            )
+        read.adaptAntigravity("PreToolUse")
+        assertEquals("Read", read.toolName)
+        assertEquals("/work/app/a.kt", read.toolInput["file_path"].s)
+        assertEquals(JsonPrimitive(startLine), read.toolInput["offset"])
+        assertEquals(JsonPrimitive(expectedLimit), read.toolInput["limit"])
+
+        val post =
+            HookInput.fromJson(
+                o(
+                    "conversationId" to "agy-1",
+                    "cwd" to "/work/app",
+                    "hookEventName" to "PostToolUse",
+                    "toolCall" to o("id" to "toolu_03", "name" to "replace_file_content", "args" to o("TargetFile" to "/work/app/a.kt")),
+                ),
+            )
+        post.adaptAntigravity("PostToolUse")
+        assertEquals("PostToolUse", post.hookEventName)
+        assertEquals("Edit", post.toolName)
+        assertEquals("/work/app/a.kt", post.toolInput["file_path"].s)
+        assertEquals(JsonPrimitive(""), post.toolResponse)
+        assertNotNull(post.postTool())
+    }
+
+    @Test fun antigravityGatesPreInvocationAndNormalizesToolNames() {
+        val firstTurn = HookInput.fromJson(o("conversationId" to "agy-1", "hookEventName" to "PreInvocation", "invocationNum" to 0, "lastUserInput" to "fix the bug"))
+        firstTurn.adaptAntigravity("PreInvocation")
+        assertEquals("UserPromptSubmit", firstTurn.hookEventName)
+        assertEquals("fix the bug", firstTurn.prompt)
+        assertNotNull(firstTurn.promptSubmit())
+
+        val followUp = HookInput.fromJson(o("conversationId" to "agy-1", "hookEventName" to "PreInvocation", "invocationNum" to 2, "lastUserInput" to "fix the bug"))
+        followUp.adaptAntigravity("PreInvocation")
+        assertEquals("Noop", followUp.hookEventName)
+        assertNull(followUp.promptSubmit())
+
+        assertEquals("Bash", canonicalToolName("run_command"))
+        assertEquals("Write", canonicalToolName("write_to_file"))
+        assertEquals("Edit", canonicalToolName("multi_replace_file_content"))
+        assertEquals("Grep", canonicalToolName("grep_search"))
+        assertEquals("Glob", canonicalToolName("find_by_name"))
+    }
 }

@@ -49,13 +49,26 @@ object Ping {
             Shape("grok", codexStyle, toml = true),
             Shape("vscode", listOf("servers", "rtok")),
             Shape("copilot", servers),
+            Shape("commandcode", servers),
             Shape("windsurf", servers),
             Shape("zed", listOf("context_servers", "rtok")),
             Shape("cline", servers),
             Shape("gemini", servers),
             Shape("codewhale", servers),
             Shape("mimo", mcpArgv, argv = true),
+            Shape("antigravity", servers),
             Shape("devin", servers),
+            Shape("roo", servers),
+            Shape("qwen", servers),
+            Shape("codebuddy", servers),
+            Shape("droid", servers),
+            Shape("kiro", servers),
+            Shape("junie", servers),
+            Shape("amp", listOf("amp.mcpServers", "rtok")),
+            Shape("warp", servers),
+            Shape("crush", mcpArgv),
+            Shape("openhands", servers),
+            Shape("augment", servers),
         )
 
     internal val HEADLESS: List<Headless> =
@@ -65,6 +78,7 @@ object Ping {
             Headless("codex", "codex", listOf("exec", "{prompt}")),
             Headless("copilot", "copilot", listOf("-p", "{prompt}", "--allow-all-tools")),
             Headless("gemini", "gemini", listOf("-p", "{prompt}")),
+            Headless("antigravity", "agy", listOf("-p", "{prompt}")),
         )
 
     /** The ping tool's reply; the display name is what `agents list` prints. */

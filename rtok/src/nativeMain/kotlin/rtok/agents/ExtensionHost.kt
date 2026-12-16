@@ -50,12 +50,13 @@ abstract class ExtensionHost(
         cfg: Config,
         kind: Kind,
     ): List<String> {
+        val plugin = pluginInstalled(cfg)
         val path = settingsPath(cfg)
         val text = runCatching { readToString(path) }.getOrDefault("")
         return listOfNotNull(
-            "hooks".takeIf { spec.hookMarker in text },
+            "hooks".takeIf { plugin || spec.hookMarker in text },
             "mcp".takeIf { McpEntries.hasEntry(path, "mcpServers", NAME) },
-            "plugin".takeIf { pluginInstalled(cfg) },
+            "plugin".takeIf { plugin },
         )
     }
 

@@ -50,14 +50,16 @@ const val MIN_PREFIX = 8
 
 fun shortId(id: String) = id.take(MIN_PREFIX)
 
-/** Host tool names (`bash`, `read_file`, `edit`, …) to the Claude names `plugins::guard` matches. */
+/** Host tool names (`bash`, `read_file`, `edit`, `run_command`, …) to the Claude names `plugins::guard` matches. */
 fun canonicalToolName(name: String): String {
     val l = name.lowercase()
     return when {
-        l == "exec" || l == "run_commands" || listOf("bash", "shell", "terminal", "powershell").any { l.contains(it) } -> "Bash"
+        l == "exec" || l == "run_command" || l == "run_commands" || listOf("bash", "shell", "terminal", "powershell").any { l.contains(it) } -> "Bash"
         l.startsWith("read") || l.startsWith("view") -> "Read"
-        l == "edit" || l == "replace" || l == "edit_file" -> "Edit"
-        l == "write" || l == "write_file" -> "Write"
+        l in setOf("edit", "replace", "edit_file", "replace_file_content", "multi_replace_file_content", "str_replace_editor") -> "Edit"
+        l in setOf("write", "write_file", "write_to_file", "create_file") -> "Write"
+        l == "grep_search" -> "Grep"
+        l == "find_by_name" -> "Glob"
         else -> name
     }
 }
