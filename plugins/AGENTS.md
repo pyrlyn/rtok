@@ -32,11 +32,11 @@ Every `plugins/<host>/README.md` **MUST** have an `Official documentation` secti
 
 ## Hard rules
 
-1. **No `plugins/claude/`** unless Anthropic ships a real linkable plugin directory. Claude is `src/agents/claude/` only. Document absence in root README; do not stub a non-installable package.
-2. **Do not break host discovery paths.** Manifests, `hooks/hooks.json`, `.mcp.json`, `${ZCODE_PLUGIN_ROOT}`, Cursor `mcp.json`, etc. are host contracts.
+1. **Never bind `$HOME/.ketch/bin/rtok`** (or Windows `.ketch\bin\rtok.exe` or any other installer-specific binary path) in hooks, launcher scripts, manifests, or MCP configs. Leave `rtok` resolved from `PATH`.
+2. **Do not break host discovery paths.** Manifests, `hooks.json` / `hooks/hooks.json`, `.mcp.json`, `${ZCODE_PLUGIN_ROOT}`, Cursor `mcp.json`, etc. are host contracts.
 3. **Prefer calling the rtok binary** (`hook`, `mcp`, `guard check`, `filter`, …) over reimplementing policy in TS/shell.
 4. **D21:** one plugin unit owning hooks+MCP when both exist; one `rtok mcp` per store. Warn in README when host also imports Claude settings (see `grok/`).
-5. **Fail open** on missing `rtok` unless the host’s block semantics require otherwise; mention `ketch install pyrlyn/rtok`.
+5. **Fail open** on missing `rtok` unless the host’s block semantics require otherwise (resolve `rtok` from `PATH`, never hardcode `$HOME/.ketch/bin/rtok`).
 6. **Keep installer and package in sync.** Manifest event lists must match `src/agents/<host>/` (follow existing parity tests).
 7. **Thin launchers.** Do not merge cursor/zcode scripts into one shared file unless both hosts expand paths identically — prefer documenting duplication in [`TODO-docs.md`](TODO-docs.md) over a risky shared script.
 8. **Tests:** update `tests/*_plugin.rs` / package Node tests when behaviour changes.

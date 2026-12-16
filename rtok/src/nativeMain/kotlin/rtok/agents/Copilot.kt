@@ -147,7 +147,6 @@ class Copilot(
             require(note == null || '\'' !in note) { note.orEmpty() }
             val tail = note?.let { "'$it'; exit 0" } ?: "exit 0"
             return "\$r = (Get-Command rtok -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source; " +
-                "if (-not \$r) { \$k = Join-Path \$env:USERPROFILE '.ketch\\bin\\rtok.exe'; if (Test-Path -LiteralPath \$k) { \$r = \$k } }; " +
                 "if (\$r) { & \$r $args; exit \$LASTEXITCODE }; $tail"
         }
 

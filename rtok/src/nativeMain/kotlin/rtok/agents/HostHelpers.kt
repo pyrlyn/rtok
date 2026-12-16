@@ -36,8 +36,8 @@ object HookLine {
     fun rtokHookBin(): String = shellQuoteBin(rtokCommand())
 
     /**
-     * POSIX hook line for a bare `rtok` (T174/T250.2): PATH, then ketch's layout, then fail open, printing [note]
-     * (the host's session-start JSON, no `'`) if given.
+     * POSIX hook line for a bare `rtok`: resolve from PATH only (never bind an installer path), then fail open,
+     * printing [note] (the host's session-start JSON, no `'`) if given.
      */
     fun hookResolver(
         args: String,
@@ -45,9 +45,7 @@ object HookLine {
     ): String {
         require(note == null || '\'' !in note) { note.orEmpty() }
         val tail = note?.let { " && printf '%s' '$it'" }.orEmpty()
-        return "command -v rtok >/dev/null 2>&1 && exec rtok $args; " +
-            "[ -x \"\$HOME/.ketch/bin/rtok\" ] && exec \"\$HOME/.ketch/bin/rtok\" $args; " +
-            "true$tail; exit 0"
+        return "command -v rtok >/dev/null 2>&1 && exec rtok $args; true$tail; exit 0"
     }
 
     /** Strip one layer of surrounding `"` or `'` from a hook binary token. */

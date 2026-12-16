@@ -13,8 +13,8 @@ Install (on this machine only; a local folder cannot go into your Devin Cloud ma
 - `rtok agents install devin` will print the same line (plan T89); rtok does not write Devin's
   plugin store.
 
-Each hook shells out with `command -v rtok`, falls back to `~/.ketch/bin/rtok`, and exits 0
-silently if neither exists (fail open). Devin also treats any non-zero exit other than 2 as
+Each hook shells out with `command -v rtok` and exits 0
+silently if missing (fail open). Devin also treats any non-zero exit other than 2 as
 non-blocking, and plugin hooks are best effort on its side. The MCP server needs `rtok` on
 `PATH` and does not start without it; install it with ketch: `ketch install pyrlyn/rtok`.
 
@@ -35,8 +35,7 @@ Files:
 
 - `.devin-plugin/plugin.json` — manifest (`name: "rtok"`, the `/rtok:…` namespace, plus metadata).
 - `hooks.json` — at the plugin root, event names at the top level (no `"hooks"` wrapper, the
-  layout of Cognition's plugin templates). `rtok hook <event> --host devin` (PATH, then
-  `~/.ketch/bin/rtok`, else exit 0) on `PreToolUse` (`^exec$`, `^read$`), `PostToolUse`,
+  layout of Cognition's plugin templates). `rtok hook <event> --host devin` (PATH, else exit 0) on `PreToolUse` (`^exec$`, `^read$`), `PostToolUse`,
   `UserPromptSubmit`, `SessionStart`, `PostCompaction`, `SessionEnd`, each with `timeout: 5`
   seconds. `--host devin` maps Devin's tool names, `{success, output, error}` results,
   `PostCompaction` and `DEVIN_PROJECT_DIR` onto what the rtok plugins read. Checked by

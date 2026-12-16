@@ -5,7 +5,7 @@
 
 # rtok hook launcher for the ZCode plugin (D21: fail open with the ketch hint).
 # ZCode spawns hooks without a shell PATH, so the binary is resolved by hand.
-for bin in "$(command -v rtok 2>/dev/null)" "$HOME/.ketch/bin/rtok" \
+for bin in "$(command -v rtok 2>/dev/null)" \
   /usr/local/bin/rtok /opt/homebrew/bin/rtok; do
   if [ -n "$bin" ] && [ -x "$bin" ]; then
     exec "$bin" hook "$1" --host zcode

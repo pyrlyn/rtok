@@ -16,8 +16,7 @@ Files:
   `rtok hook PostToolUse --host cursor` (replaces long MCP results via `updated_mcp_tool_output`).
 - `plugin.json` — Agent Plugins manifest (root `plugin.json`) for other hosts of that spec.
 
-Each hook line finds `rtok` on `PATH`, then at `~/.ketch/bin/rtok` (a Cursor started from
-the Dock has no shell `PATH`), and otherwise exits 0 without output; only `sessionStart`
+Each hook line finds `rtok` on `PATH` and otherwise exits 0 without output; only `sessionStart`
 then prints one `additional_context` note: `ketch install pyrlyn/rtok`. The line is a
 `{ …; }` group because Cursor appends the payload as a heredoc to the command. On Windows
 the plugin is a copy and its hooks keep the bare `rtok hook … --host cursor` line

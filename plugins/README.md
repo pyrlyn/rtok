@@ -23,7 +23,7 @@ Each subdirectory is a **host marketplace / local plugin package** that the matc
    - TypeScript extension API → `opencode/` or `pi/`
 2. **Keep D21 & D33**: while a plugin serves hooks, strip standalone file hooks so every event fires once; keep a single `rtok mcp --host <host>` server per host.
 3. **Prefer `rtok hook --host <host>` / `rtok mcp --host <host>` / `rtok guard check` / `rtok filter`** over reimplementing logic in the package.
-4. **Fail open** when `rtok` is missing (resolve `PATH`, `$HOME/.ketch/bin/rtok`, `/usr/local/bin/rtok`, `/opt/homebrew/bin/rtok`), emitting a single install note on `SessionStart` (`ketch install pyrlyn/rtok`).
+4. **Fail open** when `rtok` is missing (resolve `rtok` from `PATH`, never bind `$HOME/.ketch/bin/rtok`), emitting a single install note on `SessionStart` (`ketch install pyrlyn/rtok`).
 5. **Keep versions in sync**: update `"version"` in every manifest and `.rtok-plugin-version` to match `rtok.VERSION` (verified by `PluginManifestsTest`).
 
 ## Packages in this tree

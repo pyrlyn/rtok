@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "command -v rtok >/dev/null 2>&1 && exec rtok hook PreToolUse --host qwen; [ -x \"$HOME/.ketch/bin/rtok\" ] && exec \"$HOME/.ketch/bin/rtok\" hook PreToolUse --host qwen; exit 0",
+            "command": "command -v rtok >/dev/null 2>&1 && exec rtok hook PreToolUse --host qwen; exit 0",
             "timeout": 5
           }
         ]
@@ -16,7 +16,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "command -v rtok >/dev/null 2>&1 && exec rtok hook PreToolUse --host qwen; [ -x \"$HOME/.ketch/bin/rtok\" ] && exec \"$HOME/.ketch/bin/rtok\" hook PreToolUse --host qwen; exit 0",
+            "command": "command -v rtok >/dev/null 2>&1 && exec rtok hook PreToolUse --host qwen; exit 0",
             "timeout": 5
           }
         ]
@@ -26,7 +26,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "command -v rtok >/dev/null 2>&1 && exec rtok hook PreToolUse --host qwen; [ -x \"$HOME/.ketch/bin/rtok\" ] && exec \"$HOME/.ketch/bin/rtok\" hook PreToolUse --host qwen; exit 0",
+            "command": "command -v rtok >/dev/null 2>&1 && exec rtok hook PreToolUse --host qwen; exit 0",
             "timeout": 5
           }
         ]
@@ -38,7 +38,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "command -v rtok >/dev/null 2>&1 && exec rtok hook PostToolUse --host qwen; [ -x \"$HOME/.ketch/bin/rtok\" ] && exec \"$HOME/.ketch/bin/rtok\" hook PostToolUse --host qwen; exit 0",
+            "command": "command -v rtok >/dev/null 2>&1 && exec rtok hook PostToolUse --host qwen; exit 0",
             "timeout": 5
           }
         ]
@@ -49,7 +49,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "command -v rtok >/dev/null 2>&1 && exec rtok hook UserPromptSubmit --host qwen; [ -x \"$HOME/.ketch/bin/rtok\" ] && exec \"$HOME/.ketch/bin/rtok\" hook UserPromptSubmit --host qwen; exit 0",
+            "command": "command -v rtok >/dev/null 2>&1 && exec rtok hook UserPromptSubmit --host qwen; exit 0",
             "timeout": 5
           }
         ]
@@ -60,7 +60,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "command -v rtok >/dev/null 2>&1 && exec rtok hook SessionStart --host qwen; [ -x \"$HOME/.ketch/bin/rtok\" ] && exec \"$HOME/.ketch/bin/rtok\" hook SessionStart --host qwen; printf '%s' '{\"hookSpecificOutput\":{\"hookEventName\":\"SessionStart\",\"additionalContext\":\"rtok is not installed; run ketch install pyrlyn/rtok to enable it.\"}}'; exit 0",
+            "command": "command -v rtok >/dev/null 2>&1 && exec rtok hook SessionStart --host qwen; printf '%s' '{\"hookSpecificOutput\":{\"hookEventName\":\"SessionStart\",\"additionalContext\":\"rtok is not installed; run ketch install pyrlyn/rtok to enable it.\"}}'; exit 0",
             "timeout": 5
           }
         ]
@@ -71,7 +71,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "command -v rtok >/dev/null 2>&1 && exec rtok hook PreCompact --host qwen; [ -x \"$HOME/.ketch/bin/rtok\" ] && exec \"$HOME/.ketch/bin/rtok\" hook PreCompact --host qwen; exit 0",
+            "command": "command -v rtok >/dev/null 2>&1 && exec rtok hook PreCompact --host qwen; exit 0",
             "timeout": 5
           }
         ]
@@ -82,7 +82,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "command -v rtok >/dev/null 2>&1 && exec rtok hook PostCompact --host qwen; [ -x \"$HOME/.ketch/bin/rtok\" ] && exec \"$HOME/.ketch/bin/rtok\" hook PostCompact --host qwen; exit 0",
+            "command": "command -v rtok >/dev/null 2>&1 && exec rtok hook PostCompact --host qwen; exit 0",
             "timeout": 5
           }
         ]
@@ -93,7 +93,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "command -v rtok >/dev/null 2>&1 && exec rtok hook SessionEnd --host qwen; [ -x \"$HOME/.ketch/bin/rtok\" ] && exec \"$HOME/.ketch/bin/rtok\" hook SessionEnd --host qwen; exit 0",
+            "command": "command -v rtok >/dev/null 2>&1 && exec rtok hook SessionEnd --host qwen; exit 0",
             "timeout": 5
           }
         ]
@@ -104,7 +104,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "command -v rtok >/dev/null 2>&1 && exec rtok hook SubagentStart --host qwen; [ -x \"$HOME/.ketch/bin/rtok\" ] && exec \"$HOME/.ketch/bin/rtok\" hook SubagentStart --host qwen; exit 0",
+            "command": "command -v rtok >/dev/null 2>&1 && exec rtok hook SubagentStart --host qwen; exit 0",
             "timeout": 5
           }
         ]

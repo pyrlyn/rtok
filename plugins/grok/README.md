@@ -15,8 +15,7 @@ Install:
   in `~/.grok/config.toml`; plugins are off until enabled.
 - Remove: `grok plugin uninstall rtok`.
 
-macOS/Linux only: each hook shells out with `command -v rtok`, falling back to
-`~/.ketch/bin/rtok`, and exits 0 silently if neither exists (fail open; no note anywhere, not
+macOS/Linux only: each hook shells out with `command -v rtok` and exits 0 silently if missing (fail open; no note anywhere, not
 even `SessionStart`). Grok runs the same command through PowerShell on Windows, where that
 one-liner does not work — Windows users should run `rtok agents install claude` instead (Grok
 imports Claude's hooks, see below); `rtok agents install grok` skips the plugin offer there.
@@ -39,7 +38,7 @@ MCP needs no such workaround: `register_mcp` already skips writing `[mcp_servers
 Files:
 
 - `.grok-plugin/plugin.json` — manifest (name, version, metadata).
-- `hooks/hooks.json` — `rtok hook <event> --host grok` (PATH, then `~/.ketch/bin/rtok`, else
+- `hooks/hooks.json` — `rtok hook <event> --host grok` (PATH, else
   exit 0) on PreToolUse (Bash), PostToolUse, UserPromptSubmit, SessionStart, PreCompact,
   PostCompact, SessionEnd, each with `timeout: 5` (Grok's PostToolUse default is 600 s).
   Checked by `tests/grok_plugin.rs`.

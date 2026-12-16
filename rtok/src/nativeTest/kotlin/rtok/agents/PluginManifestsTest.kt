@@ -14,6 +14,7 @@ import rtok.sys.isFile
 import rtok.sys.join
 import rtok.sys.parent
 import rtok.sys.readToString
+import rtok.sys.walk
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -162,5 +163,19 @@ class PluginManifestsTest {
             val path = join(root, "skills/$skill/SKILL.md")
             assertTrue(isFile(path), "missing shipped skill $path")
         }
+    }
+
+    @Test fun noShippedPluginOrHookResolverBindsKetchBin() {
+        val root = repoRoot()
+        val pluginsDir = join(root, "plugins")
+        for (entry in walk(pluginsDir)) {
+            val path = entry.path
+            if (!isFile(path) || path.endsWith(".md")) continue
+            val text = readToString(path)
+            assertFalse(".ketch/bin" in text, "$path must not bind .ketch/bin")
+            assertFalse(".ketch\\\\bin" in text, "$path must not bind .ketch\\\\bin")
+        }
+        assertFalse(".ketch" in HookLine.hookResolver("hook PreToolUse"))
+        assertFalse(".ketch" in Copilot.hookResolverPs("hook PreToolUse --host copilot", null))
     }
 }

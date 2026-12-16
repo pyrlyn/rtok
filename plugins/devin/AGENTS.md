@@ -27,5 +27,5 @@ Agent rules for the **Devin** host package (Devin CLI and Devin Desktop). Humans
 
 ## Package-specific notes
 
-- Hook commands are POSIX shell (PATH, then `~/.ketch/bin/rtok`, else exit 0 silently); macOS/Linux only.
+- Hook commands are POSIX shell (PATH, else exit 0 silently); macOS/Linux only.
 - Devin blocks only on exit 2; rtok never exits 2 from a hook.

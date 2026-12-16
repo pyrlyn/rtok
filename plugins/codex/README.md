@@ -21,9 +21,8 @@ Install:
   before they run. Remove: `codex plugin remove rtok@rtok`, then
   `codex plugin marketplace remove rtok`.
 
-The hooks resolve `rtok` from `PATH`, then `~/.ketch/bin/rtok`, else exit 0 silently (Codex only
-blocks on an explicit decision) — so a hook shell whose `PATH` lacks ketch's install dir still
-finds `rtok`. `commandWindows` keeps the bare `rtok hook <event>` for `cmd.exe`, which cannot run
+The hooks resolve `rtok` from `PATH`, else exit 0 silently (Codex only
+blocks on an explicit decision). `commandWindows` keeps the bare `rtok hook <event>` for `cmd.exe`, which cannot run
 the POSIX fallback. Install with ketch: `ketch install pyrlyn/rtok`.
 
 While the plugin is enabled it is the only path for the compaction hooks (D21): `rtok agents
@@ -40,7 +39,7 @@ Files:
 - `.codex-plugin/plugin.json` — manifest (name, version, metadata, `hooks` path).
 - `hooks/hooks.json` — `PreToolUse` (matcher `Bash|apply_patch`), `PostToolUse` (`*`), `PreCompact`,
   `PostCompact` and `SubagentStart`, each `timeout: 5` and `rtok hook <event> --host codex`, resolving `rtok` from
-  `PATH` then `~/.ketch/bin/rtok` (`commandWindows` bare for `cmd.exe`): the `codex` rows of
+  `PATH` (`commandWindows` bare for `cmd.exe`): the `codex` rows of
   `src/agents/hook_events.rs`, the same events `rtok agents install codex` registers. Checked by
   `tests/codex_plugin.rs` and `tests/hook_manifests.rs`.
 - `.agents/plugins/marketplace.json` — the local marketplace that lists this folder.

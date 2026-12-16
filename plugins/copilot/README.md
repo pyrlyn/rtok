@@ -16,7 +16,7 @@ Install:
 
 `rtok` must be on `PATH` (`ketch install pyrlyn/rtok`) for `mcp-config.json`'s `mcpServers.rtok`
 entry to start (written by the installer, not this plugin). Hooks are more forgiving
-(T250.2): each line resolves `rtok` from PATH, then `~/.ketch/bin/rtok`, else fails open
+(T250.2): each line resolves `rtok` from `PATH`, else fails open
 silently — except `sessionStart`, whose fallback prints one flat `additionalContext` note
 naming `ketch install pyrlyn/rtok`.
 

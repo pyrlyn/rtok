@@ -6,13 +6,13 @@
 # rtok hook launcher for the Antigravity CLI and Desktop plugin (D21: fail open with the ketch hint).
 # Desktop apps may start without a shell PATH, so resolve the binary by hand.
 event="$1"
-for bin in "$(command -v rtok-hook 2>/dev/null)" "$HOME/.ketch/bin/rtok-hook" \
+for bin in "$(command -v rtok-hook 2>/dev/null)" \
   /usr/local/bin/rtok-hook /opt/homebrew/bin/rtok-hook; do
   if [ -n "$bin" ] && [ -x "$bin" ]; then
     exec "$bin" "$event" --host antigravity
   fi
 done
-for bin in "$(command -v rtok 2>/dev/null)" "$HOME/.ketch/bin/rtok" \
+for bin in "$(command -v rtok 2>/dev/null)" \
   /usr/local/bin/rtok /opt/homebrew/bin/rtok; do
   if [ -n "$bin" ] && [ -x "$bin" ]; then
     exec "$bin" hook "$event" --host antigravity

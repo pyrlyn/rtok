@@ -14,7 +14,7 @@ GIT_TERMINAL_PROMPT=0
 export GIT_TERMINAL_PROMPT
 
 bin=
-for b in "$(command -v rtok 2>/dev/null)" "$HOME/.ketch/bin/rtok" \
+for b in "$(command -v rtok 2>/dev/null)" \
   /usr/local/bin/rtok /opt/homebrew/bin/rtok; do
   if [ -n "$b" ] && [ -x "$b" ]; then
     bin=$b

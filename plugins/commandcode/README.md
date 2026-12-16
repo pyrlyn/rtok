@@ -16,7 +16,7 @@ Install by hand:
   `.*` on `PostToolUse`, none on lifecycle events).
 - Register the MCP: `cmd mcp add rtok -- <path to scripts/mcp.sh>` (user scope).
 
-`rtok` must be on `PATH` or under `~/.ketch/bin` (`ketch install pyrlyn/rtok`);
+`rtok` must be on `PATH` (`ketch install pyrlyn/rtok`);
 every hook fails open when it is missing (exit 0, empty stdout except the one
 SessionStart note) and the MCP script exits 1 with the ketch hint.
 
