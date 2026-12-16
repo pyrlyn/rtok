@@ -26,7 +26,7 @@ class HookLineTest {
 
     @Test fun shellQuoteBinQuotesPathsWithSpaces() {
         assertEquals("rtok", h.shellQuoteBin("rtok"))
-        val spaced = "C:\\Users\\Ivan Tuhai\\.ketch\\bin\\rtok.exe"
+        val spaced = "C:\\Users\\Ivan Tuhai\\bin\\rtok.exe"
         val quoted = h.shellQuoteBin(spaced)
         assertTrue(quoted.startsWith('"') && quoted.endsWith('"'), quoted)
         assertEquals(spaced, h.unquoteBin(quoted))

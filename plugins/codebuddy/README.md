@@ -23,7 +23,7 @@ Files:
   SubagentStart: CodeBuddy's hooks page only names it, with no input or output shape. The command
   runs `rtok-hook` then `rtok hook` from PATH, each with `--host codebuddy`, and falls back to
   `scripts/hook.sh` only when PATH has neither.
-- `scripts/hook.sh` — resolves `rtok` from PATH or the ketch store; a missing `rtok` fails the hook
+- `scripts/hook.sh` — resolves `rtok` from `PATH`; a missing `rtok` fails the hook
   open (exit 0), printing `ketch install pyrlyn/rtok` once on SessionStart.
 - No `.mcp.json` (D33): MCP is the `mcpServers.rtok` entry `rtok agents install codebuddy` writes into the host's own MCP file, so the plugin never adds a second rtok server.
 - `.rtok-plugin-version` — the version stamp `tools/plugin-versions.sh` keeps equal to `Cargo.toml`.

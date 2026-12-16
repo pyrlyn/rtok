@@ -41,7 +41,7 @@ Files:
   never in `settings.json`: they replace the host's own create/remove, so each runs
   `scripts/worktree.sh`, `timeout` 120 s, which routes through `rtok worktree` and falls back to
   the host's default (`.claude/worktrees/<name>`) on any rtok failure.
-- `scripts/hook.sh` — resolves `rtok` from PATH or the ketch store; a missing `rtok` fails the
+- `scripts/hook.sh` — resolves `rtok` from `PATH`; a missing `rtok` fails the
   hook open (exit 0), printing `ketch install pyrlyn/rtok`.
 - `scripts/worktree.sh` — the worktree hooks' launcher. `WorktreeCreate` must print a path, so a
   missing, failing or too-old `rtok` ends in a plain `git worktree add` instead of silence;
