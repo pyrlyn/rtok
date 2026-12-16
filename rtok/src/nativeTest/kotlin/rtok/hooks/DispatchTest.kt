@@ -131,6 +131,28 @@ class DispatchTest {
         assertEquals(preOut("deny", "x", null).encode(), cursorOutput(preOut("deny", "x", null)).decodeToString())
     }
 
+    @Test fun antigravityOutputShapesStrictProtojson() {
+        assertEquals(j("{}"), json(antigravityOutput(HookOutput(), "PreToolUse")))
+        assertEquals(
+            j("""{"decision":"deny","reason":"duplicate"}"""),
+            json(antigravityOutput(preOut("deny", "duplicate", null), "PreToolUse")),
+        )
+        assertEquals(
+            j("""{"decision":"allow","overwrite":{"CommandLine":"rtok run -- 'git status'"}}"""),
+            json(antigravityOutput(preOut(null, "wrapped by rtok", j("""{"command":"rtok run -- 'git status'"}""")), "PreToolUse")),
+        )
+        assertEquals(
+            j("""{"injectSteps":[{"systemMessage":{"systemMessage":"rtok agent id: abc"}}]}"""),
+            json(antigravityOutput(HookOutput(hookSpecificOutput = HookSpecificOutput("SessionStart", additionalContext = "rtok agent id: abc")), "SessionStart")),
+        )
+        assertEquals(
+            j("""{"injectSteps":[{"systemMessage":{"systemMessage":"recalled note"}}]}"""),
+            json(antigravityOutput(HookOutput(hookSpecificOutput = HookSpecificOutput("UserPromptSubmit", additionalContext = "recalled note")), "UserPromptSubmit")),
+        )
+        assertEquals(j("{}"), json(antigravityOutput(postOut("ignored on post"), "PostToolUse")))
+        assertEquals(j("{}"), json(antigravityOutput(postOut("ignored on stop"), "Stop")))
+    }
+
     @Test fun resolveSessionPrefersStdinThenEnv() {
         val env = { _: String -> "env-sess" }
         assertEquals("stdin-sess", resolveSession("stdin-sess", "ANY_KEY", env))
@@ -429,6 +451,43 @@ class DispatchTest {
         val input = HookInput.parse("""{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"${"x".repeat(100)}","description":"d"}}""")
         assertEquals("Bash: " + "x".repeat(60), agentActivity(input))
         assertNull(agentActivity(HookInput.parse("""{"hook_event_name":"Stop"}""")))
+    }
+
+    @Test fun antigravityDispatchRewritesCommandLineAndInjectsSessionStart() {
+        val dir = rtok.support.tmpDir("agy-dispatch")
+        try {
+            val base = Config().finish(dir)
+            val cfg = base.copy(hook = base.hook.copy(host = "antigravity"))
+            val startIn = """{"conversationId":"agy-sess-1","cwd":"$dir","hookEventName":"SessionStart"}""".encodeToByteArray()
+            val startOut = json(dispatchOwnedStrict(startIn, "SessionStart", cfg)).jsonObject
+            val steps = startOut["injectSteps"] as? kotlinx.serialization.json.JsonArray
+            assertNotNull(steps, "$startOut")
+            val msg =
+                steps[0]
+                    .jsonObject["systemMessage"]!!
+                    .jsonObject["systemMessage"]!!
+                    .jsonPrimitive.content
+            assertTrue("rtok agent id:" in msg, msg)
+
+            val preIn =
+                """{"conversationId":"agy-sess-1","cwd":"$dir","hookEventName":"PreToolUse","stepIdx":1,"toolCall":{"id":"t1","name":"run_command","args":{"CommandLine":"ls -la"}}}""".encodeToByteArray()
+            val preOut = json(dispatchOwnedStrict(preIn, "PreToolUse", cfg)).jsonObject
+            assertEquals("allow", preOut["decision"]?.jsonPrimitive?.content, "$preOut")
+            val cmd =
+                preOut["overwrite"]
+                    ?.jsonObject
+                    ?.get("CommandLine")
+                    ?.jsonPrimitive
+                    ?.content
+                    .orEmpty()
+            assertTrue(" run -- " in cmd && "ls -la" in cmd, "$preOut")
+
+            val followUpIn =
+                """{"conversationId":"agy-sess-1","cwd":"$dir","hookEventName":"PreInvocation","invocationNum":1,"lastUserInput":"hello"}""".encodeToByteArray()
+            assertEquals("{}", dispatchOwnedStrict(followUpIn, "PreInvocation", cfg).decodeToString())
+        } finally {
+            rtok.sys.removeDirAll(dir)
+        }
     }
 }
 

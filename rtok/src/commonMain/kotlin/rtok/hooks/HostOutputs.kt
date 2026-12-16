@@ -1,4 +1,4 @@
-// Port of the per-host stdout shapers in src/hooks/mod.rs (codex, codebuddy, gemini, codewhale,
+// Port of the per-host stdout shapers in src/hooks/mod.rs (antigravity, codex, codebuddy, gemini, codewhale,
 // copilot, cline, cursor). Each takes rtok's Claude-shaped HookOutput and writes what that host reads.
 // Rust builds these through serde_json::Map (a BTreeMap without `preserve_order`), so object keys
 // come out sorted; sortedJson keeps the bytes identical.
@@ -112,4 +112,47 @@ fun cursorOutput(out: HookOutput): ByteArray {
     h.additionalContext?.let { o["additional_context"] = JsonPrimitive(it) }
     if (o.isEmpty()) return nested()
     return sortedJson(JsonObject(o)).toString().encodeToByteArray()
+}
+
+/**
+ * Antigravity strict camelCase protojson: `PreToolUse` emits `decision`/`reason`/`overwrite`,
+ * `SessionStart` and `PreInvocation` (`UserPromptSubmit`) emit `injectSteps`, and everything else `{}`.
+ */
+fun antigravityOutput(
+    out: HookOutput,
+    event: String,
+): ByteArray {
+    val h = out.hookSpecificOutput
+    return when (event) {
+        "PreToolUse" -> {
+            val deny = out.decision == "block" || h?.permissionDecision == "deny"
+            when {
+                deny -> {
+                    obj("decision" to JsonPrimitive("deny"), "reason" to str(h?.permissionDecisionReason ?: out.reason))
+                }
+
+                h?.updatedInput != null -> {
+                    val o = h.updatedInput as? JsonObject
+                    val cmd = (o?.get("command") as? JsonPrimitive)?.takeIf { it.isString }
+                    // Shallow top-level merge into `run_command` args expects only the rewritten `CommandLine`.
+                    val over = if (cmd != null) JsonObject(mapOf("CommandLine" to cmd)) else o?.takeIf { it.isNotEmpty() }
+                    if (over == null) EMPTY else obj("decision" to JsonPrimitive("allow"), "overwrite" to over)
+                }
+
+                else -> {
+                    EMPTY
+                }
+            }
+        }
+
+        "SessionStart", "UserPromptSubmit" -> {
+            val ctx = h?.additionalContext?.takeIf { it.isNotEmpty() } ?: return EMPTY
+            val step = JsonObject(mapOf("systemMessage" to JsonObject(mapOf("systemMessage" to JsonPrimitive(ctx)))))
+            obj("injectSteps" to JsonArray(listOf(step)))
+        }
+
+        else -> {
+            EMPTY
+        }
+    }
 }

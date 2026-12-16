@@ -12,7 +12,7 @@ val HOOK =
         "Run one agent hook event: host JSON on stdin, hook JSON on stdout (fail open)",
         options =
             listOf(
-                OptSpec.Value("host", "Overlay `[hook] host` (`claude` | `cursor` | `copilot` | `devin` | `cline` | `grok` | `gemini` | `codewhale` | `commandcode` | `codebuddy` | `codex`)", "HOST"),
+                OptSpec.Value("host", "Overlay `[hook] host` (`antigravity` | `claude` | `cursor` | `copilot` | `devin` | `cline` | `grok` | `gemini` | `codewhale` | `commandcode` | `codebuddy` | `codex` | `kimi` | `qwen` | `zcode`)", "HOST"),
                 OptSpec.Flag("serve", "Run the resident hook process `rtok-hook` talks to"),
             ),
         args = listOf(ArgSpec("event", "Hook event name, e.g. PreToolUse", required = false)),

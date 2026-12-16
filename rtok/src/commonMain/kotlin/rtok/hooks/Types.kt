@@ -1,5 +1,5 @@
-// Port of src/hooks/types.rs — host hook I/O (Claude Code contract + adapters for Cursor,
-// Copilot, Devin, Gemini, CodeWhale, Cline, Command Code, Grok). Unknown fields round-trip via `extra`.
+// Port of src/hooks/types.rs — host hook I/O (Claude Code contract + adapters for Antigravity,
+// Cursor, Copilot, Devin, Gemini, CodeWhale, Cline, Command Code, Grok). Unknown fields round-trip via `extra`.
 package rtok.hooks
 
 import kotlinx.serialization.json.*
