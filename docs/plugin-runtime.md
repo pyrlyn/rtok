@@ -34,5 +34,5 @@ Always on; plugins are enabled per `[plugins.<id>] enabled`.
 `./gradlew :rtok:macosArm64Test` — `RuntimeTest` (8).
 
 ## Limitations
-- `[plugins.memory.embed] provider = "http"` needs an HTTP client, which is not approved yet; the runtime
-  keeps the offline hash embedder for it.
+- `[plugins.memory.embed] provider = "http"` attaches the HTTP embedder only when `url` is set; with an empty
+  `url` the runtime keeps the offline hash embedder.
