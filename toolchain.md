@@ -69,7 +69,7 @@ Without mise, install the same tools by hand; Gradle picks up `JAVA_HOME`.
 
 - **Kotlin**: Kotlin/Native 2.4 has no coverage instrumentation (the old `-Xcoverage` flags are gone), so
   Kover 0.9.11 measures a JVM target that only `-Prtok.coverage=true` adds, for the modules whose sources
-  are all common (`jvmCoverable` in the root `build.gradle.kts`). Native-only modules (`rtok`, `rtok-sys`,
+  are all common (`rtok.coverage.modules` in `gradle.properties`). Native-only modules (`rtok`, `rtok-sys`,
   `rtok-store`, …) are reported as n/a.
 - **C**: the tree-sitter runtime (`lib.c`) is built with `-fprofile-instr-generate -fcoverage-mapping`, the
   `:treesitter-native` test binary is linked with clang's profile runtime, and `llvm-cov` (Xcode) reports it.
