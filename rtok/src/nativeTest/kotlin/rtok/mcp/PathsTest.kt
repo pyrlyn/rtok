@@ -6,6 +6,7 @@ import rtok.config.Config
 import rtok.plugins.read.Roots
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class PathsTest {
@@ -44,5 +45,15 @@ class PathsTest {
     @Test fun graphToolsAreListedUnderTheGraphPlugin() {
         val graph = Server.listedFor(Config()).filter { it.plugin == "graph" }.map { it.def.name }
         assertEquals(listOf("symbol", "callers", "impact", "outline", "explore", "graph_diff", "graph_export"), graph)
+    }
+
+    @Test fun filePathPreservesNonBmpAndRejectsMalformedEscapes() {
+        assertEquals("/Users/dev/\uD83D\uDE80/project", rtok.mcp.Roots.filePath("file:///Users/dev/\uD83D\uDE80/project"))
+        assertNull(rtok.mcp.Roots.filePath("file:///tmp/%+a"))
+        assertNull(rtok.mcp.Roots.filePath("file:///tmp/%-1"))
+        assertNull(rtok.mcp.Roots.filePath("file:///tmp/a%2"))
+        assertNull(rtok.mcp.Roots.filePath("file:///tmp/a%"))
+        assertNull(rtok.mcp.Roots.filePath("file:///tmp/%ff"))
+        assertNull(rtok.mcp.Roots.filePath("file:///tmp/%00"))
     }
 }

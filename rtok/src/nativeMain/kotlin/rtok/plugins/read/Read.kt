@@ -212,7 +212,7 @@ private fun capImpl(
     text: String,
     kind: String?,
 ): String {
-    val max = readCfg(cx).maxChars.toInt()
+    val max = readCfg(cx).maxChars.coerceAtMost(Int.MAX_VALUE.toUInt()).toInt()
     if (text.scalarCount() <= max) return text
     val id = cx.putArchive(text.encodeToByteArray())
     val out = Expand.cut(text, "\n… archived ${rtok.shortId(id)} …\n", max)

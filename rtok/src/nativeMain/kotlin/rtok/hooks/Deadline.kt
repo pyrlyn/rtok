@@ -34,7 +34,8 @@ fun arm(
     val stop = AtomicBoolean(false)
     val w = Worker.start(name = "rtok-deadline")
     w.execute(TransferMode.SAFE, { Triple(stop, limitMs, expired) }) { (stop, limit, fire) ->
-        val end = now() + limit
+        val start = now()
+        val end = if (limit > 0 && limit > Long.MAX_VALUE - start) Long.MAX_VALUE else start + limit
         while (!stop.load()) {
             val left = end - now()
             if (left <= 0) {

@@ -86,28 +86,28 @@ internal fun decodePath(path: String): String? =
         .map { seg -> decodeSegment(seg) ?: return null }
         .joinToString("/")
 
-private const val HEX = 16
+private const val HEX_DIGITS = "0123456789abcdef"
+private const val HEX_SHIFT = 4
 private const val ESCAPE_LEN = 3
 
 private fun decodeSegment(seg: String): String? {
     val out = ArrayList<Byte>(seg.length)
     var i = 0
-    var ok = true
-    while (ok && i < seg.length) {
+    while (i < seg.length) {
         if (seg[i] == '%') {
-            val b = seg.takeIf { i + ESCAPE_LEN <= it.length }?.substring(i + 1, i + ESCAPE_LEN)?.toIntOrNull(HEX)
-            ok = b != null
-            b?.let { out.add(it.toByte()) }
+            val hi = seg.getOrNull(i + 1)?.lowercaseChar()?.let(HEX_DIGITS::indexOf) ?: -1
+            val lo = seg.getOrNull(i + 2)?.lowercaseChar()?.let(HEX_DIGITS::indexOf) ?: -1
+            if (hi < 0 || lo < 0) return null
+            out.add(((hi shl HEX_SHIFT) or lo).toByte())
             i += ESCAPE_LEN
         } else {
-            out.addAll(seg[i].toString().encodeToByteArray().toList())
-            i++
+            val start = i
+            while (i < seg.length && seg[i] != '%') i++
+            out.addAll(seg.substring(start, i).encodeToByteArray().toList())
         }
     }
-    val bytes = out.toByteArray()
-    val decoded = bytes.decodeToString()
-    val valid = ok && decoded.encodeToByteArray().contentEquals(bytes) && decoded.none { it == '/' || it == '\\' || it == '\u0000' }
-    return decoded.takeIf { valid }
+    val decoded = runCatching { out.toByteArray().decodeToString(throwOnInvalidSequence = true) }.getOrNull()
+    return decoded?.takeIf { s -> s.none { it == '/' || it == '\\' || it == '\u0000' } }
 }
 
 /** `Accept-Encoding` lists [coding] with a non-zero q. */

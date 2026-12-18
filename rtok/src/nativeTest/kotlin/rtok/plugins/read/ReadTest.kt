@@ -346,4 +346,13 @@ class ReadTest {
             assertTrue(out.startsWith("1:class App"), out)
         }
     }
+
+    @Test fun maxCharsAboveIntMaxDoesNotTruncateRead() {
+        val (rt, dir) = readRt("maxchars-uint") { it.copy(plugins = it.plugins.copy(read = it.plugins.read.copy(maxChars = UInt.MAX_VALUE))) }
+        rt.use { r ->
+            writeString("$dir/a.txt", "hello\nworld\n")
+            val out = read(r.ctx(), "$dir/a.txt", "full", null)
+            assertEquals("1:hello\n2:world", out)
+        }
+    }
 }
