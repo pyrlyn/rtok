@@ -1,3 +1,10 @@
+---
+title: "Web UI, dashboard and TUI (rtok web, rtok dashboard, rtok tui)"
+tags:
+  - rtok
+  - reference
+---
+
 # Web UI, dashboard and TUI (`rtok web`, `rtok dashboard`, `rtok tui`)
 
 The web UI, dashboard and TUI are written in Kotlin, the frontend included (Ivan, 2026-10-27):

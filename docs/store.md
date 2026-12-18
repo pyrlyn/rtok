@@ -1,3 +1,10 @@
+---
+title: "Store (:rtok-store)"
+tags:
+  - rtok
+  - module
+---
+
 # Store (`:rtok-store`)
 
 ## How it works

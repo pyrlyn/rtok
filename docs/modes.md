@@ -1,3 +1,10 @@
+---
+title: "Prompt modes helpers (rtok.modes)"
+tags:
+  - rtok
+  - reference
+---
+
 # Prompt modes helpers (`rtok.modes`)
 
 **How it works.** `compressProse(text, intensity)` strips English fluff deterministically:

@@ -1,3 +1,10 @@
+---
+title: "Memory plugin"
+tags:
+  - rtok
+  - module
+---
+
 # Memory plugin
 
 Notes are recalled by title without an LLM extraction step.

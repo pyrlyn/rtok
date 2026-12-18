@@ -1,3 +1,10 @@
+---
+title: "TOML reading"
+tags:
+  - rtok
+  - reference
+---
+
 # TOML reading
 
 - **How it works:** config code uses only `pyrlyn.kit:toml` from pyrlyn-kit (`toml.TomlReader` / `TomlDocument` / `TomlValues`).

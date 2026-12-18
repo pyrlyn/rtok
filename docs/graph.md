@@ -1,3 +1,10 @@
+---
+title: "Graph plugin — SessionStart repo map"
+tags:
+  - rtok
+  - module
+---
+
 # Graph plugin — SessionStart repo map
 
 Code: `rtok/src/nativeMain/kotlin/rtok/plugins/graph/RepoMap.kt`.

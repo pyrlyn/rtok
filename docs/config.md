@@ -1,3 +1,10 @@
+---
+title: "Configuration (rtok-config)"
+tags:
+  - rtok
+  - reference
+---
+
 # Configuration (`rtok-config`)
 
 ## How it works

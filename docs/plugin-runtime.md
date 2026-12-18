@@ -1,3 +1,10 @@
+---
+title: "Plugin runtime (host)"
+tags:
+  - rtok
+  - module
+---
+
 # Plugin runtime (host)
 
 `rtok.plugin.Runtime` is the host side of the plugin contract: it owns the merged

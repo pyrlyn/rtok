@@ -1,3 +1,10 @@
+---
+title: "Cmd plugin"
+tags:
+  - rtok
+  - module
+---
+
 # Cmd plugin
 
 Code: `rtok/src/nativeMain/kotlin/rtok/plugins/cmd/`.

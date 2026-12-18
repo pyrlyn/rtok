@@ -1,3 +1,10 @@
+---
+title: "Host install (rtok agents install|uninstall|update|outdated|list|info)"
+tags:
+  - rtok
+  - guide
+---
+
 # Host install (`rtok agents install|uninstall|update|outdated|list|info`)
 
 Installs, updates and removes rtok on supported agent hosts (hooks, MCP, proxy and plugin surfaces).

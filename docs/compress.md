@@ -1,3 +1,10 @@
+---
+title: "compress plugin"
+tags:
+  - rtok
+  - module
+---
+
 # compress plugin
 
 Proxy filter, default on. It runs when `proxy.mode = "compress"`, which is the built-in default (see [proxy](proxy.md)).

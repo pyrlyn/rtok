@@ -1,3 +1,10 @@
+---
+title: "toon plugin"
+tags:
+  - rtok
+  - module
+---
+
 # toon plugin
 
 Proxy filter (and MCP surface): an old tool result whose text is a JSON array

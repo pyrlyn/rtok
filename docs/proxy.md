@@ -1,3 +1,10 @@
+---
+title: "Proxy mode"
+tags:
+  - rtok
+  - reference
+---
+
 # Proxy mode
 
 Code: `rtok/src/nativeMain/kotlin/rtok/proxy/Shape.kt`, `Lane.kt`, `Noise.kt`.

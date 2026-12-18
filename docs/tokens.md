@@ -1,3 +1,10 @@
+---
+title: "Token estimator (rtok.estimate)"
+tags:
+  - rtok
+  - reference
+---
+
 # Token estimator (`rtok.estimate`)
 
 **How it works.** `ceil(chars / charsPerToken)` per class (Code 3.5, Prose 4.2, Json 3.0, Cjk 1.0

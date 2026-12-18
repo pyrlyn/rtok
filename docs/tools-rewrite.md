@@ -1,3 +1,10 @@
+---
+title: "Tools rewrite"
+tags:
+  - rtok
+  - reference
+---
+
 # Tools rewrite
 
 Code: `rtok/src/nativeMain/kotlin/rtok/proxy/ToolsRewriter.kt`, `SchemaCompact.kt`.

@@ -1,3 +1,10 @@
+---
+title: "rtok discover — shell commands nothing filters"
+tags:
+  - rtok
+  - guide
+---
+
 # `rtok discover` — shell commands nothing filters
 
 Code: `rtok/src/nativeMain/kotlin/rtok/measure/Discover.kt`,
