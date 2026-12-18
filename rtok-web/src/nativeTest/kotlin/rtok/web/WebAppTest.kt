@@ -134,4 +134,12 @@ class WebAppTest {
         assertEquals("image/svg+xml", mimeOf("a/b.svg"))
         assertEquals("application/octet-stream", mimeOf("LICENSE"))
     }
+
+    @Test
+    fun decodePathPreservesNonBmpAndRejectsSignedPercentEscapes() {
+        assertEquals("/dir/\uD83D\uDE80", decodePath("/dir/\uD83D\uDE80"))
+        assertNull(decodePath("/%+a"))
+        assertNull(decodePath("/%-1"))
+        assertEquals(BAD_REQUEST, app.handle(get("/%+a")).status)
+    }
 }

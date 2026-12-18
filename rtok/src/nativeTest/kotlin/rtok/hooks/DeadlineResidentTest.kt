@@ -39,6 +39,14 @@ class DeadlineTest {
         assertEquals(0, n.load())
     }
 
+    @Test fun aHugeDeadlineEnvDoesNotFireImmediately() {
+        val n = AtomicInt(0)
+        arm(deadline { if (it == "RTOK_HOOK_DEADLINE_MS") "18446744073709551615" else null }) { n.fetchAndAdd(1) }.use {
+            assertFalse(waitFor(50) { n.load() != 0 })
+        }
+        assertEquals(0, n.load())
+    }
+
     @Test fun onlyTheFirstClaimWins() {
         val g = Gate()
         assertTrue(g.claim())

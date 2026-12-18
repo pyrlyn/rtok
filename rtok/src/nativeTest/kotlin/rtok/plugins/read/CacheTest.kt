@@ -182,4 +182,17 @@ class CacheTest {
             v.write("ws/a.txt", manyLines(3))
             assertTrue("+chg3" in readWith(r.ctx(), v, "ws", "a.txt", "diff", null))
         }
+
+    @Test fun maxCharsAboveIntMaxDoesNotTruncateDelta() {
+        vfsRt("delta-maxchars-uint") {
+            it.copy(maxChars = UInt.MAX_VALUE)
+        }.use { r ->
+            val v = Vfs()
+            v.write("ws/a.txt", manyLines(null))
+            readWith(r.ctx(), v, "ws", "a.txt", "full", null)
+            v.write("ws/a.txt", manyLines(3))
+            val delta = readWith(r.ctx(), v, "ws", "a.txt", "diff", null)
+            assertTrue("+chg3" in delta && "archived" !in delta, delta)
+        }
+    }
 }

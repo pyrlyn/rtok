@@ -57,4 +57,12 @@ class HookTest {
         assertNull(decodeResponse(p.copyOfRange(4, p.size))!!.getOrNull())
         assertNull(decodeResponse(byteArrayOf(1, 9)))
     }
+
+    @Test fun aDeadlineBeyondTheLongRangeStaysPositive() {
+        val huge = deadline(env("RTOK_HOOK_DEADLINE_MS" to "18446744073709551615"))
+        val maxLong = deadline(env("RTOK_HOOK_DEADLINE_MS" to Long.MAX_VALUE.toString()))
+        assertTrue(huge > 0L, "expected positive deadline for ULong.MAX_VALUE, got $huge")
+        assertTrue(huge <= Long.MAX_VALUE / 2, "expected overflow-safe deadline, got $huge")
+        assertTrue(maxLong > 0L && maxLong <= Long.MAX_VALUE / 2, "expected overflow-safe deadline, got $maxLong")
+    }
 }

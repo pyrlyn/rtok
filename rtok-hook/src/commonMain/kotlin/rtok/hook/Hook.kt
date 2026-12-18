@@ -9,13 +9,21 @@ const val MAX_FRAME: Int = 64 shl 20
 /** Default hook deadline; see [deadline]. */
 const val DEADLINE_MS: Long = 3000
 
+/** Upper bound for [deadline] so neither `ULong.toLong()` nor `now() + limit` can overflow. */
+const val MAX_DEADLINE_MS: Long = Long.MAX_VALUE / 2
+
 const val CHILD_GRACE_MS: Long = 500
 const val HOOK_MAX_INPUT_BYTES: Int = 8 shl 20
 val HOST_VARS = listOf("GROK_HOOK_EVENT", "DEVIN_PROJECT_DIR")
 private val CONFIG_VARS = listOf("HOME", "USERPROFILE", "OTEL_EXPORTER_OTLP_ENDPOINT", "OTEL_EXPORTER_OTLP_HEADERS")
 
-/** `RTOK_HOOK_DEADLINE_MS` or 3000 ms. */
-fun deadline(v: (String) -> String?): Long = v("RTOK_HOOK_DEADLINE_MS")?.trim()?.toULongOrNull()?.toLong() ?: DEADLINE_MS
+/** `RTOK_HOOK_DEADLINE_MS` or 3000 ms, capped at [MAX_DEADLINE_MS]. */
+fun deadline(v: (String) -> String?): Long =
+    v("RTOK_HOOK_DEADLINE_MS")
+        ?.trim()
+        ?.toULongOrNull()
+        ?.coerceAtMost(MAX_DEADLINE_MS.toULong())
+        ?.toLong() ?: DEADLINE_MS
 
 /** One hook call: event, host, working directory and the hook's stdin. */
 class Request(

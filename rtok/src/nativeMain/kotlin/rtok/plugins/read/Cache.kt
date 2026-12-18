@@ -39,7 +39,7 @@ object ReadCache {
         val newId = runCatching { remember(cx, key, body) }.getOrNull() ?: return null
         val newShown = rtok.shortId(newId)
         var msg = "${diff}previous ${rtok.shortId(id)}\nexpand $newShown"
-        val max = cfg.maxChars.toInt()
+        val max = cfg.maxChars.coerceAtMost(Int.MAX_VALUE.toUInt()).toInt()
         if (msg.scalarCount() > max) msg = Expand.cut(msg, "\n… archived $newShown …\n", max)
         runCatching {
             cx.record(
