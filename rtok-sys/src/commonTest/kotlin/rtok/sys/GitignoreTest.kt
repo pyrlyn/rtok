@@ -28,4 +28,13 @@ class GitignoreTest {
         assertNull(g.matched("/r/c.x", false))
         assertNull(g.matched("/elsewhere/a.log", false))
     }
+
+    @Test fun aPatternTheRegexEngineRefusesDropsOnlyItsOwnRule() {
+        for (bad in listOf("[z-a]", "[[]x", "*.[[:digit:]]", "[!]a]")) {
+            val ig = Gitignore("/r", "*.log\n$bad\nbuild/\n")
+            assertEquals(true, ig.matched("/r/a.log", false), bad)
+            assertEquals(true, ig.matched("/r/build", true), bad)
+            assertNull(ig.matched("/r/x", false), bad)
+        }
+    }
 }
