@@ -169,9 +169,10 @@ object Expand {
         out: MutableList<T>,
         maxLines: UInt,
     ): Int {
-        if (maxLines == 0u || out.size <= maxLines.toInt()) return 0
-        val omitted = out.size - maxLines.toInt()
-        while (out.size > maxLines.toInt()) out.removeAt(out.size - 1)
+        if (maxLines == 0u || out.size.toUInt() <= maxLines) return 0
+        val cap = maxLines.toInt()
+        val omitted = out.size - cap
+        while (out.size > cap) out.removeAt(out.size - 1)
         return omitted
     }
 

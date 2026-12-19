@@ -6,6 +6,10 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 
 object Roots {
+    private const val HEX_SHIFT = 4
+    private const val HEX_BASE = 10
+    private const val ESCAPE_LEN = 3
+
     fun apply(result: JsonObject) {
         val paths =
             (result["roots"] as? JsonArray).orEmpty().mapNotNull { r ->
@@ -27,16 +31,27 @@ object Roots {
         val bytes = ArrayList<Byte>()
         var i = 0
         while (i < rest.length) {
-            val c = rest[i]
-            if (c == '%' && i + 2 <= rest.lastIndex) {
-                val b = rest.substring(i + 1, i + 3).toIntOrNull(16) ?: return null
-                bytes += b.toByte()
-                i += 3
+            if (rest[i] == '%') {
+                if (i + 2 > rest.lastIndex) return null
+                val hi = hexDigit(rest[i + 1]) ?: return null
+                val lo = hexDigit(rest[i + 2]) ?: return null
+                bytes += ((hi shl HEX_SHIFT) or lo).toByte()
+                i += ESCAPE_LEN
             } else {
-                c.toString().encodeToByteArray().forEach { bytes += it }
-                i++
+                val start = i
+                while (i < rest.length && rest[i] != '%') i++
+                rest.substring(start, i).encodeToByteArray().forEach { bytes += it }
             }
         }
-        return bytes.toByteArray().decodeToString()
+        val decoded = runCatching { bytes.toByteArray().decodeToString(throwOnInvalidSequence = true) }.getOrNull() ?: return null
+        return decoded.takeUnless { '\u0000' in it }
     }
+
+    private fun hexDigit(c: Char): Int? =
+        when (c) {
+            in '0'..'9' -> c - '0'
+            in 'a'..'f' -> c - 'a' + HEX_BASE
+            in 'A'..'F' -> c - 'A' + HEX_BASE
+            else -> null
+        }
 }
