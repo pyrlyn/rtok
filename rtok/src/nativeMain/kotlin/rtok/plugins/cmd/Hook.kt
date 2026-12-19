@@ -9,6 +9,7 @@ import rtok.plugin.sdk.*
 import rtok.plugins.guard.stripCdHop
 import rtok.sys.currentExe
 import rtok.sys.exists
+import rtok.sys.isWindowsHost
 
 object CmdPlugin : Plugin {
     override fun manifest() = Manifest("cmd", listOf(Surface.Hook, Surface.Cli), true)
@@ -46,7 +47,10 @@ object CmdHook {
         ev: PreToolUse,
         cx: Ctx,
         exe: () -> String? = ::ownBinary,
+        windows: Boolean = isWindowsHost(),
     ): PreToolDecision? {
+        // The rewrite uses POSIX quoting; leave Windows host commands unchanged.
+        if (windows) return null
         val cfg = cx.pluginConfig("cmd", Cmd.serializer(), Cmd())
         if (ev.toolName != "Bash" || !cfg.rewrite) return null
         val full = ((ev.toolInput as? JsonObject)?.get("command") as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return null

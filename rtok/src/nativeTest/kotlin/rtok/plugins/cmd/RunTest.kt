@@ -257,6 +257,20 @@ class RunTest {
         assertEquals("/usr/bin/fish", resolveShell("/usr/bin/fish", "/bin/zsh", false, null))
     }
 
+    @Test fun productionShellSelectionUsesTheHostPlatform() {
+        val (cfg, dir) = cmdConfig("host-shell")
+        try {
+            val comspec = "C:\\Windows\\System32\\cmd.exe"
+            val env = mapOf("ComSpec" to comspec)
+            assertEquals(comspec, shell(cfg, true, env::get))
+            assertEquals("cmd.exe", shell(cfg, true) { null })
+            assertEquals("/bin/sh", shell(cfg, false, env::get))
+            assertEquals(listOf("/D", "/C", "echo ok"), shellArgs(shell(cfg, true, env::get), "echo ok"))
+        } finally {
+            removeDirAll(dir)
+        }
+    }
+
     @Test fun shellKindAndArgsMatchWindowsHosts() {
         assertEquals(ShellKind.Posix, shellKind("/bin/sh"))
         assertEquals(ShellKind.Cmd, shellKind("C:\\Windows\\System32\\cmd.exe"))
