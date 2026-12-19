@@ -130,6 +130,8 @@ object Formatters {
             "xcodebuild",
             "rust_trace",
             "yarn",
+            "gradle",
+            "gradlew",
         )
 
     fun filterKind(
@@ -496,6 +498,8 @@ object Formatters {
             b == "rust_trace" -> Plans.rustTrace(output)
 
             b == "yarn" -> Plans.yarn(output)
+
+            b == "gradle" || b == "gradlew" -> Gradle.format(output)
 
             else -> null
         }

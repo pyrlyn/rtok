@@ -1,0 +1,8 @@
+Gradle tasks: 0 executed, 9 up-to-date, 1 skipped, 1 FAILED
+> Task :rtok:detekt FAILED
+e: /repo/rtok/src/commonMain/kotlin/rtok/hooks/Types.kt:3:1 File 'Types.kt' with '13' functions detected [TooManyFunctions]
+FAILURE: Build failed with an exception.
+* What went wrong:
+Execution failed for task ':rtok:detekt'.
+> Analysis failed with 1 issues.
+BUILD FAILED in 25s

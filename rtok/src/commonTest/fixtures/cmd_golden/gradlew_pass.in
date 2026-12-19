@@ -1,0 +1,40 @@
+argv: ./gradlew test
+exit: 0
+min_saving: 80
+---
+Reusing configuration cache.
+> Task :shared-settings:compileKotlin UP-TO-DATE
+> Task :shared-settings:compileJava NO-SOURCE
+> Task :buildSrc:compileKotlin UP-TO-DATE
+> Task :buildSrc:processResources NO-SOURCE
+> Task :globset:compileKotlinMacosArm64 UP-TO-DATE
+> Task :globset:macosArm64Test UP-TO-DATE
+> Task :http:compileKotlinMacosArm64 UP-TO-DATE
+> Task :http:macosArm64Test UP-TO-DATE
+> Task :json-strict:compileKotlinMacosArm64 FROM-CACHE
+> Task :json-strict:macosArm64Test UP-TO-DATE
+> Task :rtok-sys:compileKotlinMacosArm64 UP-TO-DATE
+> Task :rtok-sys:macosArm64Test UP-TO-DATE
+> Task :rtok-config:compileKotlinMacosArm64 UP-TO-DATE
+> Task :rtok-config:macosArm64Test UP-TO-DATE
+> Task :rtok-store:compileKotlinMacosArm64 UP-TO-DATE
+> Task :rtok-store:macosArm64Test UP-TO-DATE
+> Task :rtok:ktlintCommonMainSourceSetCheck UP-TO-DATE
+> Task :rtok:ktlintNativeMainSourceSetCheck
+> Task :rtok:detekt
+> Task :rtok:compileKotlinMacosArm64
+> Task :rtok:compileTestKotlinMacosArm64
+warning: could not open '/Users/dev/.konan/cache/libkotlin.text.a(libkotlin.text.a.o)'
+warning: could not open '/Users/dev/.konan/cache/libkotlin.collections.a(libkotlin.collections.a.o)'
+warning: could not open '/Users/dev/.konan/cache/libkotlin.native.a(libkotlin.native.a.o)'
+> Task :rtok:macosArm64Test
+##teamcity[testStarted name='rtok.CliSpec.version prints']
+##teamcity[testFinished name='rtok.CliSpec.version prints' duration='12' result_status='Success']
+>> All tests passed
+Specs:   13 passed, 0 failed, 13 total
+Tests:   80 passed, 0 failed, 0 ignored, 80 total
+Time:    53s
+
+BUILD SUCCESSFUL in 42s
+24 actionable tasks: 5 executed, 1 from cache, 18 up-to-date
+Configuration cache entry reused.
