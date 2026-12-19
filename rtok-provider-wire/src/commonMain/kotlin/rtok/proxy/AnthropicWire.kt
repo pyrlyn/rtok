@@ -60,9 +60,11 @@ object AnthropicWire : Wire {
         each: (TurnEntry, Int, JsonObject) -> Unit,
     ) {
         for (e in turnEntries(req, "messages")) {
-            if (e.obj.str("role") != "user") continue
-            val blocks = e.obj["content"] as? JsonArray ?: continue
-            blocks.forEachIndexed { j, b -> (b as? JsonObject)?.let { each(e, j, it) } }
+            if (e.obj.str("role") == "user") {
+                (e.obj["content"] as? JsonArray)?.forEachIndexed { j, b ->
+                    (b as? JsonObject)?.let { each(e, j, it) }
+                }
+            }
         }
     }
 
@@ -84,25 +86,24 @@ object AnthropicWire : Wire {
                     (e.obj["content"] as? JsonArray)?.forEach { b ->
                         if (b.str("type") == "tool_use" && b.str("name") == "Skill") b.str("id")?.let { pending = it }
                     }
-                    continue
-                }
-                if (e.obj.str("role") != "user") continue
-                (e.obj["content"] as? JsonArray)?.forEachIndexed { j, b ->
-                    if (b.str("type") != "text") return@forEachIndexed
-                    val body = b.str("text") ?: return@forEachIndexed
-                    if (!body.startsWith(SKILL_BODY)) return@forEachIndexed
-                    val dir =
-                        body
-                            .removePrefix(SKILL_BODY)
-                            .lineSequence()
-                            .firstOrNull()
-                            .orEmpty()
-                            .removeSuffix("\r")
-                            .trimEnd('/', '\\')
-                    val name = dir.split('/', '\\').last().ifEmpty { "skill" }
-                    val id = pending ?: "skill-${e.turn}"
-                    pending = null
-                    add(SkillRef(req, listOf("messages", e.index, "content", j, "text"), e.turn, id, name))
+                } else if (e.obj.str("role") == "user") {
+                    (e.obj["content"] as? JsonArray)?.forEachIndexed { j, b ->
+                        if (b.str("type") != "text") return@forEachIndexed
+                        val body = b.str("text") ?: return@forEachIndexed
+                        if (!body.startsWith(SKILL_BODY)) return@forEachIndexed
+                        val dir =
+                            body
+                                .removePrefix(SKILL_BODY)
+                                .lineSequence()
+                                .firstOrNull()
+                                .orEmpty()
+                                .removeSuffix("\r")
+                                .trimEnd('/', '\\')
+                        val name = dir.split('/', '\\').last().ifEmpty { "skill" }
+                        val id = pending ?: "skill-${e.turn}"
+                        pending = null
+                        add(SkillRef(req, listOf("messages", e.index, "content", j, "text"), e.turn, id, name))
+                    }
                 }
             }
         }

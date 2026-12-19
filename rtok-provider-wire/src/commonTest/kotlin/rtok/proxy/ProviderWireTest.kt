@@ -3,6 +3,8 @@
 package rtok.proxy
 
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
+import rtok.plugin.sdk.WireRequest
 import kotlin.test.*
 
 class ProviderWireTest {
@@ -28,6 +30,7 @@ class ProviderWireTest {
             assertEquals(api, w.api, path)
         }
     }
+
     @Test fun openAiStreamingChangePreservesUnknownFieldsAndCallerOptions() {
         val body = Json.parseToJsonElement("""{"stream":true,"extension":{"keep":["x",1]},"stream_options":{"include_latency":true}}""")
         val expected = Json.parseToJsonElement(
@@ -38,4 +41,39 @@ class ProviderWireTest {
         assertNull(OpenAiChatWire.prepareRequest(body, false))
     }
 
+    @Test fun anthropicSkipsOtherRolesAndMalformedBlocksWithoutLosingFollowingResults() {
+        val req =
+            WireRequest(
+                AnthropicWire,
+                Json.parseToJsonElement(
+                    """{"messages":[
+                        {"role":"assistant","content":[{"type":"tool_result","tool_use_id":"ignored","content":"assistant"}]},
+                        {"role":"user","content":"not blocks"},
+                        {"role":"user","content":[false,{"type":"tool_result"},{"type":"tool_result","tool_use_id":"good","content":"kept"}]}
+                    ]}""",
+                ),
+            )
+        val result = req.toolResults().single()
+        assertEquals("good", result.id)
+        assertEquals(listOf("messages", 2, "content", 2, "content"), result.path)
+        assertEquals(JsonPrimitive("kept"), result.content)
+    }
+
+    @Test fun anthropicKeepsPendingSkillAcrossSkippedBlocksAndUnrelatedRoles() {
+        val req =
+            WireRequest(
+                AnthropicWire,
+                Json.parseToJsonElement(
+                    """{"messages":[
+                        {"role":"assistant","content":[{"type":"tool_use","name":"Skill","id":"call"}]},
+                        {"role":"system","content":[{"type":"text","text":"Base directory for this skill: /ignored"}]},
+                        {"role":"user","content":[null,{"type":"text","text":"not a skill"},{"type":"text","text":"Base directory for this skill: /kept"}]}
+                    ]}""",
+                ),
+            )
+        val skill = req.skills().single()
+        assertEquals("call", skill.id)
+        assertEquals("kept", skill.name)
+        assertEquals(listOf("messages", 2, "content", 2, "text"), skill.path)
+    }
 }
