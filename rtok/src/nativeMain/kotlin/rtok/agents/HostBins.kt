@@ -1,10 +1,12 @@
 // Port of src/agents/mod.rs host binary lookup: `RTOK_HOST_SANDBOX`, `expand_spec`/`expand_app`, `under`,
-// `find_bin`, `find_on_path`, `probe_installed`, `host_program`. POSIX only: no `PATHEXT` (no Windows target).
+// `find_bin`, `find_on_path`, `probe_installed`, `host_program`.
 package rtok.agents
 
 import rtok.config.envVar
+import rtok.sys.commandLocationOnPath
 import rtok.sys.exists
 import rtok.sys.isFile
+import rtok.sys.isWindowsHost
 
 object HostBins {
     /** Set by the test harness: rtok sees only hosts under the home dir (a test's own fakes). */
@@ -51,20 +53,17 @@ object HostBins {
         return (listOf(h) + rel).joinToString("/")
     }
 
-    /** The first file named [bin] in a [path] (`:`-separated) directory; with [limit], only directories under it. */
+    /** Resolve a bare executable, retaining the POSIX home-sandbox filter for existing callers. */
     fun findBin(
         bin: String,
         path: String?,
         limit: String? = null,
-    ): String? =
-        path
-            ?.split(':')
-            ?.filter { it.isNotEmpty() && (limit == null || under(limit, it) == it) }
-            ?.map { join(it, bin) }
-            ?.firstOrNull(::isFile)
+        windows: Boolean = false,
+        pathExt: String? = null,
+    ): String? = commandLocationOnPath(bin, path, windows, pathExt, { limit == null || (!windows && under(limit, it) == it) }, ::isFile)
 
-    /** The first [bin] on PATH; under [SANDBOX_ENV] only PATH entries under the home dir count. */
-    fun findOnPath(bin: String): String? = findBin(bin, envVar("PATH"), sandbox())
+    /** The first executable on PATH; the POSIX fixture sandbox fails closed on unported Windows paths. */
+    fun findOnPath(bin: String): String? = findBin(bin, envVar("PATH"), sandbox(), isWindowsHost(), envVar("PATHEXT"))
 
     /** [path] when it exists (a file or an `.app` bundle). */
     fun probeInstalled(path: String): String? = path.takeIf(::exists)
