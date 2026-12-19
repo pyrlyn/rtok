@@ -158,7 +158,10 @@ private fun reserve(slot: String): Boolean =
 
 private fun Int.convertMode(): platform.posix.mode_t = convert()
 
-private fun setMode(path: String, mode: Int) {
+private fun setMode(
+    path: String,
+    mode: Int,
+) {
     if (platform.posix.chmod(path, mode.convertMode()) != 0) {
         throw IoException(IoException.Kind.Other, "$path: chmod failed")
     }
