@@ -40,17 +40,17 @@ object ReadPlugin : Plugin {
         listOf(
             ToolDef(
                 "read",
-                "Read a file; mode auto|full|lines|map|signatures|diff|stripped|density:X; range a-b for full|lines|stripped. auto (the default) uses signatures when that view is shorter than the file. From a worktree, pass absolute paths.",
+                "Read file; mode auto|full|lines|map|signatures|diff|stripped|density:X, range a-b. Use absolute paths in worktrees.",
                 schema("""{"type":"object","properties":{"path":{"type":"string"},"mode":{"type":"string"},"range":{"type":"string"}},"required":["path"]}"""),
             ),
             ToolDef(
                 "search",
-                "Regex search files; path:line: snippet, max hits. From a worktree, pass absolute paths.",
-                schema("""{"type":"object","properties":{"pattern":{"type":"string"},"query":{"type":"string","description":"alias of pattern"},"path":{"type":"string"},"max":{"type":"integer"}},"anyOf":[{"required":["pattern"]},{"required":["query"]}]}"""),
+                "Regex search files (path:line: snippet, max hits). Use absolute paths in worktrees.",
+                schema("""{"type":"object","properties":{"pattern":{"type":"string"},"query":{"type":"string"},"path":{"type":"string"},"max":{"type":"integer"}},"anyOf":[{"required":["pattern"]},{"required":["query"]}]}"""),
             ),
             ToolDef(
                 "tree",
-                "Compact directory listing with sizes; depth cap. From a worktree, pass absolute paths.",
+                "Compact directory tree with sizes and depth cap. Use absolute paths in worktrees.",
                 schema("""{"type":"object","properties":{"path":{"type":"string"},"depth":{"type":"integer"}}}"""),
             ),
         )

@@ -19,7 +19,7 @@ private fun schema(
 ) = buildJsonObject {
     put("type", "object")
     putJsonObject("properties") { props.forEach { (k, t) -> putJsonObject(k) { put("type", t) } } }
-    putJsonArray("required") { required.forEach { add(it) } }
+    if (required.isNotEmpty()) putJsonArray("required") { required.forEach { add(it) } }
 }
 
 object MemoryPlugin : Plugin {
