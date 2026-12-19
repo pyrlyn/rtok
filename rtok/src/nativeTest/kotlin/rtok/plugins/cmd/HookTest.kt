@@ -7,6 +7,7 @@ import rtok.plugin.Runtime
 import rtok.plugin.sdk.*
 import rtok.support.installDb
 import rtok.sys.*
+import kotlin.native.OsFamily
 import kotlin.test.*
 
 @OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
@@ -18,6 +19,7 @@ class HookTest {
         command: String,
         cwd: String? = null,
         exe: () -> String? = { bin },
+        osFamily: OsFamily = OsFamily.LINUX,
     ): PreToolDecision? {
         installDb()
         return Runtime.inMemory("wrap").use { cx ->
@@ -32,6 +34,7 @@ class HookTest {
                 ),
                 Ctx(cx, agent),
                 exe,
+                osFamily,
             )
         }
     }
@@ -50,6 +53,8 @@ class HookTest {
     private val stems = Cmd().interactiveStems
 
     @Test fun gitStatusIsWrapped() = assertEquals("rtok run -- 'git status'", wrapped(decide("git status")))
+
+    @Test fun windowsHostLeavesOriginalCommandUntouched() = assertNull(decideAs(null, "git status", osFamily = OsFamily.WINDOWS))
 
     @Test fun heredocAndSudoUntouched() {
         assertNull(decide("cat <<EOF"))

@@ -4,6 +4,7 @@ import rtok.shortId
 import rtok.store.Store
 import rtok.store.listMeasurements
 import rtok.sys.*
+import kotlin.native.OsFamily
 import kotlin.test.*
 
 class RunTest {
@@ -255,6 +256,21 @@ class RunTest {
         }
         for (s in listOf("/bin/bash", "/usr/local/bin/zsh", "dash", "ksh", "C:\\msys64\\usr\\bin\\BASH.EXE")) assertEquals(s, resolveShell("", s, false, null), s)
         assertEquals("/usr/bin/fish", resolveShell("/usr/bin/fish", "/bin/zsh", false, null))
+    }
+
+    @Test fun productionShellSelectionUsesTheHostPlatform() {
+        val (cfg, dir) = cmdConfig("host-shell")
+        try {
+            val comspec = "C:\\Windows\\System32\\cmd.exe"
+            val env = mapOf("ComSpec" to comspec)
+            assertEquals(comspec, shell(cfg, OsFamily.WINDOWS, env::get))
+            assertEquals("cmd.exe", shell(cfg, OsFamily.WINDOWS) { null })
+            assertEquals("/bin/sh", shell(cfg, OsFamily.LINUX, env::get))
+            assertEquals("/bin/sh", shell(cfg, OsFamily.MACOSX, env::get))
+            assertEquals(listOf("/D", "/C", "echo ok"), shellArgs(shell(cfg, OsFamily.WINDOWS, env::get), "echo ok"))
+        } finally {
+            removeDirAll(dir)
+        }
     }
 
     @Test fun shellKindAndArgsMatchWindowsHosts() {

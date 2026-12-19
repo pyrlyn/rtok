@@ -18,6 +18,7 @@ import rtok.sys.PipedChild
 import rtok.sys.ProgressRunner
 import rtok.sys.ancestors
 import rtok.sys.canonicalize
+import rtok.sys.commandLocationOnPath
 import rtok.sys.components
 import rtok.sys.createDirAll
 import rtok.sys.createTempDir
@@ -29,6 +30,9 @@ import rtok.sys.pathStartsWith
 import rtok.sys.pid
 import rtok.sys.readToString
 import rtok.sys.removeDirAll
+import kotlin.experimental.ExperimentalNativeApi
+import kotlin.native.OsFamily
+import kotlin.native.Platform
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
 
@@ -69,24 +73,24 @@ object Lsp : LspBackend {
         return p.takeIf { it.isNotEmpty() && isFile(it) && !isMiseShim(it) }
     }
 
-    private fun firstRealBin(name: String): String? =
-        rtok.config
-            .envVar("PATH")
-            ?.split(':')
-            ?.filter { it.isNotEmpty() }
-            ?.map { join(it, name) }
-            ?.firstOrNull(::isRealBin)
-
-    private fun isRealBin(path: String) = isFile(path) && !isMiseShim(path) && !isRustupProxy(path)
+    @OptIn(ExperimentalNativeApi::class)
+    private fun firstRealBin(name: String): String? {
+        val windows = Platform.osFamily == OsFamily.WINDOWS
+        return commandLocationOnPath(name, rtok.config.envVar("PATH"), windows, rtok.config.envVar("PATHEXT")) { path ->
+            // For these native tool paths, Windows also accepts forward slashes.
+            val normalized = if (windows) path.replace('\\', '/') else path
+            isFile(path) && !isMiseShim(normalized) && !isRustupProxy(normalized, windows)
+        }
+    }
 
     /** mise puts a shim on PATH for every tool in `mise.toml`, installed or not. */
     internal fun isMiseShim(path: String): Boolean = components(path).let { "mise" in it && "shims" in it }
 
     /** rustup's component proxies sit beside the `rustup` binary and are that binary (same size). */
-    internal fun isRustupProxy(path: String): Boolean {
+    internal fun isRustupProxy(path: String, windows: Boolean = false): Boolean {
         val dir = parent(path) ?: return false
         val bin = fileLen(path) ?: return false
-        val proxy = fileLen(join(dir, "rustup")) ?: return false
+        val proxy = fileLen(join(dir, if (windows) "rustup.exe" else "rustup")) ?: return false
         return bin == proxy
     }
 
