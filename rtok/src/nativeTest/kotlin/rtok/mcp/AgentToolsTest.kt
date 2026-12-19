@@ -13,6 +13,7 @@ import rtok.store.projectByRoot
 import rtok.store.recentCalls
 import rtok.store.registerAgent
 import rtok.store.setAgentAncestors
+import rtok.store.upsertSession
 import rtok.support.diskConfig
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -340,5 +341,62 @@ class AgentToolsTest {
             // The caller's own repository passes the check; git then has nothing to branch from.
             val (_, own) = call(s, "worktree_add", """{"task":"T1","agent":"$id","repo":"$theirs"}""")
             assertFalse("not yours" in own, own)
+        }
+
+    @Test fun agentsListAndShowCompactJsonSavesOverHalfAndSkipsGhostMcpSessions() =
+        server("compact-list").use { s ->
+            val agentCount = 12
+            val ghostCount = 10
+            val ghostBase = 10_000
+            val minListPct = 65L
+            val minShowPct = 30L
+            for (i in 0 until agentCount) {
+                val sid = "claude-session-uuid-$i-1234567890"
+                s.cx.store.upsertSession(sid, s.cx.hostId, "/work/project-$i", "/work/project-$i", "hook")
+                s.cx.store.registerAgent(s.cx.hostId!!, sid, null, "/work/project-$i", "Bash: cargo test")
+            }
+            for (i in 0 until ghostCount) {
+                s.cx.store.upsertSession("mcp-${ghostBase + i}", s.cx.hostId, "/work/project-0", "/work/project-0", "mcp")
+            }
+            val now = rtok.log.now()
+            val views = rtok.model.Agents.agentSessions(s.cx.store, s.cx.config.agents.idle, false, now)
+            val verbose =
+                kotlinx.serialization.json
+                    .JsonArray(views.map { it.toJson() })
+                    .toString()
+            val (err, compact) = call(s, "agents_list")
+            assertFalse(err, compact)
+            val parsed = Json.parseToJsonElement(compact).jsonArray
+            assertEquals(agentCount, parsed.size, "ghost mcp-* sessions must be skipped when all=false")
+            val (allErr, allCompact) = call(s, "agents_list", """{"all":true}""")
+            assertFalse(allErr, allCompact)
+            assertTrue(Json.parseToJsonElement(allCompact).jsonArray.size >= agentCount + ghostCount, allCompact)
+            val rates = rtok.config.Estimator(3.5f, 4.2f, 3.0f, 1.0f)
+            val beforeTok = rtok.estimate(verbose, rtok.plugin.sdk.Class.Code, rates).toLong()
+            val afterTok = rtok.estimate(compact, rtok.plugin.sdk.Class.Code, rates).toLong()
+            val listPct = (beforeTok - afterTok) * 100 / beforeTok
+            println("agents_list compact savings: $beforeTok -> $afterTok tok ($listPct%)")
+            assertTrue(listPct >= minListPct, "expected >= $minListPct% savings, got $listPct% ($beforeTok -> $afterTok)")
+
+            val firstId = views.firstNotNullOf { it.agent }.detail.id
+            val verboseShow =
+                rtok.model.Agents
+                    .agentShow(s.cx.store, s.cx.config.agents.idle, firstId, now)
+                    .toJson()
+                    .toString()
+            val (showErr, compactShow) = call(s, "agent_show", """{"id":"${firstId.take(8)}"}""")
+            assertFalse(showErr, compactShow)
+            assertEquals(
+                firstId,
+                Json
+                    .parseToJsonElement(compactShow)
+                    .jsonObject["id"]!!
+                    .jsonPrimitive.content,
+            )
+            val showBefore = rtok.estimate(verboseShow, rtok.plugin.sdk.Class.Code, rates).toLong()
+            val showAfter = rtok.estimate(compactShow, rtok.plugin.sdk.Class.Code, rates).toLong()
+            val showPct = (showBefore - showAfter) * 100 / showBefore
+            println("agent_show compact savings: $showBefore -> $showAfter tok ($showPct%)")
+            assertTrue(showPct >= minShowPct, "expected >= $minShowPct% savings, got $showPct% ($showBefore -> $showAfter)")
         }
 }

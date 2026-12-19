@@ -3,7 +3,6 @@
 package rtok.mcp
 
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -119,14 +118,17 @@ object AgentTools {
     fun list(
         cx: Runtime,
         args: JsonObject,
-    ): String = JsonArray(Agents.agentSessions(cx.store, cx.config.agents.idle, Protocol.bool(args, "all") ?: false, rtok.log.now()).map { it.toJson() }).toString()
+    ): String {
+        val all = Protocol.bool(args, "all") ?: false
+        return AgentCompact.listJson(Agents.agentSessions(cx.store, cx.config.agents.idle, all, rtok.log.now()), all)
+    }
 
     fun show(
         cx: Runtime,
         args: JsonObject,
     ): String {
         val id = Protocol.str(args, "id")?.takeIf { it.isNotEmpty() } ?: error("`id` is required")
-        return Agents.agentShow(cx.store, cx.config.agents.idle, id, rtok.log.now()).toJson().toString()
+        return AgentCompact.showJson(Agents.agentShow(cx.store, cx.config.agents.idle, id, rtok.log.now()))
     }
 
     fun setStatus(
