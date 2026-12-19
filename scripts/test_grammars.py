@@ -39,3 +39,19 @@ class GrammarsTest(unittest.TestCase):
             self.assertEqual(b"new", (dest / "src/parser.c").read_bytes())
             self.assertFalse((dest / "src/scanner.c").exists())
             self.assertEqual("two", (dest / ".commit").read_text())
+
+    def test_failed_cleanup_does_not_stamp_the_new_pin(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            dest = self.fetch(root, "one", {"src/parser.c": b"old", "src/scanner.c": b"scanner"})
+
+            def cannot_remove(path, *, ignore_errors=False):
+                if not ignore_errors:
+                    raise PermissionError(path)
+
+            with patch.object(grammars.shutil, "rmtree", side_effect=cannot_remove):
+                with self.assertRaises(PermissionError):
+                    self.fetch(root, "two", {"src/parser.c": b"new"})
+
+            self.assertEqual("one", (dest / ".commit").read_text())
+            self.assertEqual(b"old", (dest / "src/parser.c").read_bytes())

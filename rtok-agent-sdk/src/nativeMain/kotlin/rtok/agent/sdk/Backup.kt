@@ -136,13 +136,13 @@ internal fun backupAt(
     while (!reserve(bak)) bak = slot(++n)
     try {
         // Owner-only before the body lands: a 0600 host file must not sit readable by others until the chmod below.
-        platform.posix.chmod(bak, OWNER_ONLY.convertMode())
+        setMode(bak, OWNER_ONLY)
         writeBytes(bak, body)
+        fileMode(path)?.let { setMode(bak, it) }
     } catch (e: IoException) {
         runCatching { removeFile(bak) }
         throw e
     }
-    fileMode(path)?.let { platform.posix.chmod(bak, it.convertMode()) }
     return bak
 }
 
@@ -157,6 +157,12 @@ private fun reserve(slot: String): Boolean =
     }
 
 private fun Int.convertMode(): platform.posix.mode_t = convert()
+
+private fun setMode(path: String, mode: Int) {
+    if (platform.posix.chmod(path, mode.convertMode()) != 0) {
+        throw IoException(IoException.Kind.Other, "$path: chmod failed")
+    }
+}
 
 /** Write [body] to [path] when [apply] writes for [report]: backup first if asked, then an atomic replace. */
 fun write(
@@ -186,14 +192,14 @@ fun writeAtomic(
         // default, the body of a 0600 host file would be readable by others for that long.
         if (mode != null) {
             createNewBytes(tmp, ByteArray(0))
-            platform.posix.chmod(tmp, OWNER_ONLY.convertMode())
+            setMode(tmp, OWNER_ONLY)
         }
         writeBytes(tmp, bytes)
+        mode?.let { setMode(tmp, it) }
     } catch (e: IoException) {
         runCatching { removeFile(tmp) }
         throw e
     }
-    mode?.let { platform.posix.chmod(tmp, it.convertMode()) }
     if (platform.posix.rename(tmp, dest) != 0) {
         runCatching { removeFile(tmp) }
         throw IoException(IoException.Kind.Other, "$dest: rename failed")

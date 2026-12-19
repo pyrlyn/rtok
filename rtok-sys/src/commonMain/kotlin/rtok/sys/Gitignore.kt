@@ -31,8 +31,8 @@ class Gitignore(
         line = line.trimStart('/')
         val body = globToRegex(line)
         val re = if (anchored) "^$body$" else "^(?:.*/)?$body$"
-        // A class the regex engine refuses (`[z-a]`, `[[]`, `[[:digit:]]`) drops this rule only: thrown from here it
-        // would take every other rule of the file with it. Git also lets such a pattern match nothing.
+        // If the translated class is unsupported by this regex engine, drop just this rule.
+        // Other rules in the file still apply.
         val compiled = runCatching { Regex(re) }.getOrNull() ?: return null
         return Rule(compiled, negate, dirOnly)
     }

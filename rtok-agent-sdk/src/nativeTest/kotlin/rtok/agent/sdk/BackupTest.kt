@@ -1,4 +1,8 @@
+@file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
+
 package rtok.agent.sdk
+
+import kotlinx.cinterop.convert
 
 import rtok.sys.EntryKind
 import rtok.sys.createDirAll
@@ -33,12 +37,14 @@ class BackupTest {
         for ((name, mode) in listOf("private.json" to OWNER_RW, "readonly.json" to OWNER_R)) {
             val path = join(dir, name)
             writeString(path, "{}")
-            platform.posix.chmod(path, mode.toUShort())
+            assertEquals(0, platform.posix.chmod(path, mode.convert()))
             write(Apply(backup = true), path, "{\"a\":1}", "+ a")
             assertEquals("{\"a\":1}", readToString(path))
             assertEquals(mode, fileMode(path))
             val bak = listDir(join(dir, BACKUP_DIR)).single { it.startsWith("$name.bak-") }
-            assertEquals(mode, fileMode(join(join(dir, BACKUP_DIR), bak)))
+            val backupPath = join(join(dir, BACKUP_DIR), bak)
+            assertEquals(mode, fileMode(backupPath))
+            assertEquals("{}", readToString(backupPath))
         }
         assertEquals(listOf(BACKUP_DIR, "private.json", "readonly.json"), listDir(dir).sorted())
         removeDirAll(dir)
