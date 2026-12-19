@@ -9,9 +9,7 @@ import rtok.plugin.sdk.*
 import rtok.plugins.guard.stripCdHop
 import rtok.sys.currentExe
 import rtok.sys.exists
-import kotlin.experimental.ExperimentalNativeApi
-import kotlin.native.OsFamily
-import kotlin.native.Platform
+import rtok.sys.isWindowsHost
 
 object CmdPlugin : Plugin {
     override fun manifest() = Manifest("cmd", listOf(Surface.Hook, Surface.Cli), true)
@@ -45,15 +43,14 @@ object CmdHook {
             "readonly",
         )
 
-    @OptIn(ExperimentalNativeApi::class)
     fun preTool(
         ev: PreToolUse,
         cx: Ctx,
         exe: () -> String? = ::ownBinary,
-        osFamily: OsFamily = Platform.osFamily,
+        windows: Boolean = isWindowsHost(),
     ): PreToolDecision? {
         // The rewrite uses POSIX quoting; leave Windows host commands unchanged.
-        if (osFamily == OsFamily.WINDOWS) return null
+        if (windows) return null
         val cfg = cx.pluginConfig("cmd", Cmd.serializer(), Cmd())
         if (ev.toolName != "Bash" || !cfg.rewrite) return null
         val full = ((ev.toolInput as? JsonObject)?.get("command") as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return null

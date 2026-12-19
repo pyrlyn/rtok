@@ -6,9 +6,7 @@ import rtok.config.envVar
 import rtok.sys.commandLocationOnPath
 import rtok.sys.exists
 import rtok.sys.isFile
-import kotlin.experimental.ExperimentalNativeApi
-import kotlin.native.OsFamily
-import kotlin.native.Platform
+import rtok.sys.isWindowsHost
 
 object HostBins {
     /** Set by the test harness: rtok sees only hosts under the home dir (a test's own fakes). */
@@ -66,9 +64,8 @@ object HostBins {
         commandLocationOnPath(bin, path, windows, pathExt, { limit == null || (!windows && under(limit, it) == it) }, ::isFile)
 
     /** The first executable on PATH; the POSIX fixture sandbox fails closed on unported Windows paths. */
-    @OptIn(ExperimentalNativeApi::class)
     fun findOnPath(bin: String): String? =
-        findBin(bin, envVar("PATH"), sandbox(), Platform.osFamily == OsFamily.WINDOWS, envVar("PATHEXT"))
+        findBin(bin, envVar("PATH"), sandbox(), isWindowsHost(), envVar("PATHEXT"))
 
     /** [path] when it exists (a file or an `.app` bundle). */
     fun probeInstalled(path: String): String? = path.takeIf(::exists)

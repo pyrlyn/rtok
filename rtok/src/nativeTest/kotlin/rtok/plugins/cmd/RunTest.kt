@@ -4,7 +4,6 @@ import rtok.shortId
 import rtok.store.Store
 import rtok.store.listMeasurements
 import rtok.sys.*
-import kotlin.native.OsFamily
 import kotlin.test.*
 
 class RunTest {
@@ -263,11 +262,10 @@ class RunTest {
         try {
             val comspec = "C:\\Windows\\System32\\cmd.exe"
             val env = mapOf("ComSpec" to comspec)
-            assertEquals(comspec, shell(cfg, OsFamily.WINDOWS, env::get))
-            assertEquals("cmd.exe", shell(cfg, OsFamily.WINDOWS) { null })
-            assertEquals("/bin/sh", shell(cfg, OsFamily.LINUX, env::get))
-            assertEquals("/bin/sh", shell(cfg, OsFamily.MACOSX, env::get))
-            assertEquals(listOf("/D", "/C", "echo ok"), shellArgs(shell(cfg, OsFamily.WINDOWS, env::get), "echo ok"))
+            assertEquals(comspec, shell(cfg, true, env::get))
+            assertEquals("cmd.exe", shell(cfg, true) { null })
+            assertEquals("/bin/sh", shell(cfg, false, env::get))
+            assertEquals(listOf("/D", "/C", "echo ok"), shellArgs(shell(cfg, true, env::get), "echo ok"))
         } finally {
             removeDirAll(dir)
         }

@@ -24,15 +24,13 @@ import rtok.sys.createDirAll
 import rtok.sys.createTempDir
 import rtok.sys.fileLen
 import rtok.sys.isFile
+import rtok.sys.isWindowsHost
 import rtok.sys.join
 import rtok.sys.parent
 import rtok.sys.pathStartsWith
 import rtok.sys.pid
 import rtok.sys.readToString
 import rtok.sys.removeDirAll
-import kotlin.experimental.ExperimentalNativeApi
-import kotlin.native.OsFamily
-import kotlin.native.Platform
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
 
@@ -73,9 +71,8 @@ object Lsp : LspBackend {
         return p.takeIf { it.isNotEmpty() && isFile(it) && !isMiseShim(it) }
     }
 
-    @OptIn(ExperimentalNativeApi::class)
     private fun firstRealBin(name: String): String? {
-        val windows = Platform.osFamily == OsFamily.WINDOWS
+        val windows = isWindowsHost()
         return commandLocationOnPath(name, rtok.config.envVar("PATH"), windows, rtok.config.envVar("PATHEXT")) { path ->
             // For these native tool paths, Windows also accepts forward slashes.
             val normalized = if (windows) path.replace('\\', '/') else path

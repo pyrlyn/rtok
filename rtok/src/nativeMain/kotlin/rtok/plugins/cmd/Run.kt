@@ -17,10 +17,8 @@ import rtok.store.Sanitize
 import rtok.store.hexSha256
 import rtok.sys.ProgressRunner
 import rtok.sys.exitCode
+import rtok.sys.isWindowsHost
 import rtok.sys.rustLines
-import kotlin.experimental.ExperimentalNativeApi
-import kotlin.native.OsFamily
-import kotlin.native.Platform
 
 /** POSIX single-quote [s]; an embedded `'` becomes `'"'"'`. */
 fun shQuote(s: String): String = "'" + s.replace("'", "'\"'\"'") + "'"
@@ -79,12 +77,11 @@ fun resolveShell(
         else -> "/bin/sh"
     }
 
-@OptIn(ExperimentalNativeApi::class)
 internal fun shell(
     cfg: Config,
-    osFamily: OsFamily = Platform.osFamily,
+    windows: Boolean = isWindowsHost(),
     env: (String) -> String? = ::envVar,
-): String = resolveShell(cfg.plugins.cmd.shell, env("SHELL"), osFamily == OsFamily.WINDOWS, env("ComSpec"))
+): String = resolveShell(cfg.plugins.cmd.shell, env("SHELL"), windows, env("ComSpec"))
 
 fun shellArgs(
     shell: String,
