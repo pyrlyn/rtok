@@ -3,7 +3,6 @@
 package rtok.agent.sdk
 
 import kotlinx.cinterop.convert
-
 import rtok.sys.EntryKind
 import rtok.sys.createDirAll
 import rtok.sys.entryKind
