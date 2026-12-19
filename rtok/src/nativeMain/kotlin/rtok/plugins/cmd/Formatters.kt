@@ -168,7 +168,7 @@ object Formatters {
 
     // ---- wrapper peeling ----
 
-    private val PEELS: List<(List<String>) -> List<String>?> = listOf(::peelMiseExec, ::peelJustCommand, ::peelLeadingEnv, ::peelToolWrapper)
+    private val PEELS: List<(List<String>) -> List<String>?> = listOf(::peelMiseExec, ::peelJustCommand, ::peelLeadingEnv, ::peelToolWrapper, ShellWrappers::peel)
 
     /** [argv] with up to four wrapper layers peeled (`mise exec --`, `just -c`, `FOO=1`, `uv run`, …). */
     internal fun visibleArgv(argv: List<String>): List<String> {
@@ -183,8 +183,11 @@ object Formatters {
 
     private fun commandArgv(argv: List<String>): List<String> {
         val line = if (argv.size == 1) argv[0] else argv.joinToString(" ")
-        val stages = Bounded.stages(line).filter { it.isNotEmpty() && !silentStage(it) }
-        if (stages.any(::isWrapperStage)) {
+        val allStages = Bounded.stages(line).filter { it.isNotEmpty() }
+        val stages = allStages.filterNot(::silentStage)
+        val peeledSilent = stages.size < allStages.size
+        val singleQuoted = argv.size == 1 && stages.size == 1
+        if (peeledSilent || stages.any(::isWrapperStage) || singleQuoted) {
             val peeled = stages.map(::visibleArgv)
             val first = peeled.firstOrNull()
             if (first != null) {
@@ -201,7 +204,7 @@ object Formatters {
 
     private fun isWrapperStage(stage: List<String>) = PEELS.any { it(stage) != null }
 
-    private val WRAPPER_STEMS = setOf("mise", "just", "uv", "uvx", "npx", "pnpm", "yarn", "poetry", "pipenv", "hatch", "python", "python3", "py", "cmd")
+    private val WRAPPER_STEMS = setOf("mise", "just", "uv", "uvx", "npx", "pnpm", "yarn", "poetry", "pipenv", "hatch", "python", "python3", "py", "cmd") + ShellWrappers.STEMS
 
     private fun wrapperStem(stem: String) = stem in WRAPPER_STEMS || isEnvAssign(stem)
 
