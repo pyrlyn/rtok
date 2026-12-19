@@ -391,7 +391,7 @@ paragraph, the saving, where the code is, and the page with the details.
   context-editing docs as checked in #321), and the six-turn fixture is about 34.6k tokens. With the
   switch on, local archive gives up at least 8,000 estimated tokens. It can pay only on sessions past
   100,000 input tokens.
-- **Where in code:** `rtok/src/nativeMain/kotlin/rtok/proxy/AnthropicWire.kt` (`applyContextEdits`),
+- **Where in code:** `rtok-provider-wire/src/commonMain/kotlin/rtok/proxy/AnthropicWire.kt` (`applyContextEdits`),
   `Shape.kt` (`contextEdits`). Details: [context-management.md](context-management.md).
 - **Limits:** Anthropic only; OpenAI and Gemini bodies are unchanged. A clear invalidates the prompt
   cache from the cleared point.

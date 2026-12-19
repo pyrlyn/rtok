@@ -4,7 +4,8 @@ package rtok.proxy
 import kotlinx.serialization.json.*
 import rtok.plugin.sdk.*
 
-internal fun JsonElement?.str(key: String): String? = ((this as? JsonObject)?.get(key) as? JsonPrimitive)?.takeIf { it.isString }?.content
+/** Return a provider JSON string field without coercing other JSON types. */
+fun JsonElement?.str(key: String): String? = ((this as? JsonObject)?.get(key) as? JsonPrimitive)?.takeIf { it.isString }?.content
 
 /** One entry of a turn-ordered array: its index, the object, and its turn (user messages after it). */
 internal class TurnEntry(

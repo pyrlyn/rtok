@@ -1,10 +1,10 @@
 // Port of T686 schema prose compaction in src/proxy/tools_rewrite.rs: first sentence of every `description`,
 // and `default`/`examples` that only restate the schema. Names, `type`, `required` and `enum` are never written.
-package rtok.proxy
+package rtok.shaping
 
 import kotlinx.serialization.json.*
 
-internal object SchemaCompact {
+object SchemaCompact {
     /** Keywords whose value maps names to subschemas; a property called `description` stays out of reach. */
     private val SCHEMA_MAPS = listOf("properties", "\$defs", "definitions", "patternProperties")
     private val SCHEMA_CHILDREN =
@@ -34,7 +34,7 @@ internal object SchemaCompact {
             is JsonObject -> {
                 val m = LinkedHashMap<String, JsonElement>(node)
                 val d = m["description"].str()
-                val first = d?.let { Sentences.sentences(it).firstOrNull()?.trim() }
+                val first = d?.let { SentenceBoundaries.sentences(it).firstOrNull()?.trim() }
                 if (d != null && !first.isNullOrEmpty() && first != d) m["description"] = JsonPrimitive(first)
                 dropRestated(m)
                 for (k in SCHEMA_MAPS) (m[k] as? JsonObject)?.let { c -> m[k] = JsonObject(c.mapValues { compactSchema(it.value) }) }

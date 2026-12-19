@@ -7,6 +7,7 @@ import rtok.config.Estimator
 import rtok.config.ToolsRewrite
 import rtok.estimate
 import rtok.plugin.sdk.Class
+import rtok.shaping.SchemaCompact
 import rtok.store.SerdeJson
 
 object ToolsRewriter {
