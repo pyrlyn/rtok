@@ -35,6 +35,8 @@ configure<KotlinMultiplatformExtension> {
     sourceSets.nativeTest { kotlin.srcDir("src/${wasmDir}Test/kotlin") }
     sourceSets.commonMain.dependencies {
         implementation(project(":rtok-plugin-sdk"))
+        implementation(project(":rtok-shaping"))
+        implementation(project(":rtok-provider-wire"))
         implementation(project(":rtok-config"))
         implementation(project(":rtok-sys"))
         implementation("pyrlyn.kit:semver")
