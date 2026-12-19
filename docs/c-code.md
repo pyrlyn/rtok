@@ -1,3 +1,10 @@
+---
+title: "Native C dependencies"
+tags:
+  - rtok
+  - reference
+---
+
 # Native C dependencies
 
 All native (non-Kotlin) code compiled into rtok is C. There is no C++, Rust, Objective-C or assembly in the build

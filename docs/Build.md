@@ -1,0 +1,125 @@
+---
+title: Build and test
+tags:
+  - rtok
+  - guide
+---
+
+# Build and test
+
+The build system is Gradle (Kotlin Multiplatform, Kotlin/Native). Every tool that
+[mise](https://mise.jdx.dev) can provide is pinned in [`mise.toml`](../mise.toml); the reasons for
+each pin, CI, coverage and the release variants are described in [toolchain.md](../toolchain.md).
+This note is the short path through them.
+
+## Toolchain
+
+Pinned in `mise.toml`:
+
+| Tool | Version | Used for |
+| --- | --- | --- |
+| java | `temurin-25.0.5+8.0.LTS` | Gradle and the Kotlin daemon |
+| kotlin | `2.5.0` | the `kotlin` CLI for `release.main.kts` |
+| gradle | `9.9.3` | same as the wrapper |
+| python | `3.12.15` | `scripts/smart.py`, coverage, size check, script tests |
+| rust | `1.99.1` | the Rust wasm demo guest used by WASM plugin tests |
+| cmake, ninja | `4.5.1`, `1.13.2` | native C builds (tree-sitter grammars, zstd) |
+| tree-sitter | `0.27.2` | regenerating a grammar's `parser.c` |
+| cue | `0.18.0` | generating `.github/workflows/ci.yml` from `ci/cue` |
+
+The Gradle plugins are pinned in the root [`build.gradle.kts`](../build.gradle.kts): Kotlin
+Multiplatform `2.4.21`, KSP `2.3.12`, Kotest `6.2.6`, Compose Multiplatform `1.12.2`, Dokka `2.2.0`,
+Kover `0.9.11`.
+
+## Shared builds
+
+[`settings.gradle.kts`](../settings.gradle.kts) includes builds from a `packages/` directory found
+in any ancestor of the checkout: `shared-settings`, `pyrlyn-snapshot`, `pyrlyn-webgl`, `pyrlyn-kit`,
+`pyrlyn-taskboard`, and `pyrlyn-wasm` with `-Prtok.wasm=true`. Each location can be overridden with
+an environment variable (`SHARED_SETTINGS_DIR`, `KOTLIN_SNAPSHOT_DIR`, `KOTLIN_WEBGL_DIR`,
+`KOTLIN_KIT_DIR`, `KOTLIN_TASKBOARD_DIR`, `KOTLIN_WASM_DIR`). Without them the build stops with
+`packages/<name> not found above <dir>; set <ENV>`. They come from
+[pyrlyn/packages](https://github.com/pyrlyn/packages); the release workflow checks that repository
+out at a pinned commit.
+
+## Commands
+
+```sh
+mise install                 # every tool pinned in mise.toml
+mise run test-smart          # tests: full or affected run, decided from the git diff
+mise run build-smart         # build: same rule
+mise run test                # full host suite: ./gradlew macosArm64Test cliTest e2eTest
+mise run build               # ./gradlew assemble
+mise run release             # ./gradlew :rtok:linkReleaseExecutableMacosArm64
+```
+
+The release binary is written to `rtok/build/bin/macosArm64/releaseExecutable/rtok.kexe`.
+
+Other tasks defined in `mise.toml`:
+
+| Task | What it runs |
+| --- | --- |
+| `test-affected`, `build-affected` | force the affected run of `scripts/smart.py` |
+| `release-fast` | release link from cached per-library archives; for development and CI, never shipped |
+| `size-check` | links the release binary and fails over the size budget ([binary size](binary-size.md)) |
+| `coverage` | `scripts/coverage.py --c`: Kover for common-only modules plus llvm-cov for the tree-sitter C |
+| `test-scripts` | `python3 -m unittest discover -s scripts` |
+| `ci:gen`, `ci:check` | regenerate `ci.yml` from CUE; fail when it differs from the committed file |
+| `ci:konan-bootstrap` | download the Kotlin/Native toolchain for the Linux targets |
+| `ci:test-linux`, `ci:test-macos` | the suites the CI jobs run |
+
+When `scripts/smart.py` picks a full run and how it finds the diff base is in
+[`AGENTS.md`](../AGENTS.md). Run a full run before a merge or a release.
+
+## Test groups
+
+| Group | Command |
+| --- | --- |
+| unit | `./gradlew macosArm64Test` (one module: `./gradlew :rtok:macosArm64Test`) |
+| CLI specs | `./gradlew cliTest` |
+| end to end | `./gradlew e2eTest` |
+| WASM plugin host | `./gradlew wasmTest -Prtok.wasm=true` |
+
+What each group contains, snapshot tests and the Linux runs are in [testing](testing.md).
+
+## Gradle properties
+
+| Property | Effect |
+| --- | --- |
+| `-Prtok.allTargets=true` | adds the Linux targets to the build |
+| `-Prtok.wasm=true` | builds `:rtok-wasm` and links the WASM engine ([WASM plugins](wasm-plugins.md)) |
+| `-Prtok.release.fast=true` | the fast release link |
+| `-Prtok.coverage=true` | adds the JVM target Kover measures |
+| `-Prtok.e2e.bin=<path>` | runs the e2e suite against another binary |
+| `-Prtok.test.target=linuxArm64` or `linuxX64` | links the e2e suite and the binary for that target |
+
+Build performance settings and the remote build cache are in [build speed](build-speed.md).
+
+## Lint and API docs
+
+ktlint and detekt come from the shared settings build and run as part of the test tasks; the Linux
+CI suite switches them off (`-x ktlintCheck -x detekt`) and the macOS job lints. API docs are
+generated only on request with `./gradlew dokkaGenerate` ([API docs](api-docs.md)).
+
+## CI
+
+[`.github/workflows/ci.yml`](../.github/workflows/ci.yml) is generated from
+[`ci/cue/`](../ci/cue/); never edit it by hand. Jobs, in order:
+
+1. `check_yaml_consistency` (`mise run ci:check`) and `check_release_yaml_consistency`.
+2. `linux`: `mise run ci:konan-bootstrap`, then `mise run ci:test-linux`.
+3. `macos` (`mise run ci:test-macos`) and `windows` (`mise run test-scripts`), after `linux`.
+4. `gate`, which succeeds only when the three platform jobs did.
+
+The Windows job runs only the Python script tests, which include the documentation checks in
+[`scripts/test_docs.py`](../scripts/test_docs.py): relative Markdown links in `README.md`,
+`toolchain.md` and every page under `docs/` must resolve.
+
+## Release
+
+[`.github/workflows/release.yml`](../.github/workflows/release.yml) is generated from
+[`release.main.kts`](../.github/workflows/release.main.kts) by `scripts/ci/gen-release.sh` and is
+started by hand (`workflow_dispatch`). It computes the next version, updates `Version.kt` and `CHANGELOG.md`, runs
+the tests, links the release binary for `macosArm64` and `linuxX64`, smoke-tests it, and packages
+`rtok-<tag>-<target>.tar.gz` (the binary, `README.md`, `CHANGELOG.md`, `plugins/`, `skills/`) with a
+SHA-256 file. The last job commits, tags and creates a draft prerelease.

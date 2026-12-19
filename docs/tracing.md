@@ -1,3 +1,10 @@
+---
+title: "Debugging with OpenTelemetry (self-tracing)"
+tags:
+  - rtok
+  - guide
+---
+
 # Debugging with OpenTelemetry (self-tracing)
 
 `RTOK_TRACE=1` makes every rtok process send spans of its own work to an OTLP/HTTP collector

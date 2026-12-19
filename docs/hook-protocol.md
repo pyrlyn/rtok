@@ -1,3 +1,10 @@
+---
+title: "Hook client protocol (rtok.hook)"
+tags:
+  - rtok
+  - reference
+---
+
 # Hook client protocol (`rtok.hook`)
 
 **How it works.** A host hook (e.g. Claude Code `PreToolUse`) runs the thin client, which connects to

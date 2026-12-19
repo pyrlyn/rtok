@@ -1,3 +1,10 @@
+---
+title: "Hooks (rtok hook)"
+tags:
+  - rtok
+  - module
+---
+
 # Hooks (`rtok hook`)
 
 ## How it works

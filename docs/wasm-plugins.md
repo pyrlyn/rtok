@@ -1,3 +1,10 @@
+---
+title: "WASM plugins"
+tags:
+  - rtok
+  - module
+---
+
 # WASM plugins
 
 Out-of-tree plugins compiled to WebAssembly are loaded from a directory

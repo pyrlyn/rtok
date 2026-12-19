@@ -1,3 +1,10 @@
+---
+title: "Build speed"
+tags:
+  - rtok
+  - guide
+---
+
 # Build speed
 
 All switches live in `gradle.properties`; override per run with `-P<name>=<value>`.

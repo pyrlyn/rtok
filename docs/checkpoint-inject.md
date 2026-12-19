@@ -1,3 +1,10 @@
+---
+title: "checkpoint and inject plugins"
+tags:
+  - rtok
+  - module
+---
+
 # checkpoint and inject plugins
 
 **checkpoint** (`rtok/plugins/checkpoint/`): on PreCompact the transcript JSONL is streamed

@@ -1,3 +1,10 @@
+---
+title: "Web UI, dashboard and TUI (rtok web, rtok dashboard, rtok tui)"
+tags:
+  - rtok
+  - reference
+---
+
 # Web UI, dashboard and TUI (`rtok web`, `rtok dashboard`, `rtok tui`)
 
 The web UI, dashboard and TUI are written in Kotlin, the frontend included (Ivan, 2026-10-27):
@@ -114,7 +121,8 @@ The frontend is being rewritten in Compose Multiplatform, replacing the kotlinx.
     state, formatting) with its tests (run on macosArm64 in the gate). Targets js + wasmJs + macosArm64.
   - `:rtok-web-compose`: the Compose app (shell, routing over the History API, `/ws` link, pages). `webDist` syncs the
     production webpack distribution (`index.html`, `app.js`, two `.wasm` files) into `build/web-dist`.
-  - `:rtok-web-ui`: the current kotlinx.html UI, still embedded by `:rtok-web` until Compose reaches parity, then removed.
+  - `:rtok-web-ui`: the earlier kotlinx.html UI. It is still a module of the build, but `:rtok-web` no longer embeds
+    it (see "Serving" below).
 - Pages done in Compose: Overview (#199); Calls, Sessions, Logs, Config, Hosts, Services, Plugins, Usage, Stats, Skills
   (#204); Tasks, Worktrees, the Hosts junk card, Doctor with the fix panel (#205); Graph base: alerts, projects with health rings, re-index/remove/unlink, status
   body (#207); Graph drill with breadcrumb, focus depth, node list, compare with change marks, JSON export/import,

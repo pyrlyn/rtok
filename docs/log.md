@@ -1,3 +1,10 @@
+---
+title: "File log (rtok.log)"
+tags:
+  - rtok
+  - reference
+---
+
 # File log (`rtok.log`)
 
 **How it works.** `append(FileLog(path, maxBytes, files, level), level, source, name, msg)` writes

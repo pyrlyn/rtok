@@ -1,3 +1,10 @@
+---
+title: "json_tree plugin"
+tags:
+  - rtok
+  - module
+---
+
 # json_tree plugin
 
 Folds a large nested JSON tool result (≥ 256 bytes, with a nested

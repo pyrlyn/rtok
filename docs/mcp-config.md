@@ -1,3 +1,10 @@
+---
+title: "MCP config core (:rtok-mcp, package rtok.mcp.config)"
+tags:
+  - rtok
+  - reference
+---
+
 # MCP config core (`:rtok-mcp`, package `rtok.mcp.config`)
 
 One call path for writing rtok's own MCP entry into a host's config file.

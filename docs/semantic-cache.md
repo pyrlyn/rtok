@@ -1,3 +1,10 @@
+---
+title: "Proxy semantic cache"
+tags:
+  - rtok
+  - reference
+---
+
 # Proxy semantic cache
 
 Code: `rtok/src/nativeMain/kotlin/rtok/proxy/SemanticCache.kt`, `CacheAudit.kt`, `CacheKey.kt`.

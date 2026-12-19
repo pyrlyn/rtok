@@ -1,3 +1,10 @@
+---
+title: "Token savings"
+tags:
+  - rtok
+  - reference
+---
+
 # Token savings
 
 rtok reduces the tokens a coding agent sends and reads with 15 mechanisms. They sit at different

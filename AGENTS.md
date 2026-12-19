@@ -31,6 +31,24 @@
 ## Native C
 - Keep [docs/c-code.md](docs/c-code.md) current: update it whenever own C code or a C library is added or removed.
 
+## Documentation
+
+Docs and specs are kept in Obsidian format. The repository root is the vault (`.obsidian/`);
+notes live in `docs/` and start from `docs/Home.md`.
+
+- Every note starts with YAML frontmatter: `title` and `tags` (the repository name plus the note
+  type: `moc`, `overview`, `architecture`, `module`, `guide`, `reference`, `spec`, `research` or
+  `adr`).
+- Link notes with relative Markdown links (`[text](Other.md#heading)`), not wiki-links:
+  `scripts/test_docs.py` (run by `mise run test-scripts` and the CI gate) checks that every
+  relative Markdown link under `docs/` resolves, and the README and source comments link to these
+  paths. `.obsidian/app.json` sets `useMarkdownLinks` so Obsidian writes them this way.
+- Every new note is linked from `docs/Home.md` or from a note it links to. No orphan notes and no
+  broken wiki-links.
+- `README.md`, `AGENTS.md`, `CONTRIBUTING.md`, the changelog and the plan files stay plain GitHub
+  Markdown.
+- A change that alters behavior a note describes updates that note in the same pull request.
+
 ## Host plugins and binary resolution
 - Never bind or fall back to `$HOME/.ketch/bin/rtok` (or Windows `.ketch\bin\rtok.exe` or any other
   installer-specific binary path) in hooks, launcher scripts, MCP configs, or installers. Invoke `rtok`

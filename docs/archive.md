@@ -1,3 +1,10 @@
+---
+title: "archive plugin"
+tags:
+  - rtok
+  - module
+---
+
 # archive plugin
 
 ## How it works

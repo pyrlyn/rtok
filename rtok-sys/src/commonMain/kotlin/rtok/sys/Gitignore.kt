@@ -31,7 +31,10 @@ class Gitignore(
         line = line.trimStart('/')
         val body = globToRegex(line)
         val re = if (anchored) "^$body$" else "^(?:.*/)?$body$"
-        return Rule(Regex(re), negate, dirOnly)
+        // If the translated class is unsupported by this regex engine, drop just this rule.
+        // Other rules in the file still apply.
+        val compiled = runCatching { Regex(re) }.getOrNull() ?: return null
+        return Rule(compiled, negate, dirOnly)
     }
 
     /** `true` ignored, `false` explicitly re-included, `null` no rule matched. [rel] is relative to [base]. */

@@ -97,7 +97,8 @@ items without a measurement say so. See the ranking above for the numbers and da
 
 ## Documentation
 
-All pages, grouped, are listed in [docs/README.md](docs/README.md). The main ones:
+All pages, grouped, are listed in [docs/README.md](docs/README.md); the Obsidian vault starts at
+[docs/Home.md](docs/Home.md). The main ones:
 
 - [Token savings](docs/token-savings.md): the 15 mechanisms, defaults and measured savings
 - [Configuration](docs/config.md) and [project root](docs/config-root.md)
