@@ -1,6 +1,6 @@
 # Anthropic context management
 
-Code: `rtok/src/nativeMain/kotlin/rtok/proxy/AnthropicWire.kt` (`applyContextEdits`), `Shape.kt`.
+Code: `rtok-provider-wire/src/commonMain/kotlin/rtok/proxy/AnthropicWire.kt` (`applyContextEdits`), `Shape.kt`.
 
 ## How it works
 
