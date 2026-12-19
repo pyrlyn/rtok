@@ -84,7 +84,10 @@ object Lsp : LspBackend {
     internal fun isMiseShim(path: String): Boolean = components(path).let { "mise" in it && "shims" in it }
 
     /** rustup's component proxies sit beside the `rustup` binary and are that binary (same size). */
-    internal fun isRustupProxy(path: String, windows: Boolean = false): Boolean {
+    internal fun isRustupProxy(
+        path: String,
+        windows: Boolean = false,
+    ): Boolean {
         val dir = parent(path) ?: return false
         val bin = fileLen(path) ?: return false
         val proxy = fileLen(join(dir, if (windows) "rustup.exe" else "rustup")) ?: return false

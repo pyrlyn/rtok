@@ -60,12 +60,10 @@ object HostBins {
         limit: String? = null,
         windows: Boolean = false,
         pathExt: String? = null,
-    ): String? =
-        commandLocationOnPath(bin, path, windows, pathExt, { limit == null || (!windows && under(limit, it) == it) }, ::isFile)
+    ): String? = commandLocationOnPath(bin, path, windows, pathExt, { limit == null || (!windows && under(limit, it) == it) }, ::isFile)
 
     /** The first executable on PATH; the POSIX fixture sandbox fails closed on unported Windows paths. */
-    fun findOnPath(bin: String): String? =
-        findBin(bin, envVar("PATH"), sandbox(), isWindowsHost(), envVar("PATHEXT"))
+    fun findOnPath(bin: String): String? = findBin(bin, envVar("PATH"), sandbox(), isWindowsHost(), envVar("PATHEXT"))
 
     /** [path] when it exists (a file or an `.app` bundle). */
     fun probeInstalled(path: String): String? = path.takeIf(::exists)
