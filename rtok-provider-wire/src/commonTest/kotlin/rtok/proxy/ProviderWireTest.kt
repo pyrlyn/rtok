@@ -33,9 +33,10 @@ class ProviderWireTest {
 
     @Test fun openAiStreamingChangePreservesUnknownFieldsAndCallerOptions() {
         val body = Json.parseToJsonElement("""{"stream":true,"extension":{"keep":["x",1]},"stream_options":{"include_latency":true}}""")
-        val expected = Json.parseToJsonElement(
-            """{"stream":true,"extension":{"keep":["x",1]},"stream_options":{"include_latency":true,"include_usage":true}}""",
-        )
+        val expected =
+            Json.parseToJsonElement(
+                """{"stream":true,"extension":{"keep":["x",1]},"stream_options":{"include_latency":true,"include_usage":true}}""",
+            )
         assertEquals(expected, OpenAiChatWire.prepareRequest(body, true))
         assertNull(OpenAiChatWire.prepareRequest(expected, true))
         assertNull(OpenAiChatWire.prepareRequest(body, false))
