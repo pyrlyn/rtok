@@ -1,0 +1,41 @@
+[
+  {
+    "id": "read_source",
+    "allow": [
+      "get_file_contents",
+      "search_code"
+    ],
+    "required": [
+      "get_file_contents",
+      "search_code"
+    ],
+    "descriptions": {
+      "get_file_contents": "Read a repository file or list a directory; large results are truncated.",
+      "search_code": "Search GitHub source code."
+    }
+  },
+  {
+    "id": "inspect_pr",
+    "allow": [
+      "list_pull_requests",
+      "get_pull_request",
+      "get_file_contents"
+    ],
+    "required": [
+      "get_pull_request"
+    ],
+    "descriptions": {
+      "get_pull_request": "Read a pull request by number.",
+      "list_pull_requests": "List pull requests in a repository."
+    }
+  },
+  {
+    "id": "wrong_shortlist",
+    "allow": [
+      "search_repositories"
+    ],
+    "required": [
+      "get_pull_request"
+    ]
+  }
+]
