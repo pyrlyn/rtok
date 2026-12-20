@@ -1,0 +1,6 @@
+Gradle tasks: 5 executed, 14 up-to-date, 2 skipped, 1 cached (3 konan cache warnings omitted)
+>> All tests passed
+Specs:   13 passed, 0 failed, 13 total
+Tests:   80 passed, 0 failed, 0 ignored, 80 total
+Time:    53s
+BUILD SUCCESSFUL in 42s
