@@ -7,11 +7,15 @@ tags:
 
 # Usage
 
+[Home](Home.md) · [Overview](Overview.md) · [Operator workflows](operator-workflows.md)
+
 ## Install
 
-- **From a release**: a release archive `rtok-<tag>-<target>.tar.gz` holds the `rtok` binary, the
-  host packages in `plugins/` and the skills in `skills/` (see [build](Build.md#release)). The host
-  packages point users at `ketch install pyrlyn/rtok`.
+- **Homebrew**: `brew tap pyrlyn/tap`, then `brew install pyrlyn/tap/rtok`.
+- **From a [GitHub release](https://github.com/pyrlyn/rtok/releases)**: check the archive against
+  `SHA256SUMS`. The archive `rtok-<tag>-<target>.tar.gz` holds the binary, host packages in
+  `plugins/` and skills in `skills/` (see [build](Build.md#release)). Releases target Apple
+  Silicon macOS and x86-64 Linux. Windows CI runs script checks, not a native binary.
 - **From source**: `mise install`, then `mise run release`; the binary is
   `rtok/build/bin/macosArm64/releaseExecutable/rtok.kexe` ([build](Build.md)).
 
@@ -63,25 +67,25 @@ to it. `rtok <command> --help` prints the options.
 | `graph` | code graph: index, dead, status, impact, projects, review, diff, export, affected | [graph](graph.md) |
 | `guard check` | duplicate-call verdict for hosts that call it directly | [guard](guard.md) |
 | `docs fetch` | download rustdoc JSON for a `Cargo.lock` dependency | [docs plugin](docs-plugin.md) |
-| `mcp` | serve the MCP tools on stdio or `--http`, run one tool with `--call`, wrap a foreign server with `--`, `mcp ping` | [MCP config](mcp-config.md) |
+| `mcp` | serve the MCP tools on stdio or `--http`, run one tool with `--call`, wrap a foreign server with `--`, `mcp ping` | [MCP server](MCP.md) |
 | `info` | version, effective paths, disk usage, error count, proxy status | [log](log.md) |
 | `agents` | install rtok into hosts and inspect them: install, uninstall, update, outdated, list, info, sessions, whoami, show, status, send, inbox, usage, junk | [host install](agents.md) |
-| `worktree` | git worktrees of this repository: add, whoami, claim, adopt, remove, finish, list, gc, clean, migrate | |
+| `worktree` | git worktrees of this repository: add, whoami, claim, adopt, remove, finish, list, gc, clean, migrate | [operator workflows](operator-workflows.md) |
 | `task` | this project's tasks: init, create, list, show, status, next, ready, claim, release, dep, priority, conflict, parallel, sync, export, board, migrate | [task board design](design/task-board.md) |
-| `batch` | provider Batch jobs sent through the proxy: submit, status, fetch | |
+| `batch` | provider Batch jobs sent through the proxy: submit, status, fetch | [operator workflows](operator-workflows.md) |
 | `proxy` | local API proxy (`--port`, `--upstream`, `--mode`, `--dry-run`) | [proxy mode](proxy.md) |
 | `web` | local web UI (`--host`, `--port`) | [web UI and TUI](web.md) |
 | `tui` | terminal UI over the same data (`--tab`, `--tick-secs`) | [web UI and TUI](web.md) |
-| `doctor` | check hooks, MCP servers and the proxy chain; `--fix` cleans up | |
+| `doctor` | check hooks, MCP servers and the proxy chain; `--fix` cleans up | [operator workflows](operator-workflows.md) |
 | `stats` | transcript sizes and API counters; `--calibrate` fits the token estimator | [token estimator](tokens.md) |
 | `discover` | shell commands the agents ran that have no rule or formatter | [discover](discover.md) |
 | `otel flush`, `otel status` | OpenTelemetry export | [tracing](tracing.md) |
 | `logs`, `logs export`, `logs watch` | rtok's own log | [log](log.md) |
-| `report` | the operator model as one document: Markdown, HTML and PDF | |
+| `report` | the operator model as one document: Markdown, HTML and PDF | [operator workflows](operator-workflows.md) |
 | `completions` | print, install or remove the shell completion script | |
 | `man` | print the `rtok(1)` man page, or write every page with `--dir` | |
-| `demon` | keep rtok's long-running surfaces up | |
-| `bench` | A/B benchmark of host configurations | |
+| `demon` | keep rtok's long-running surfaces up | [operator workflows](operator-workflows.md) |
+| `bench` | A/B benchmark of host configurations | [operator workflows](operator-workflows.md) |
 | `setup`, `dashboard` | deprecated spellings of `agents install` and `web` | |
 
 Commands without a page have no feature page yet; [roadmap.md](../roadmap.md) lists those docs as
@@ -100,7 +104,8 @@ Tool groups: `read`, `search` and `tree` ([read](read.md)); `mem_save`, `mem_sea
 `mem_get`, `mem_pack`, `mem_update` and `handoff` ([memory](memory.md)); `symbol`, `callers`,
 `impact`, `outline`, `explore`, `graph_diff`, `graph_export` ([graph](graph.md)); `docs_resolve`,
 `docs_query`, `docs_get` ([docs plugin](docs-plugin.md)); `expand`, `ping`, `whoami`; and the
-`agent_*`, `task_*` and `worktree_*` tools ([host install](agents.md)).
+`agent_*`, `task_*` and `worktree_*` tools ([host install](agents.md)). See the [MCP server guide](MCP.md) for stdio versus
+authenticated Streamable HTTP, identity limits, and the foreign-server wrapper.
 
 ## Proxy
 
@@ -133,7 +138,8 @@ rtok web                         # http://127.0.0.1:3333 by default; /ws needs t
 rtok tui
 ```
 
-Both render the same data ([web UI and TUI](web.md)).
+Both render the same data ([web UI and TUI](web.md)). The distributed TUI uses the
+default backend; [Tessera](web.md#tessera-terminal-backend-opt-in-build) is a source-build option.
 
 ## Debugging
 

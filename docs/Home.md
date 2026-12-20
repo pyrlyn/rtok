@@ -14,6 +14,7 @@ pages are also listed, grouped for readers on GitHub, in [README.md](README.md).
 
 ## Start here
 
+- [Open the Obsidian vault](vault.md)
 - [Overview](Overview.md): what rtok is, what works today, what is planned
 - [Architecture](Architecture.md): components, control flow, data, design decisions
 - [Modules](Modules.md): every Gradle module, its entry points and dependencies
@@ -31,7 +32,9 @@ pages are also listed, grouped for readers on GitHub, in [README.md](README.md).
 - [Anthropic context management](context-management.md)
 - [Prompt modes](modes.md)
 - [Token estimator](tokens.md)
-- [MCP config](mcp-config.md)
+- [MCP server and transports](MCP.md)
+- [MCP config integration](mcp-config.md)
+- [Operator workflows: doctor, tasks, worktrees, reports](operator-workflows.md)
 - [File log, `rtok logs`, `rtok info`](log.md)
 - [Web UI, dashboard and TUI](web.md)
 - [`rtok discover`](discover.md)

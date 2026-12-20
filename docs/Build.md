@@ -20,7 +20,7 @@ Pinned in `mise.toml`:
 | --- | --- | --- |
 | java | `temurin-25.0.5+8.0.LTS` | Gradle and the Kotlin daemon |
 | kotlin | `2.5.0` | the `kotlin` CLI for `release.main.kts` |
-| gradle | `9.9.3` | same as the wrapper |
+| gradle | `9.9.3` | mise-managed `gradle`; `./gradlew` uses the separately pinned [wrapper](../gradle/wrapper/gradle-wrapper.properties) (`9.8.2`) |
 | python | `3.12.15` | `scripts/smart.py`, coverage, size check, script tests |
 | rust | `1.99.1` | the Rust wasm demo guest used by WASM plugin tests |
 | cmake, ninja | `4.5.1`, `1.13.2` | native C builds (tree-sitter grammars, zstd) |
@@ -87,6 +87,7 @@ What each group contains, snapshot tests and the Linux runs are in [testing](tes
 | Property | Effect |
 | --- | --- |
 | `-Prtok.allTargets=true` | adds the Linux targets to the build |
+| `-Prtok.tessera=true` | opt-in [Tessera terminal backend](web.md#tessera-terminal-backend-opt-in-build); requires a pinned source checkout |
 | `-Prtok.wasm=true` | builds `:rtok-wasm` and links the WASM engine ([WASM plugins](wasm-plugins.md)) |
 | `-Prtok.release.fast=true` | the fast release link |
 | `-Prtok.coverage=true` | adds the JVM target Kover measures |
@@ -113,7 +114,8 @@ generated only on request with `./gradlew dokkaGenerate` ([API docs](api-docs.md
 
 The Windows job runs only the Python script tests, which include the documentation checks in
 [`scripts/test_docs.py`](../scripts/test_docs.py): relative Markdown links in `README.md`,
-`toolchain.md` and every page under `docs/` must resolve.
+`toolchain.md` and every page under `docs/` must resolve. The [Obsidian
+vault](vault.md) starts at [Home](Home.md); each note must be reachable from it.
 
 ## Release
 

@@ -62,3 +62,12 @@ notes live in `docs/` and start from `docs/Home.md`.
 
 ## Git
 - Commit locally in small green steps. Do not push `main` and never force-push; every change ends in a PR.
+
+## Documentation (Obsidian vault)
+- Keep the documentation current in the same PR as user-visible changes to CLI, MCP, proxy,
+  hosts/plugins, configuration, installation, supported platforms or release behavior.
+  Update the relevant vault notes under `docs/` and connect new notes to [Home](docs/Home.md).
+- Use YAML properties and relative Markdown links that work in Obsidian and GitHub. Maintain
+  code and test links, distinguish implemented behavior from plans, and never commit private
+  Obsidian workspace state. See [vault conventions](docs/vault.md).
+- Run `mise run test-scripts` to validate documentation links and vault navigation.

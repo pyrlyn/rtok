@@ -71,13 +71,16 @@ answers `{}` when the call outlives `RTOK_HOOK_DEADLINE_MS`. An optional residen
 ([`mcp/Server.kt`](../rtok/src/nativeMain/kotlin/rtok/mcp/Server.kt)). Tools come from the plugins
 (`read`, `search`, `tree`, `mem_*`, the graph tools, `docs_*`) and from the server itself (`expand`,
 `ping`, `whoami`, agent, task and worktree tools). `rtok mcp -- <server>` wraps a foreign stdio MCP
-server instead.
+server instead. The [MCP server guide](MCP.md) distinguishes direct calls, stdio,
+HTTP, and the host config editor.
 
 **Proxy request.** `rtok proxy` binds `[proxy] bind:port` and forwards to the configured upstream
 ([`proxy/ProxyServer.kt`](../rtok/src/nativeMain/kotlin/rtok/proxy/ProxyServer.kt)). Each request
 gets a lane ([`Lane.kt`](../rtok/src/nativeMain/kotlin/rtok/proxy/Lane.kt)); the lane policy and
 `[proxy] mode` decide which rewrites run. Wire adapters exist for the Anthropic messages format,
-OpenAI chat and responses, and Gemini. The order of the rewrite stages is drawn in
+OpenAI chat and responses, and Gemini. [Provider wire adapters](Modules.md#rtok-provider-wire)
+and [shaping helpers](Modules.md#rtok-shaping) are separate leaf modules; request routing,
+HTTP, policy and storage remain in the app. The order of the rewrite stages is drawn in
 [token savings](token-savings.md#how-the-pieces-fit-together); the modes are in
 [proxy mode](proxy.md).
 

@@ -9,6 +9,21 @@ tags:
 
 Code: `rtok/src/nativeMain/kotlin/rtok/proxy/Shape.kt`, `Lane.kt`, `Noise.kt`.
 
+## Run and verify
+
+```sh
+rtok proxy --dry-run
+rtok proxy
+```
+
+The first command prints effective settings without opening a listener. The
+server defaults to `127.0.0.1:8790`. Anthropic Messages, OpenAI Chat/Responses
+and Gemini use separate wire adapters; provider authentication and the
+app's normal request credentials still apply. Use the
+[configuration reference](../rtok-config/default.toml) for upstream URLs,
+per-lane policy and timeout settings. The [MCP server](MCP.md) is a different
+surface and is not a provider API endpoint.
+
 ## How it works
 `[proxy] mode` chooses what the agent lane may change before a request goes upstream.
 
@@ -53,5 +68,3 @@ enabled, and `passthrough` when the proxy is disabled.
 - Savings below `min_tokens` or inside `keep_turns` are zero. A one-turn chat is unchanged.
 - `context_management` on the Anthropic wire makes `archive` stand down for that request;
   clearing then happens at the provider. See [archive](archive.md) and [compress](compress.md).
-- Open PR #309 fixes archive window arithmetic and TOON quoting on `main`. This default does
-  not depend on those fixes. Large unsigned `head_lines` / `tail_lines` still need that PR.
