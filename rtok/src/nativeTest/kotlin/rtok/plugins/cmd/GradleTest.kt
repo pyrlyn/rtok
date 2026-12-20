@@ -19,6 +19,41 @@ class GradleTest {
         assertNull(Gradle.format("ok 0\nok 1\n"))
     }
 
+    @Test fun keepsUnknownTaskOutputAndDiagnosticsAcrossAdviceAndDeprecations() {
+        val log =
+            """
+            Reusing configuration cache.
+            > Task :generate
+            warning: generated code used a stale schema
+            result: retained task output
+            > Task :test
+            ##teamcity[testFailed name='parses JSON' message='unexpected EOF']
+            ##teamcity[testFinished name='parses JSON' result_status='Failure']
+            FAILURE: Build completed with 2 failures.
+            * What went wrong:
+            > First cause.
+
+            A second paragraph explains the cause.
+            * Try:
+            > Run with --stacktrace option to get the stack trace.
+            error: compiler exited unexpectedly
+            Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+            src/main/Foo.java:12: error: broken
+            BUILD FAILED in 25s
+            """.trimIndent()
+        val formatted = Formatters.compress(settings, listOf("./gradlew", "test"), log, 1, "deadbeef")
+        assertEquals("formatter", formatted.kind)
+        val text = formatted.text
+        assertTrue("warning: generated code used a stale schema" in text, text)
+        assertTrue("result: retained task output" in text, text)
+        assertTrue("testFailed name='parses JSON'" in text, text)
+        assertTrue("result_status='Failure'" in text, text)
+        assertTrue("A second paragraph explains the cause." in text, text)
+        assertTrue("error: compiler exited unexpectedly" in text, text)
+        assertTrue("Foo.java:12: error: broken" in text, text)
+        assertFalse("--stacktrace" in text, text)
+    }
+
     @Test fun gradleFormatterBeatsGenericRuleWithHugeSavingsAndKeepsDiagnostics() {
         val cases = listOf("gradlew_pass.in", "gradlew_fail.in", "gradle_bare.in")
         var ruleTok = 0L

@@ -1,32 +1,28 @@
-// Compact formatter for Gradle (`gradle` / `./gradlew`) build and test output: folds task status
-// chatter, Kotest TeamCity protocol lines, `.konan` linker cache warnings, and Gradle help
-// boilerplate while preserving every failed task, diagnostic, test summary, and build outcome.
+// Compact known Gradle boilerplate; preserve unknown output, including task output and diagnostics.
 package rtok.plugins.cmd
 
 import rtok.sys.rustLines
 
 internal object Gradle {
-    private val SINGLE_NOISE_PREFIXES =
+    private val BOILERPLATE_PREFIXES =
         listOf(
             "Starting a Gradle Daemon",
-            "Calculating task graph ",
-            "Reusing configuration cache.",
-            "Configuration cache entry ",
-            "[Incubating] Problems report ",
-            "Successfully generated ",
+            "Calculating task graph as no cached configuration is available",
+            "Configuration cache entry stored.",
+            "Configuration cache entry reused.",
+            "[Incubating] Problems report is available at:",
+            "Successfully generated markdown at file://",
+            "Successfully generated html at file://",
+            "Deprecated Gradle features were used in this build, making it incompatible with Gradle ",
+            "You can use '--warning-mode all' to show the individual deprecation warnings",
+            "For more on this, please refer to https://docs.gradle.org/",
+            "> Run with --stacktrace option to get the stack trace.",
+            "> Run with --info or --debug option to get more log output.",
+            "> Run with --scan to get full insights",
+            "> Get more help at https://help.gradle.org.",
         )
 
-    private val SIGNAL_PREFIXES =
-        listOf(
-            "BUILD SUCCESSFUL",
-            "BUILD FAILED",
-            "FAILURE:",
-            "e: ",
-            "Specs:",
-            "Tests:",
-            "Time:",
-            ">> All tests",
-        )
+    private val ACTIONABLE_TASKS = Regex("""[0-9]+ actionable tasks?: .*""")
 
     private class State {
         var executed = 0
@@ -36,8 +32,6 @@ internal object Gradle {
         var failed = 0
         var konanWarnings = 0
         var inFailedTask = false
-        var inWhatWentWrong = false
-        var inSkipBlock = false
         val out = ArrayList<String>()
 
         fun totalTasks() = executed + upToDate + skipped + cached + failed
@@ -73,33 +67,24 @@ internal object Gradle {
     ) {
         val trimmed = line.trim()
         when {
-            isKonanCacheWarn(line) -> st.konanWarnings++
-            line.startsWith("##teamcity[") -> Unit
-            isSkipBlockStart(trimmed) -> enterSkipBlock(st)
-            st.inSkipBlock -> maybeLeaveSkipBlock(st, trimmed, line)
             line.startsWith("> Task ") -> handleTask(st, line)
-            trimmed == "* What went wrong:" || trimmed == "What went wrong:" -> beginWhatWentWrong(st, line)
-            st.inWhatWentWrong -> handleWhatWentWrong(st, trimmed, line)
-            SINGLE_NOISE_PREFIXES.any { trimmed.startsWith(it) } -> Unit
-            shouldKeep(st, trimmed, line) -> st.out += line
-        }
-    }
 
-    private fun enterSkipBlock(st: State) {
-        st.inSkipBlock = true
-        st.inFailedTask = false
-        st.inWhatWentWrong = false
-    }
+            trimmed.isEmpty() -> Unit
 
-    private fun maybeLeaveSkipBlock(
-        st: State,
-        trimmed: String,
-        line: String,
-    ) {
-        val ends = trimmed.startsWith("BUILD ") || trimmed.startsWith("FAILURE:") || trimmed.startsWith("======")
-        if (ends) {
-            st.inSkipBlock = false
-            if (!trimmed.startsWith("======")) st.out += line
+            // These expected native linker cache warnings are folded only in tasks that haven't failed.
+            !st.inFailedTask && isKonanCacheWarn(line) -> st.konanWarnings++
+
+            isTeamCityChatter(line) -> Unit
+
+            trimmed == "* Try:" -> Unit
+
+            trimmed == "Reusing configuration cache." -> Unit
+
+            ACTIONABLE_TASKS.matches(trimmed) -> Unit
+
+            BOILERPLATE_PREFIXES.any { trimmed.startsWith(it) } -> Unit
+
+            else -> st.out += line
         }
     }
 
@@ -108,7 +93,6 @@ internal object Gradle {
         line: String,
     ) {
         st.inFailedTask = false
-        st.inWhatWentWrong = false
         when {
             line.endsWith(" UP-TO-DATE") -> {
                 st.upToDate++
@@ -134,44 +118,11 @@ internal object Gradle {
         }
     }
 
-    private fun beginWhatWentWrong(
-        st: State,
-        line: String,
-    ) {
-        st.inFailedTask = false
-        st.inWhatWentWrong = true
-        st.out += line
-    }
-
-    private fun handleWhatWentWrong(
-        st: State,
-        trimmed: String,
-        line: String,
-    ) {
-        if (trimmed.isEmpty() || trimmed.startsWith("======")) {
-            st.inWhatWentWrong = false
-        } else {
-            st.out += line
-        }
-    }
-
-    private fun shouldKeep(
-        st: State,
-        trimmed: String,
-        line: String,
-    ): Boolean =
-        trimmed.isNotEmpty() &&
-            (st.inFailedTask || SIGNAL_PREFIXES.any { trimmed.startsWith(it) } || "FAILED" in line || isSourceDiag(trimmed))
-
     private fun isKonanCacheWarn(line: String) = line.startsWith("warning: could not open '") && "/.konan/" in line
 
-    private fun isSkipBlockStart(trimmed: String) = trimmed == "* Try:" || trimmed.startsWith("Deprecated Gradle features were used")
-
-    /** Preserves ktlint / compiler `path/File.kt:12:34 message` lines emitted outside a `FAILED` task header. */
-    private fun isSourceDiag(trimmed: String): Boolean {
-        val ext = trimmed.indexOf(KT_EXT).takeIf { it > 0 } ?: return false
-        return trimmed.getOrNull(ext + KT_EXT.length)?.isDigit() == true
-    }
-
-    private const val KT_EXT = ".kt:"
+    private fun isTeamCityChatter(line: String): Boolean =
+        line.startsWith("##teamcity[testStarted ") ||
+            line.startsWith("##teamcity[testSuiteStarted ") ||
+            line.startsWith("##teamcity[testSuiteFinished ") ||
+            (line.startsWith("##teamcity[testFinished ") && "result_status='Success'" in line)
 }
