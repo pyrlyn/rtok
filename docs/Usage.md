@@ -12,6 +12,7 @@ tags:
 ## Install
 
 - **Homebrew**: `brew tap pyrlyn/tap`, then `brew install pyrlyn/tap/rtok`.
+- **With [mise](mise-install.md)**: use the GitHub backend with explicit platform archive patterns.
 - **From a [GitHub release](https://github.com/pyrlyn/rtok/releases)**: check the archive against
   `SHA256SUMS`. The archive `rtok-<tag>-<target>.tar.gz` holds the binary, host packages in
   `plugins/` and skills in `skills/` (see [build](Build.md#release)). Releases target Apple

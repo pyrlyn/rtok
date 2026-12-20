@@ -7,6 +7,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
+
+def has_frontmatter(text):
+    if not text.startswith("---\n"):
+        return False
+    fields, closing, _ = text[4:].partition("\n---\n")
+    return bool(closing and re.search(r"(?m)^[a-zA-Z_][\w-]*: *\S", fields))
+
+
 class DocumentationTest(unittest.TestCase):
     def test_testing_guide_matches_gradle_plugins(self):
         build = (ROOT / "build.gradle.kts").read_text(encoding="utf-8")
@@ -63,3 +71,15 @@ class DocumentationTest(unittest.TestCase):
         self.assertEqual("docs", settings["newFileFolderPath"])
         home = (ROOT / "docs/Home.md").read_text(encoding="utf-8")
         self.assertRegex(home, r"(?s)^---\ntitle: .+?\ntags:\n")
+
+
+    def test_obsidian_notes_have_yaml_properties(self):
+        for note in (ROOT / "docs").rglob("*.md"):
+            with self.subTest(note=note.relative_to(ROOT)):
+                self.assertTrue(has_frontmatter(note.read_text(encoding="utf-8")))
+
+    def test_obsidian_frontmatter_validator_rejects_missing_fences(self):
+        self.assertTrue(has_frontmatter("---\ntitle: Example\n---\n\n# Note\n"))
+        for bad in ("# Note\n", "---\ntitle: Example\n\n# Note\n", "---\n---\n# Note\n"):
+            with self.subTest(note=bad):
+                self.assertFalse(has_frontmatter(bad))
