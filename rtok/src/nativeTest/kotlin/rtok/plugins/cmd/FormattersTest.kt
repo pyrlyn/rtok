@@ -345,8 +345,8 @@ class FormattersTest {
         assertEquals("cargo", fam("mise exec -- cargo test"))
         assertEquals("mise", fam("mise exec --"))
         assertEquals("git", Formatters.familyOf(settings, listOf("git commit -m \"a|b\""), "ok\n"))
-        assertEquals("cargo", fam("cd /repo && cargo test"))
-        assertEquals("git", fam("export GIT_PAGER=cat && git diff"))
+        assertEquals("cargo", Formatters.familyOf(settings, listOf("cd /repo && cargo test"), "ok\n"))
+        assertEquals("git", Formatters.familyOf(settings, listOf("export GIT_PAGER=cat && git diff"), "ok\n"))
         assertEquals("cargo", fam("env RUST_BACKTRACE=1 cargo test"))
         assertEquals("git", fam("env -u PAGER git log"))
         assertEquals("git", fam("command git status"))
@@ -367,6 +367,7 @@ class FormattersTest {
         assertEquals("cargo", Formatters.family(listOf("timeout --foreground .5s cargo test")))
         assertEquals("export", Formatters.family(listOf("export -p && git status")))
         assertEquals("cd", Formatters.family(listOf("cd - && git status")))
+        assertEquals("cd", Formatters.family(listOf("cd", "/repo", "&&", "cargo", "test")))
         assertEquals(listOf("git", "status", "a ; b"), Formatters.visibleArgv(listOf("env", "K=value", "git", "status", "a ; b")))
         assertEquals("git", Formatters.family(listOf("env", "K=value with spaces", "/tmp/a b/git", "status")))
     }

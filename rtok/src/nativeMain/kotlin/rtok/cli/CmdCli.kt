@@ -42,7 +42,7 @@ val FILTER =
         val bytes = inv.io.readStdin()
         val exit = inv.value("exit")?.toIntOrNull() ?: 0
         if (inv.flag("archive")) {
-            emitFiltered(cfg, hint.split(' ', '\t').filter { it.isNotEmpty() }, bytes, exit, null)
+            emitFiltered(cfg, listOf(hint), bytes, exit, null)
         } else {
             inv.io.out(Filter.runWithStore(cfg, hint, bytes.decodeToString(), exit))
         }
