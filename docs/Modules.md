@@ -21,6 +21,8 @@ flowchart LR
     rtok --> config[":rtok-config"]
     rtok --> log[":rtok-log"]
     rtok --> asdk[":rtok-agent-sdk"]
+    rtok --> shaping[":rtok-shaping"]
+    rtok --> wire[":rtok-provider-wire"]
     rtok --> psdk[":rtok-plugin-sdk"]
     rtok --> sys[":rtok-sys"]
     mcpc --> asdk
@@ -79,6 +81,19 @@ event types and `ToolDef` in
 [`Lib.kt`](../rtok-plugin-sdk/src/commonMain/kotlin/rtok/plugin/sdk/Lib.kt); what a plugin may ask
 of the host in `Host.kt`; a provider request seen through its wire adapter in `Wire.kt`; test
 helpers in `Testing.kt`. Depends on `:json-strict`.
+
+### `:rtok-shaping`
+
+Pure [schema compaction](../rtok-shaping/src/commonMain/kotlin/rtok/shaping/SchemaCompact.kt)
+and [sentence boundaries](../rtok-shaping/src/commonMain/kotlin/rtok/shaping/SentenceBoundaries.kt).
+Keeps wire routing and token-policy ownership outside these helpers.
+
+### `:rtok-provider-wire`
+
+Common [provider request adapters](../rtok-provider-wire/src/commonMain/kotlin/rtok/proxy/Wire.kt)
+for Anthropic Messages, OpenAI Chat, OpenAI Responses and Gemini. They read and
+replace tool/message structures for each format; the app owns proxy routing,
+upstream HTTP, the local store and lane policy. See [proxy mode](proxy.md).
 
 ### `:rtok-config`
 

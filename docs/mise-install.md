@@ -1,3 +1,10 @@
+---
+title: Install RTOK with mise
+tags:
+  - rtok
+  - guide
+---
+
 # Install RTOK with mise
 
 Use a recent [mise](https://mise.jdx.dev/) and the public GitHub release backend. The

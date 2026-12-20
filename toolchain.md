@@ -22,7 +22,7 @@ mise run test-smart   # day-to-day tests; `mise run test` is the full host suite
 | Tool | Why |
 |---|---|
 | java (Temurin LTS) | runs Gradle and the Kotlin daemon |
-| kotlin | `kotlin` CLI for `release.main.kts` (the release workflow); same version as the Gradle plugin |
+| kotlin | `kotlin` CLI for `release.main.kts` (the release workflow); pinned separately from the Gradle plugin |
 | gradle | matches `gradle/wrapper/gradle-wrapper.properties` (the wrapper stays the entry point) |
 | python | `scripts/smart.py`, `coverage.py`, `size_check.py`, and `mise run test-scripts` |
 | rust | builds the Rust wasm demo guest used by WASM plugin tests |

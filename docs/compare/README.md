@@ -1,3 +1,10 @@
+---
+title: RTOK comparisons
+tags:
+  - rtok
+  - comparison
+---
+
 # rtok comparison pages
 
 Pairwise pages for official Kotlin rtok 0.19.0-pre.1 versus analog tools,

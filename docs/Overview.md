@@ -25,7 +25,7 @@ rtok has four surfaces. A plugin (one token-reduction method) declares which of 
 | Surface | Command | What it does |
 | --- | --- | --- |
 | hook | `rtok hook <Event>` | The host runs it on its hook events with JSON on stdin; plugins may rewrite or deny a tool call, add context, or shorten a result. See [hooks](hooks.md). |
-| mcp | `rtok mcp` | A stdio (or Streamable HTTP) MCP server with `read`, `search`, `tree`, memory, graph, task, worktree and agent tools. |
+| mcp | `rtok mcp` | A [stdio or Streamable HTTP MCP server](MCP.md) with local tools; HTTP applies its own allow-list and identity limits. |
 | proxy | `rtok proxy` | A local API proxy the agent uses as its base URL; it rewrites requests before they go upstream. See [proxy mode](proxy.md). |
 | cli | `rtok run`, `rtok filter`, `rtok expand`, ... | Commands a host or a person calls directly. See [usage](Usage.md). |
 
@@ -44,17 +44,18 @@ truth for the version in the tree.
   list is in [usage](Usage.md#commands).
 - Built and tested targets: `macosArm64` (the local host target) and `linuxX64`; `linuxArm64` is
   cross-built and run in a Lima VM ([testing](testing.md#linux)). The release workflow packages
-  `macosArm64` and `linuxX64`.
+  `macosArm64` and `linuxX64`. Windows runs script checks only; there is no native Windows release.
 - The web UI and the TUI read one shared operator model. [web.md](web.md) lists which steps of that
-  work are done and which are in progress.
+  work are done and which are in progress. Normal builds use the legacy TUI terminal backend;
+  Tessera is [opt-in](web.md#tessera-terminal-backend-opt-in-build).
 - WASM plugins are opt-in at build time (`-Prtok.wasm=true`); see [WASM plugins](wasm-plugins.md).
 
 ## Planned, not done
 
-From [roadmap.md](../roadmap.md): a Windows `mingwX64` target (absent), `rtok doctor`, skill
-sync for all hosts, the continue and goose hosts, more tests and feature docs for the proxy, the MCP
-server, the agents commands and the worktree, task, batch, demon and bench commands, and a Linux
-hardening list. Tasks that were claimed live in [`plan/`](../plan/README.md); unapproved ideas are
+Native Windows (`mingwX64`) binaries, universal host skill sync and Linux
+hardening remain tracked in the [roadmap](../roadmap.md). The implemented
+`rtok doctor`, task, worktree, batch, demon and bench commands are described
+in [operator workflows](operator-workflows.md); support varies by host and surface. Tasks that were claimed live in [`plan/`](../plan/README.md); unapproved ideas are
 in [ideas.md](../ideas.md).
 
 ## Origin
