@@ -7,9 +7,20 @@ tags:
 
 # Web UI, dashboard and TUI (`rtok web`, `rtok dashboard`, `rtok tui`)
 
-The web UI, dashboard and TUI are written in Kotlin, the frontend included (Ivan, 2026-10-27):
-no prebuilt React bundle is embedded. See the status below for what is already wired and what is
-still in progress.
+## Current operation
+
+`rtok web` starts a local browser UI (default `127.0.0.1:3333`);
+`rtok dashboard` is its deprecated spelling. `rtok tui` starts a text-terminal
+view of the same operator snapshot; use `--tab` and `--tick-secs` to change
+its opening view and refresh cadence. The web server embeds the Compose
+Wasm/JS frontend, not the earlier HTML UI or a React bundle. Keep it local
+unless you reviewed the token and remote-bind settings.
+
+The snapshot exposes calls, sessions, logs, configuration, hosts,
+projects, tasks, worktrees, graphs, plugins and usage. The surfaces share
+data, not browser-only rendering or every interaction. The development
+record below preserves pre-Compose names and status at each step; it is not
+a current availability checklist.
 
 ## Tessera terminal backend (opt-in build)
 
@@ -27,12 +38,14 @@ mise exec -- ./gradlew -Prtok.tessera=true :tui:macosArm64Test :rtok:linkRelease
 rtok/build/bin/macosArm64/releaseExecutable/rtok.kexe tui
 ```
 
-On Linux x86-64 use `-Prtok.allTargets=true` and the corresponding `linuxX64` task and
-output directory. These are POSIX targets only; RTOK has no native Windows executable.
+On Linux x86-64 use `-Prtok.allTargets=true`, `:tui:linuxX64Test` and
+`:rtok:linkReleaseExecutableLinuxX64`. CI checks the opt-in TUI tests and
+application compilation on both platforms; the official release link does
+not enable Tessera. These are POSIX targets only; RTOK has no native Windows executable.
 Builds without `-Prtok.tessera=true` still use the existing terminal backend and don't
 need a Tessera checkout.
 
-## Plan
+## Implementation history: original plan
 1. (done, #103) `:rtok-web` core: `WebToken` (src/web/token.rs, S2 token file, 0600, constant-time compare,
    Bearer/`?token=`) and `checkRemoteBind` (`RTOK_WEB_ALLOW_REMOTE`).
 2. (done, #105) `/health`, `/auth`, SPA static serving over `:http-server` (Ktor CIO), `rtok web --host --port` CLI.
@@ -49,7 +62,7 @@ need a Tessera checkout.
 7. `rtok tui` / `rtok dashboard`: the same model rendered in a terminal. Own small `:tui` module over
    termios + ANSI (no stable Kotlin/Native ratatui equivalent; Mosaic is Compose-based and heavy).
 
-## Status
+## Implementation history: original status
 - Step 2: `rtok web` serves `/health`, `/auth` and the UI files from `RTOK_WEB_DIST` (SPA routing, br/gzip
   variants, ETag, CSP). Since step 6 the binary embeds the Kotlin/JS UI (`:rtok-web-ui`, `EmbeddedAssets`); a build without it answers page routes with 503 and a hint.
 - Step 3: `/ws` is admitted under the same token and origin gate as `/auth`, then sends a snapshot at once, every
@@ -118,7 +131,7 @@ need a Tessera checkout.
   the tab is up, folded by the web's `CallsStore` (`copy()` holds a freeze), `f`/`w`/`a`/`t`/`o`, the scope mark and
   the drill's folded counters. Part 10: model reads and the Graph drill run on `TuiWorker` (app.rs `Worker`: one thread, queued requests collapse to the newest, inline when the thread will not start), the key line shows `◌ loading` mid-read. Part 11: the one key table (app.rs `KEYS`, T60.8) the footer and the per-page `?` overlay (view.rs `render_help`, centred, `keys — <page>`, compare/export panels own the Graph page's keys) render from. Part 12: the Doctor tab's `f` fix checklist (doctor_fix.rs T478) over `DoctorWeb.planHere`/`applyHere`, the web page's pair: Space toggles, `k` keeps a copy, Enter then `y` writes the confirmed token, a stale preview is replaced and needs its own `y`; a write re-reads the model. Step 8: `/ws` `doctor` (mod.rs `doctor_reply`, `doctorplan`/`doctorfixed` frames over `DoctorWeb.planHere`/`applyHere`) and the Doctor page's "Fix selected" panel (DoctorFix.tsx, fixState.ts as `Fix.kt`): checkboxes, keep this copy, the diff, confirm with the plan's token, a stale preview replaced. Step 8, part 2: the snapshot's `doctor`/`doctor_pending` (model `doctor_for_snapshot`: `DoctorPage` over `Page.page` on a Background worker, 30 s TTL, keyed on the doctor paths, `doctor probe failed` in `error`), the Doctor page (Doctor.tsx: summary tiles, checks, hooks bars, proxy chains, MCP servers, environment, instructions, agents × modules) and the tui Doctor tab (view.rs `doctor`: `Report.toText()` of the cached report). Step 8, part 3: the snapshot's `tasks` (model/tasks.rs `page` as `TasksPage`: `rtok task list --all` through `TaskProject` on a Background worker, 5 s disk / 120 s remote TTL, `reading`/`unconfigured`/`failed`/`ready`, 50 finished per status, http(s)-only issue links), the Tasks page (Tasks.tsx: board and list views, markers, search, detail) and the tui Tasks tab (view.rs `tasks_page`: the snapshot's `tasks.text`). Next: Stats/Skills once `rtok stats` and the skills page are ready.
 
-## Audit (after #186) — remaining gaps
+## Implementation history: audit after #186
 Snapshot fields, `/ws` actions and every TUI tab are in place. The web Graph page still lacks the parts of
 `web/src/pages/graph3d` the TUI already has:
 - [x] health ring words, grouped alerts and alert toasts logic (health.ts, alerts.ts) — `GraphHealth.kt`
@@ -130,9 +143,9 @@ Snapshot fields, `/ws` actions and every TUI tab are in place. The web Graph pag
 - [x] 2D scene (Scene2D.tsx, layout.ts) as our own SVG over a deterministic force layout (`LayoutPoint.kt`, `GraphScene.kt`)
 - [ ] deferred: the 3D scene (Scene3D.tsx, stage3d.ts, three.js/d3-force-3d) and the layout web worker
 
-## Compose UI (in progress, Ivan 2026-10-27)
+## Compose UI
 
-The frontend is being rewritten in Compose Multiplatform, replacing the kotlinx.html UI once it reaches parity.
+The embedded frontend uses Compose Multiplatform. The earlier Kotlin/JS HTML UI remains a build module.
 
 - Target: `wasmJs` only (the target JetBrains recommends for Compose on the web; Canvas rendering via Skiko).
   Kotlin 2.4.21 (`kotlin("plugin.compose")` at the repo's Kotlin version), Compose Multiplatform 1.12.2

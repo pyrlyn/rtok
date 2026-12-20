@@ -7,7 +7,8 @@ tags:
 
 # MCP config core (`:rtok-mcp`, package `rtok.mcp.config`)
 
-One call path for writing rtok's own MCP entry into a host's config file.
+One call path for writing rtok's own MCP entry into a host's config file. For running
+RTOK's tools over stdio or Streamable HTTP, see [MCP server](MCP.md).
 
 ## How it works
 - `McpSpec` (Spec.kt): host, client (CLI/desktop/IDE), config path, `Format` (Json, Jsonc, Toml), dotted key

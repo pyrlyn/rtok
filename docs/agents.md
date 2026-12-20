@@ -63,6 +63,27 @@ Duration filters such as `rtok agents junk clear --older-than` accept groups lik
   in the tokens only. Days and months are cut in `--tz` (system tzdata through the C library, no bundled zones).
 - `[setup] mcp = false` skips MCP entries; `[setup] backup = false` skips backups.
 
+## OpenCode 2 and Kilo Code
+
+| Host path | Supported installation behavior |
+| --- | --- |
+| OpenCode 2 native plugin | A single `rtok.ts` uses the native `setup` hooks. It checks inputs without rewriting OpenCode 2's command, cwd, shell, timeout or permissions. Only eligible plain-text results are filtered; failed/background shell output and native structured data stay intact. |
+| OpenCode 1 and Kilo | The shared file still exports the legacy `server` hooks. The host sees the linked plugin and its legacy filtering; do not infer OpenCode 2 hook semantics from this path. |
+
+For OpenCode 2 **hooks only**, put or link the shipped
+[RTOK plugin](../plugins/opencode/README.md) in the OpenCode **server's**
+config directory under `plugins/rtok.ts`, and keep the `rtok` binary on that
+server's PATH. No edit to native OpenCode 2 permissions, providers or model
+configuration is needed. The generic OpenCode host installer also has
+separate config-writing behavior; review its dry run rather than treating it
+as a config migration tool.
+
+`rtok agents install kilo --dry-run` previews installation of Kilo's MCP
+entry and linked plugin. RTOK does not edit Kilo's provider base URL. The
+shared legacy plugin tags hook events as `opencode`; do not expect those
+rows to identify Kilo separately. See [host source](../rtok/src/nativeMain/kotlin/rtok/agents/OpenCode.kt)
+and [MCP server](MCP.md).
+
 ## Test
 `ModulesTest`, `InstallTest`, `OutdatedTest`, `SessionsTableTest`, `AgentMessagesTest`, `InstallListTest`, `CommandTest`, `UsageReportTest`, `UsageLogsReportTest`, `UsageLogsTest` and the `rtok.measure.usage` reader tests (`./gradlew macosArm64Test`) and `AgentsCliSpec`
 (`./gradlew cliTest`, against a Windsurf config in a scratch home).

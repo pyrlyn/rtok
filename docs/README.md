@@ -1,3 +1,10 @@
+---
+title: RTOK documentation index
+tags:
+  - rtok
+  - moc
+---
+
 # rtok documentation
 
 ## Install
@@ -17,6 +24,9 @@
 
 ## Configure and run
 
+- [Open the Obsidian vault](vault.md)
+- [MCP server and transports](MCP.md)
+- [Operator workflows](operator-workflows.md)
 - [Token savings (the 15 mechanisms and how they fit together)](token-savings.md)
 - [Configuration](config.md)
 - [Proxy mode](proxy.md)
