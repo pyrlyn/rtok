@@ -73,12 +73,12 @@ jobs:
         RELEASE_KIND: '${{ inputs.release-kind }}'
       run: 'python3 scripts/ci/release-version.py'
     - id: 'step-3'
-      name: 'Version.kt and CHANGELOG.md'
+      name: 'Prepare version, plugin manifests, and changelog'
       env:
         VERSION: '${{ steps.version.outputs.version }}'
       run: |
         set -euo pipefail
-        sed -i -E "s/^const val VERSION = \"[^\"]+\"$/const val VERSION = \"$VERSION\"/" "$VERSION_FILE"
+        python3 scripts/ci/bump-release-files.py "$VERSION_FILE" "$VERSION"
         # The previous release tag sits on its release/<tag> branch commit, not on main, so
         # `git describe` from main never sees it. Take the highest released version among
         # all tags instead (a prerelease sorts before its final release: versionsort.suffix=-)
@@ -94,18 +94,19 @@ jobs:
           echo
           git log --no-merges --format='- %s (%h)' "$range" | grep -vE '^- release: [0-9]+\.[0-9]+\.[0-9]+' || true
           echo
-          [ -f CHANGELOG.md ] && sed '1{/^# Changelog$/d}' CHANGELOG.md
+          [ -f CHANGELOG.md ] && sed -e '1{' -e '/^# Changelog$/d' -e '}' CHANGELOG.md
         } > "$RUNNER_TEMP/CHANGELOG.md"
         mv "$RUNNER_TEMP/CHANGELOG.md" CHANGELOG.md
-        mkdir -p "$RUNNER_TEMP/bump/$(dirname "$VERSION_FILE")"
-        cp CHANGELOG.md "$RUNNER_TEMP/bump/"
-        cp "$VERSION_FILE" "$RUNNER_TEMP/bump/$VERSION_FILE"
+        # A visible patch preserves all files under hidden plugin paths in the artifact.
+        mkdir -p "$RUNNER_TEMP/bump"
+        git diff --binary -- CHANGELOG.md "$VERSION_FILE" plugins > "$RUNNER_TEMP/bump/bump.patch"
+        test -s "$RUNNER_TEMP/bump/bump.patch"
         git diff --stat
     - id: 'step-4'
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: 'bump'
-        path: '${{ runner.temp }}/bump'
+        path: '${{ runner.temp }}/bump/bump.patch'
         if-no-files-found: 'error'
   verify:
     runs-on: '${{ matrix.os }}'
@@ -140,26 +141,29 @@ jobs:
       uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
       with:
         name: 'bump'
-        path: '.'
+        path: '${{ runner.temp }}/bump'
     - id: 'step-3'
+      name: 'Apply release bump'
+      run: 'git apply "$RUNNER_TEMP/bump/bump.patch"'
+    - id: 'step-4'
       uses: jdx/mise-action@6be3c7ed4c21d4f76b208d351d95aac273ebb76d # v5.2.4
       with:
         version: '2026.12.5'
-    - id: 'step-4'
+    - id: 'step-5'
       uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
       with:
         cache-read-only: 'true'
-    - id: 'step-5'
+    - id: 'step-6'
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: '~/.konan'
         key: 'konan-${{ runner.os }}-${{ hashFiles(''mise.toml'', ''scripts/ci/konan-bootstrap/**'') }}'
         restore-keys: 'konan-${{ runner.os }}-'
-    - id: 'step-6'
+    - id: 'step-7'
       name: 'Prepare the Kotlin/Native toolchain'
       run: '${{ matrix.prepare }}'
       if: 'matrix.prepare'
-    - id: 'step-7'
+    - id: 'step-8'
       name: 'Test'
       run: '${{ matrix.command }}'
   build:
@@ -204,29 +208,32 @@ jobs:
       uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
       with:
         name: 'bump'
-        path: '.'
+        path: '${{ runner.temp }}/bump'
     - id: 'step-3'
+      name: 'Apply release bump'
+      run: 'git apply "$RUNNER_TEMP/bump/bump.patch"'
+    - id: 'step-4'
       uses: jdx/mise-action@6be3c7ed4c21d4f76b208d351d95aac273ebb76d # v5.2.4
       with:
         version: '2026.12.5'
-    - id: 'step-4'
+    - id: 'step-5'
       uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
       with:
         cache-read-only: 'true'
-    - id: 'step-5'
+    - id: 'step-6'
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: '~/.konan'
         key: 'konan-${{ runner.os }}-${{ hashFiles(''mise.toml'', ''scripts/ci/konan-bootstrap/**'') }}'
         restore-keys: 'konan-${{ runner.os }}-'
-    - id: 'step-6'
+    - id: 'step-7'
       name: 'Prepare the Kotlin/Native toolchain'
       run: '${{ matrix.prepare }}'
       if: 'matrix.prepare'
-    - id: 'step-7'
+    - id: 'step-8'
       name: 'Build'
       run: './gradlew ${{ matrix.gradle-flags }} ${{ matrix.task }} --console=plain'
-    - id: 'step-8'
+    - id: 'step-9'
       name: 'Smoke test'
       run: |
         set -euo pipefail
@@ -234,7 +241,7 @@ jobs:
         out="$("$bin" --version)"
         echo "$out"
         [[ "$out" == "rtok ${TAG#v}" ]] || { echo "::error::expected exact version rtok ${TAG#v}"; exit 1; }
-    - id: 'step-9'
+    - id: 'step-10'
       name: 'Package'
       run: |
         set -euo pipefail
@@ -249,7 +256,7 @@ jobs:
         else shasum -a 256 "$name.tar.gz" > "$name.tar.gz.sha256"; fi
         cat "$name.tar.gz.sha256"
         echo "DIST_DIR=$RUNNER_TEMP/dist" >> "$GITHUB_ENV"
-    - id: 'step-10'
+    - id: 'step-11'
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: 'release-${{ matrix.target }}'
@@ -280,7 +287,7 @@ jobs:
       uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
       with:
         name: 'bump'
-        path: '.'
+        path: '${{ runner.temp }}/bump'
     - id: 'step-2'
       uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
       with:
@@ -298,7 +305,7 @@ jobs:
         git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
         branch="release/$TAG"
         git switch -c "$branch"
-        git add CHANGELOG.md "$VERSION_FILE"
+        git apply --index "$RUNNER_TEMP/bump/bump.patch"
         git commit -m "release: $VERSION"
         (cd dist && cat ./*.sha256 > SHA256SUMS)
         awk -v v="$VERSION" '$0 ~ "^## "v" " {on=1; next} /^## / && on {exit} on' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
@@ -335,6 +342,6 @@ jobs:
           *) echo "::error::invalid release kind"; exit 1 ;;
         esac
         gh pr create --base main --head "$branch" --title "release: $VERSION" \
-          --body "Version.kt and CHANGELOG.md for draft release $TAG." \
+          --body "CLI version, plugin manifests and changelog for draft release $TAG." \
           || echo "::warning title=release::Actions may not open PRs here; open one by hand: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$branch"
         echo "Draft release $TAG created; publish it by hand after review." >> "$GITHUB_STEP_SUMMARY"

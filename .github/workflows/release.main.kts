@@ -21,7 +21,7 @@ import io.github.typesafegithub.workflows.yaml.Preamble
 // Kotlin/Gradle build. Stages:
 //
 //   checks  -> compute the next stable or prerelease version, write Version.kt and
-//              CHANGELOG.md, hand them on
+//              CHANGELOG.md and plugin manifests, hand on a single Git patch
 //   verify  -> full test suite on macOS arm64 and Linux x64 (same commands as CI, #253)
 //   build   -> release binaries per target, archives + sha256
 //   release -> only if everything above is green, under the
@@ -44,7 +44,8 @@ fun uploadArtifact(with: Map<String, String>) =
 fun downloadArtifact(with: Map<String, String>) =
     pinned("actions", "download-artifact", "9000827ccba6bdab643e8b6fd33ac0654aef8333", with) // v8.0.2
 
-val bumpArtifact = mapOf("name" to "bump", "path" to ".")
+val bumpArtifact = mapOf("name" to "bump", "path" to "\${{ runner.temp }}/bump")
+val bumpPatch = $$""" "$RUNNER_TEMP/bump/bump.patch" """.trim()
 val konanBootstrap =
     "KOTLIN_VERSION=$(mise current kotlin) ./gradlew -p scripts/ci/konan-bootstrap linkDebugExecutableLinuxX64 linkDebugExecutableLinuxArm64 --console=plain"
 val bashDefaults = mapOf("defaults" to mapOf("run" to mapOf("shell" to "bash")))
@@ -59,6 +60,7 @@ fun JobBuilder<*>.setUp() {
             ),
     )
     uses(action = downloadArtifact(bumpArtifact))
+    run(name = "Apply release bump", command = "git apply $bumpPatch")
     uses(action = pinned("jdx", "mise-action", "6be3c7ed4c21d4f76b208d351d95aac273ebb76d", mapOf("version" to "2026.12.5"))) // v5.2.4
     uses(action = pinned("gradle", "actions/setup-gradle", "8da46b539cd8fe6ab27ca75128919a18d757604c", mapOf("cache-read-only" to "true"))) // v6.4.1
     uses(
@@ -159,12 +161,12 @@ workflow(
                 command = "python3 scripts/ci/release-version.py",
             )
             run(
-                name = "Version.kt and CHANGELOG.md",
+                name = "Prepare version, plugin manifests, and changelog",
                 env = mapOf("VERSION" to "\${{ steps.version.outputs.version }}"),
                 command =
                     $$"""
                     set -euo pipefail
-                    sed -i -E "s/^const val VERSION = \"[^\"]+\"$/const val VERSION = \"$VERSION\"/" "$VERSION_FILE"
+                    python3 scripts/ci/bump-release-files.py "$VERSION_FILE" "$VERSION"
                     # The previous release tag sits on its release/<tag> branch commit, not on main, so
                     # `git describe` from main never sees it. Take the highest released version among
                     # all tags instead (a prerelease sorts before its final release: versionsort.suffix=-)
@@ -180,19 +182,20 @@ workflow(
                       echo
                       git log --no-merges --format='- %s (%h)' "$range" | grep -vE '^- release: [0-9]+\.[0-9]+\.[0-9]+' || true
                       echo
-                      [ -f CHANGELOG.md ] && sed '1{/^# Changelog$/d}' CHANGELOG.md
+                      [ -f CHANGELOG.md ] && sed -e '1{' -e '/^# Changelog$/d' -e '}' CHANGELOG.md
                     } > "$RUNNER_TEMP/CHANGELOG.md"
                     mv "$RUNNER_TEMP/CHANGELOG.md" CHANGELOG.md
-                    mkdir -p "$RUNNER_TEMP/bump/$(dirname "$VERSION_FILE")"
-                    cp CHANGELOG.md "$RUNNER_TEMP/bump/"
-                    cp "$VERSION_FILE" "$RUNNER_TEMP/bump/$VERSION_FILE"
+                    # A visible patch preserves all files under hidden plugin paths in the artifact.
+                    mkdir -p "$RUNNER_TEMP/bump"
+                    git diff --binary -- CHANGELOG.md "$VERSION_FILE" plugins > "$RUNNER_TEMP/bump/bump.patch"
+                    test -s "$RUNNER_TEMP/bump/bump.patch"
                     git diff --stat
                     """.trimIndent() + "\n",
             )
             uses(
                 action =
                     uploadArtifact(
-                        mapOf("name" to "bump", "path" to "\${{ runner.temp }}/bump", "if-no-files-found" to "error"),
+                        mapOf("name" to "bump", "path" to "\${{ runner.temp }}/bump/bump.patch", "if-no-files-found" to "error"),
                     ),
             )
         }
@@ -333,7 +336,7 @@ workflow(
                 git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
                 branch="release/$TAG"
                 git switch -c "$branch"
-                git add CHANGELOG.md "$VERSION_FILE"
+                git apply --index "$RUNNER_TEMP/bump/bump.patch"
                 git commit -m "release: $VERSION"
                 (cd dist && cat ./*.sha256 > SHA256SUMS)
                 awk -v v="$VERSION" '$0 ~ "^## "v" " {on=1; next} /^## / && on {exit} on' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
@@ -370,7 +373,7 @@ workflow(
                   *) echo "::error::invalid release kind"; exit 1 ;;
                 esac
                 gh pr create --base main --head "$branch" --title "release: $VERSION" \
-                  --body "Version.kt and CHANGELOG.md for draft release $TAG." \
+                  --body "CLI version, plugin manifests and changelog for draft release $TAG." \
                   || echo "::warning title=release::Actions may not open PRs here; open one by hand: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$branch"
                 echo "Draft release $TAG created; publish it by hand after review." >> "$GITHUB_STEP_SUMMARY"
                 """.trimIndent() + "\n",
