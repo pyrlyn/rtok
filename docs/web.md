@@ -11,6 +11,27 @@ The web UI, dashboard and TUI are written in Kotlin, the frontend included (Ivan
 no prebuilt React bundle is embedded. See the status below for what is already wired and what is
 still in progress.
 
+## Tessera terminal backend (opt-in build)
+
+The existing `rtok tui` command can use [Tessera](https://github.com/pyrlyn/tessera)
+for terminal input, raw mode and frame rendering. Tabs, keyboard shortcuts, actions,
+`--tab`, `--tick-secs` and the shared web snapshot remain unchanged. Tessera handles
+color capabilities and terminal restoration; pasted text does not run shortcuts.
+
+Tessera is a source dependency for this build. Use a separate checkout at
+`e1af8e55ecefdc5ae2434e22244107cbb98fd4c8`, then run, on Apple Silicon:
+
+```sh
+export KOTLIN_TESSERA_DIR=/absolute/path/to/tessera
+mise exec -- ./gradlew -Prtok.tessera=true :tui:macosArm64Test :rtok:linkReleaseExecutableMacosArm64
+rtok/build/bin/macosArm64/releaseExecutable/rtok.kexe tui
+```
+
+On Linux x86-64 use `-Prtok.allTargets=true` and the corresponding `linuxX64` task and
+output directory. These are POSIX targets only; RTOK has no native Windows executable.
+Builds without `-Prtok.tessera=true` still use the existing terminal backend and don't
+need a Tessera checkout.
+
 ## Plan
 1. (done, #103) `:rtok-web` core: `WebToken` (src/web/token.rs, S2 token file, 0600, constant-time compare,
    Bearer/`?token=`) and `checkRemoteBind` (`RTOK_WEB_ALLOW_REMOTE`).
