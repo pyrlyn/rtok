@@ -1,0 +1,5 @@
+# Copy this table into the project where you want to use RTOK.
+[tools."github:pyrlyn/rtok"]
+version = "latest" # pin an exact release for reproducible installs
+platforms.macos-arm64.asset_pattern = "rtok-v{{ version }}-macosArm64.tar.gz"
+platforms.linux-x64.asset_pattern = "rtok-v{{ version }}-linuxX64.tar.gz"
