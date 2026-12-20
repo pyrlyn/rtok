@@ -16,17 +16,17 @@ import io.github.typesafegithub.workflows.dsl.workflow
 import io.github.typesafegithub.workflows.yaml.ConsistencyCheckJobConfig
 import io.github.typesafegithub.workflows.yaml.Preamble
 
-// Prerelease of rtok, started by hand (workflow_dispatch). Structure follows pyrlyn/ci's
+// Release of rtok, started by hand (workflow_dispatch). Structure follows pyrlyn/ci's
 // reusable release.yml (checks -> verify -> build -> release -> notify-failure), adapted to the
 // Kotlin/Gradle build. Stages:
 //
-//   checks  -> compute the next prerelease version from Version.kt, the `bump` input and the
-//              existing tags (X.Y.Z-alpha.N), write Version.kt and CHANGELOG.md, hand them on
+//   checks  -> compute the next stable or prerelease version, write Version.kt and
+//              CHANGELOG.md, hand them on
 //   verify  -> full test suite on macOS arm64 and Linux x64 (same commands as CI, #253)
 //   build   -> release binaries per target, archives + sha256
-//   release -> only if everything above is green, and only after a reviewer approves the
+//   release -> only if everything above is green, under the
 //              `release` environment: commits the bump on a release/<tag> branch, pushes
-//              the tag and creates a DRAFT prerelease with the archives, opens a PR for the bump
+//              a tag for legacy prereleases, stages a DRAFT release, opens a PR for the bump
 //
 // A red verify or build stops the run before the `release` job; nothing is tagged or published.
 // `dry-run: true` (default) stops after build.
@@ -83,11 +83,18 @@ workflow(
                 inputs =
                     mapOf(
                         "bump" to Input(
-                            description = "Part of the version to bump for the next prerelease cycle.",
+                            description = "Version component to increase when starting a release cycle.",
                             required = false,
                             type = Input.Type.Choice,
                             options = listOf("major", "minor", "patch"),
                             default = "minor",
+                        ),
+                        "release-kind" to Input(
+                            description = "Stable starts a new version; prerelease may continue an open cycle.",
+                            required = false,
+                            type = Input.Type.Choice,
+                            options = listOf("prerelease", "stable"),
+                            default = "prerelease",
                         ),
                         "pre-id" to Input(
                             description = "Prerelease identifier (X.Y.Z-<pre-id>.N).",
@@ -144,34 +151,12 @@ workflow(
             run(
                 id = "version",
                 name = "Next version",
-                env = mapOf("BUMP" to "\${{ inputs.bump }}", "PRE" to "\${{ inputs.pre-id }}"),
-                command =
-                    $$"""
-                    set -euo pipefail
-                    [[ "$PRE" =~ ^[a-z]+$ ]] || { echo "::error::invalid pre-id '$PRE'"; exit 1; }
-                    current="$(sed -nE 's/^const val VERSION = "([^"]+)"$/\1/p' "$VERSION_FILE")"
-                    [[ "$current" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)(-.*)?$ ]] || { echo "::error::cannot parse VERSION '$current'"; exit 1; }
-                    ma="${BASH_REMATCH[1]}"; mi="${BASH_REMATCH[2]}"; pa="${BASH_REMATCH[3]}"
-                    # If Version.kt's own prerelease is already tagged, its cycle is open: keep the core and
-                    # count up N. Otherwise start a new cycle with the bump.
-                    if [ -n "${BASH_REMATCH[4]}" ] && git rev-parse -q --verify "refs/tags/v$current" >/dev/null; then
-                      core="$ma.$mi.$pa"
-                    else
-                      case "$BUMP" in
-                        major) core="$((ma + 1)).0.0" ;;
-                        minor) core="$ma.$((mi + 1)).0" ;;
-                        patch) [ -n "${BASH_REMATCH[4]}" ] && core="$ma.$mi.$pa" || core="$ma.$mi.$((pa + 1))" ;;
-                      esac
-                    fi
-                    n="$(git tag -l "v$core-$PRE.*" | sed -nE "s/^v$core-$PRE\.([0-9]+)$/\1/p" | sort -n | tail -n1)"
-                    version="$core-$PRE.$(( ${n:-0} + 1 ))"
-                    if git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
-                      echo "::error::tag v$version already exists"; exit 1
-                    fi
-                    echo "version=$version" >> "$GITHUB_OUTPUT"
-                    echo "tag=v$version" >> "$GITHUB_OUTPUT"
-                    echo "### $current -> $version (bump: $BUMP)" >> "$GITHUB_STEP_SUMMARY"
-                    """.trimIndent() + "\n",
+                env = mapOf(
+                    "BUMP" to "\${{ inputs.bump }}",
+                    "PRE" to "\${{ inputs.pre-id }}",
+                    "RELEASE_KIND" to "\${{ inputs.release-kind }}",
+                ),
+                command = "python3 scripts/ci/release-version.py",
             )
             run(
                 name = "Version.kt and CHANGELOG.md",
@@ -292,7 +277,7 @@ workflow(
                     bin="rtok/build/bin/$TARGET/releaseExecutable/rtok.kexe"
                     out="$("$bin" --version)"
                     echo "$out"
-                    grep -qF "${TAG#v}" <<<"$out" || { echo "::error::$bin --version does not report ${TAG#v}"; exit 1; }
+                    [[ "$out" == "rtok ${TAG#v}" ]] || { echo "::error::expected exact version rtok ${TAG#v}"; exit 1; }
                     """.trimIndent() + "\n",
             )
             run(
@@ -324,8 +309,7 @@ workflow(
     job(
         id = "release",
         needs = listOf(checks, verify, build),
-        // Runs only when every verify and build job is green, and waits for the reviewer on the
-        // `release` environment before it pushes anything.
+        // Runs only when every verify and build job is green, under the release environment.
         condition = "\${{ !inputs.dry-run && needs.verify.result == 'success' && needs.build.result == 'success' }}",
         runsOn = UbuntuLatest,
         timeoutMinutes = 15,
@@ -337,8 +321,11 @@ workflow(
         uses(action = downloadArtifact(bumpArtifact))
         uses(action = downloadArtifact(mapOf("pattern" to "release-*", "path" to "dist", "merge-multiple" to "true")))
         run(
-            name = "Commit, tag, draft prerelease, bump PR",
-            env = mapOf("GH_TOKEN" to "\${{ github.token }}"),
+            name = "Stage draft release and bump PR",
+            env = mapOf(
+                "GH_TOKEN" to "\${{ github.token }}",
+                "RELEASE_KIND" to "\${{ inputs.release-kind }}",
+            ),
             command =
                 $$"""
                 set -euo pipefail
@@ -348,17 +335,44 @@ workflow(
                 git switch -c "$branch"
                 git add CHANGELOG.md "$VERSION_FILE"
                 git commit -m "release: $VERSION"
-                git tag -a "$TAG" -m "rtok $VERSION"
-                git push origin "$branch" "refs/tags/$TAG"
                 (cd dist && cat ./*.sha256 > SHA256SUMS)
                 awk -v v="$VERSION" '$0 ~ "^## "v" " {on=1; next} /^## / && on {exit} on' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
-                gh release create "$TAG" --draft --prerelease --latest=false --verify-tag \
-                  --title "rtok $VERSION" --notes-file "$RUNNER_TEMP/notes.md" \
-                  dist/*.tar.gz dist/SHA256SUMS
+                case "$RELEASE_KIND" in
+                  prerelease)
+                    git tag -a "$TAG" -m "rtok $VERSION"
+                    git push --atomic origin "$branch" "refs/tags/$TAG"
+                    gh release create "$TAG" --draft --prerelease --latest=false --verify-tag \
+                      --title "rtok $VERSION" --notes-file "$RUNNER_TEMP/notes.md" \
+                      dist/*.tar.gz dist/SHA256SUMS ;;
+                  stable)
+                    if git ls-remote --exit-code origin "refs/tags/$TAG" >/dev/null; then
+                      echo "::error::Tag $TAG already exists; refusing to stage a stable release"
+                      exit 1
+                    else
+                      [ "$?" = 2 ] || exit 1
+                    fi
+                    commit_sha="$(git rev-parse HEAD)"
+                    if git ls-remote --exit-code origin "refs/heads/$branch" >/dev/null; then
+                      git fetch --no-tags origin "refs/heads/$branch"
+                      # Reuse a previous branch only if its parent and snapshot are identical.
+                      [ "$(git show -s --format=%P FETCH_HEAD)" = "$(git show -s --format=%P HEAD)" ] &&
+                      [ "$(git rev-parse 'FETCH_HEAD^{tree}')" = "$(git rev-parse 'HEAD^{tree}')" ] ||
+                        { echo "::error::Existing $branch does not match the tested release"; exit 1; }
+                      commit_sha="$(git rev-parse FETCH_HEAD)"
+                    else
+                      [ "$?" = 2 ] || exit 1
+                      git push origin "$commit_sha:refs/heads/$branch"
+                    fi
+                    # GitHub creates the tag at this exact commit when the draft is published.
+                    gh release create "$TAG" --draft --target "$commit_sha" \
+                      --title "rtok $VERSION" --notes-file "$RUNNER_TEMP/notes.md" \
+                      dist/*.tar.gz dist/SHA256SUMS ;;
+                  *) echo "::error::invalid release kind"; exit 1 ;;
+                esac
                 gh pr create --base main --head "$branch" --title "release: $VERSION" \
-                  --body "Version.kt and CHANGELOG.md for the draft prerelease $TAG." \
+                  --body "Version.kt and CHANGELOG.md for draft release $TAG." \
                   || echo "::warning title=release::Actions may not open PRs here; open one by hand: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$branch"
-                echo "Draft prerelease $TAG created; publish it by hand after review." >> "$GITHUB_STEP_SUMMARY"
+                echo "Draft release $TAG created; publish it by hand after review." >> "$GITHUB_STEP_SUMMARY"
                 """.trimIndent() + "\n",
         )
     }

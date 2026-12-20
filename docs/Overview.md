@@ -34,8 +34,8 @@ configuration ([host install](agents.md)).
 
 ## What works today
 
-The version in the tree is `0.19.0-pre.1`
-([`Version.kt`](../rtok/src/commonMain/kotlin/rtok/Version.kt)).
+[`Version.kt`](../rtok/src/commonMain/kotlin/rtok/Version.kt) is the source of
+truth for the version in the tree.
 
 - The 15 token-saving mechanisms described in [token savings](token-savings.md) are merged. That
   page states each default and which savings were measured; several are off by default and several
