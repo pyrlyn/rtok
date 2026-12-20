@@ -47,38 +47,38 @@ object GraphPlugin : Plugin {
         listOf(
             def(
                 "symbol",
-                "Definitions of a symbol — id, path:line kind, then the body — optional id or names; path or kind narrows a name.",
+                "Symbol definitions (id, path:line kind, body) by name/names/id; path/kind filter.",
                 """{"type":"object","properties":{"name":{"type":"string"},"names":{"type":"array","items":{"type":"string"}},"id":{"type":"string"},"path":{"type":"string"},"kind":{"type":"string"},"project":{"type":"string"}}}""",
             ),
             def(
                 "callers",
-                "Which definitions reference a symbol: path, caller, count. Optional path keeps one subtree. No name: unreferenced.",
+                "Callers of a symbol (path, caller, count); empty name lists unreferenced.",
                 """{"type":"object","properties":{"name":{"type":"string"},"path":{"type":"string"},"kind":{"type":"string"},"project":{"type":"string"}}}""",
             ),
             def(
                 "impact",
-                "What breaks if a symbol changes: callers up to depth, grouped by file and cut at a token budget (all=true: every row). Optional to: chains reaching it. Empty name + path lists affected tests.",
+                "Transitive callers up to depth (all=true unbudgeted; to shows chains; empty name+path lists affected tests).",
                 """{"type":"object","properties":{"name":{"type":"string"},"to":{"type":"string"},"depth":{"type":"integer"},"all":{"type":"boolean"},"path":{"type":"string"},"project":{"type":"string"}}}""",
             ),
             def(
                 "outline",
-                "Definitions in one file (read mode=map); kind filters.",
+                "File symbol outline; kind filters.",
                 """{"type":"object","properties":{"path":{"type":"string"},"kind":{"type":"string"},"project":{"type":"string"}},"required":["path"]}""",
             ),
             def(
                 "explore",
-                "Answers a code question: the query's symbols as definitions with bodies, call paths between them, impact counts. Optional path narrows.",
+                "Answer a code question with matching definitions, call paths, and impact counts.",
                 """{"type":"object","properties":{"query":{"type":"string"},"path":{"type":"string"},"project":{"type":"string"}},"required":["query"]}""",
             ),
             def(
                 "graph_diff",
-                "Symbols changed between git refs, with callers.",
-                """{"type":"object","properties":{"from":{"type":["string","array"],"description":"ref, default HEAD; project:ref for one project; a list for several"},"to":{"type":"string","description":"ref or working (default)"},"project":{"type":"string"}}}""",
+                "Symbols changed between git refs with callers.",
+                """{"type":"object","properties":{"from":{"type":["string","array"],"description":"ref (default HEAD); project:ref scopes it; list for several refs"},"to":{"type":"string","description":"ref or working (default)"},"project":{"type":"string"}}}""",
             ),
             def(
                 "graph_export",
-                "The graph as redacted rtok.graph.v1 JSON.",
-                """{"type":"object","properties":{"level":{"type":"string","description":"overview (default) or symbols"},"focus":{"type":"string","description":"symbol; with depth"},"depth":{"type":"integer"},"project":{"type":"string"}}}""",
+                "Export redacted rtok.graph.v1 JSON.",
+                """{"type":"object","properties":{"level":{"type":"string","description":"overview|symbols"},"focus":{"type":"string"},"depth":{"type":"integer"},"project":{"type":"string"}}}""",
             ),
         )
 }

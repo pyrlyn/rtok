@@ -16,6 +16,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
+@Suppress("TooManyFunctions")
 class ServerTest {
     private fun parse(s: String?) = Json.parseToJsonElement(s!!)
 
@@ -163,5 +164,26 @@ class ServerTest {
         val out = ArrayList<String>()
         Mcp.run(cfg, src) { out += it }
         assertEquals(listOf("""{"jsonrpc":"2.0","id":1,"result":{}}"""), out)
+    }
+
+    @Test fun toolsListStaysWithinCompactTokenBudget() {
+        val (cfg, _) = diskConfig("mcp-budget")
+        val baselineStatelessBytes = 15_536
+        val baselineSharedBytes = 18_857
+        val minSavingsPct = 20
+        Server.open(cfg, "mcp-budget").use { s ->
+            val stateless = s.handleLine("""{"jsonrpc":"2.0","id":1,"method":"tools/list"}""", stateless = true)!!
+            val shared = s.handleLine("""{"jsonrpc":"2.0","id":2,"method":"tools/list"}""", stateless = false)!!
+            val statelessResult = parse(stateless).jsonObject["result"]!!.toString()
+            val sharedResult = parse(shared).jsonObject["result"]!!.toString()
+            assertTrue("last-write-wins, not atomic" in statelessResult)
+            assertTrue("work only inside path" in statelessResult)
+            assertTrue("project:ref scopes it" in statelessResult)
+            val statelessPct = (baselineStatelessBytes - statelessResult.length) * 100 / baselineStatelessBytes
+            val sharedPct = (baselineSharedBytes - sharedResult.length) * 100 / baselineSharedBytes
+            println("tools/list stateless: $baselineStatelessBytes -> ${statelessResult.length} B ($statelessPct%); shared: $baselineSharedBytes -> ${sharedResult.length} B ($sharedPct%)")
+            assertTrue(statelessPct >= minSavingsPct, "stateless saved $statelessPct% (< $minSavingsPct%): ${statelessResult.length} B")
+            assertTrue(sharedPct >= minSavingsPct, "shared saved $sharedPct% (< $minSavingsPct%): ${sharedResult.length} B")
+        }
     }
 }

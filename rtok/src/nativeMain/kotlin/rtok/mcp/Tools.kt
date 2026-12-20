@@ -21,7 +21,7 @@ object Tools {
     val EXPAND =
         ToolDef(
             "expand",
-            "Return archived payload by id; optional lines a-b, regex grep (hits as N:line), context N.",
+            "Fetch archived output by id (optional lines a-b, regex grep, context N).",
             StrictJson.parse(
                 """{"type":"object","properties":{"id":{"type":"string"},"lines":{"type":"string"},"grep":{"type":"string"},"context":{"type":"integer"}},"required":["id"]}""",
             ),
@@ -30,7 +30,7 @@ object Tools {
     val PING =
         ToolDef(
             "ping",
-            "Alive check. Returns MCP <agent> is alive for the host display name.",
+            "Alive check: returns MCP <agent> is alive.",
             StrictJson.parse("""{"type":"object","properties":{"agent":{"type":"string"}}}"""),
         )
 
