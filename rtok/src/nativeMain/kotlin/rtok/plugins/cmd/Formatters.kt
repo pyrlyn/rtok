@@ -183,18 +183,16 @@ object Formatters {
 
     private fun commandArgv(argv: List<String>): List<String> {
         // Actual argv is already tokenized; do not reinterpret metacharacters or paths.
-        val line = argv.singleOrNull() ?: return visibleArgv(argv)
-        val pipelines = Bounded.lex(line)
-        val allStages = pipelines.flatten().filter { it.isNotEmpty() }
-        val stages = pipelines.filterNot(Bounded::silent).flatten().filter { it.isNotEmpty() }
-        val peeledSilent = stages.size < allStages.size
-        val singleQuoted = stages.size == 1
-        if (peeledSilent || stages.any(::isWrapperStage) || singleQuoted) {
-            val peeled = stages.map(::visibleArgv)
-            val first = peeled.firstOrNull()
-            if (first != null) {
-                val stem = bin(first)
-                if (stem.isNotEmpty() && peeled.all { bin(it) == stem }) {
+        val line = argv.singleOrNull()
+        if (line != null) {
+            val pipelines = Bounded.lex(line)
+            val allStages = pipelines.flatten().filter { it.isNotEmpty() }
+            val stages = pipelines.filterNot(Bounded::silent).flatten().filter { it.isNotEmpty() }
+            if (stages.size < allStages.size || stages.any(::isWrapperStage) || stages.size == 1) {
+                val peeled = stages.map(::visibleArgv)
+                val first = peeled.firstOrNull()
+                val stem = first?.let(::bin).orEmpty()
+                if (first != null && stem.isNotEmpty() && peeled.all { bin(it) == stem }) {
                     return if (peeled.all { sub(it) == sub(first) }) first else listOf(stem)
                 }
             }

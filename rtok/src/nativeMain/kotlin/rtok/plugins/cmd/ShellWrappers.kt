@@ -52,7 +52,7 @@ internal object ShellWrappers {
 
                 // -S changes the argv itself. Unknown options may also consume an argument.
                 options && tok.startsWith('-') -> {
-                    return null
+                    break
                 }
 
                 isAssign(tok) -> {
