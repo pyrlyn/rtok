@@ -22,7 +22,7 @@ object Bounded {
         return text.substring(0, i)
     }
 
-    private fun silent(pipeline: List<List<String>>) = pipeline.size == 1 && pipeline.last().firstOrNull().let { it == "cd" || it == "export" }
+    internal fun silent(pipeline: List<List<String>>) = pipeline.singleOrNull()?.let(ShellWrappers::isSilentStage) == true
 
     /** Every non-silent pipeline ends in a stage that bounds its output. */
     fun isBounded(snippet: String): Boolean {

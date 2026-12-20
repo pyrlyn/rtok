@@ -38,7 +38,7 @@ object Filter {
         exit: Int,
     ): String {
         val settings = Settings.fromConfig(cfg)
-        val argv = words(cmd)
+        val argv = listOf(cmd)
         val cx = runCatching { Runtime.open(cfg, "filter") }.getOrElse { return compressOnly(settings, cmd, input) }
         cx.use {
             val bytes = input.encodeToByteArray()
@@ -77,11 +77,9 @@ object Filter {
         }
     }
 
-    private fun words(cmd: String) = cmd.split(' ', '\t', '\n', '\r').filter { it.isNotEmpty() }
-
     private fun compressOnly(
         settings: Settings,
         cmd: String,
         input: String,
-    ) = runCatching { Formatters.compress(settings, words(cmd), input, 0, "").text }.getOrDefault(input)
+    ) = runCatching { Formatters.compress(settings, listOf(cmd), input, 0, "").text }.getOrDefault(input)
 }
