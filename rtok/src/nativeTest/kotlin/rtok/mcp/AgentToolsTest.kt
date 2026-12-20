@@ -364,11 +364,14 @@ class AgentToolsTest {
                 kotlinx.serialization.json
                     .JsonArray(views.map { it.toJson() })
                     .toString()
-            val (err, compact) = call(s, "agents_list")
+            val (defaultErr, defaultList) = call(s, "agents_list")
+            assertFalse(defaultErr, defaultList)
+            assertEquals(Json.parseToJsonElement(verbose), Json.parseToJsonElement(defaultList))
+            val (err, compact) = call(s, "agents_list", """{"compact":true}""")
             assertFalse(err, compact)
             val parsed = Json.parseToJsonElement(compact).jsonArray
             assertEquals(agentCount, parsed.size, "ghost mcp-* sessions must be skipped when all=false")
-            val (allErr, allCompact) = call(s, "agents_list", """{"all":true}""")
+            val (allErr, allCompact) = call(s, "agents_list", """{"all":true,"compact":true}""")
             assertFalse(allErr, allCompact)
             assertTrue(Json.parseToJsonElement(allCompact).jsonArray.size >= agentCount + ghostCount, allCompact)
             val rates = rtok.config.Estimator(3.5f, 4.2f, 3.0f, 1.0f)
@@ -384,7 +387,10 @@ class AgentToolsTest {
                     .agentShow(s.cx.store, s.cx.config.agents.idle, firstId, now)
                     .toJson()
                     .toString()
-            val (showErr, compactShow) = call(s, "agent_show", """{"id":"${firstId.take(8)}"}""")
+            val (defaultShowErr, defaultShow) = call(s, "agent_show", """{"id":"${firstId.take(8)}","compact":false}""")
+            assertFalse(defaultShowErr, defaultShow)
+            assertEquals(Json.parseToJsonElement(verboseShow), Json.parseToJsonElement(defaultShow))
+            val (showErr, compactShow) = call(s, "agent_show", """{"id":"${firstId.take(8)}","compact":true}""")
             assertFalse(showErr, compactShow)
             assertEquals(
                 firstId,

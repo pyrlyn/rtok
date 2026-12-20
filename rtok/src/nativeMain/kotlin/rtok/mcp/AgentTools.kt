@@ -3,6 +3,7 @@
 package rtok.mcp
 
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -77,14 +78,14 @@ object AgentTools {
         ToolDef(
             "agents_list",
             "Every rtok agent session with its host, state, activity, status, claimed worktrees and unread message count. all=true adds ended ones.",
-            schema("""{"type":"object","properties":{"all":{"type":"boolean"}}}"""),
+            schema("""{"type":"object","properties":{"all":{"type":"boolean"},"compact":{"type":"boolean","description":"opt in to short IDs and omitted fields"}}}"""),
         )
 
     val SHOW =
         ToolDef(
             "agent_show",
             "One rtok agent by id or id prefix: host, model, cwd, claimed worktrees, activity, status, sub-agents, unread messages.",
-            schema("""{"type":"object","properties":{"id":{"type":"string"}},"required":["id"]}"""),
+            schema("""{"type":"object","properties":{"id":{"type":"string"},"compact":{"type":"boolean","description":"opt in to omitted empty or repeated fields"}},"required":["id"]}"""),
         )
 
     val STATUS =
@@ -120,7 +121,8 @@ object AgentTools {
         args: JsonObject,
     ): String {
         val all = Protocol.bool(args, "all") ?: false
-        return AgentCompact.listJson(Agents.agentSessions(cx.store, cx.config.agents.idle, all, rtok.log.now()), all)
+        val views = Agents.agentSessions(cx.store, cx.config.agents.idle, all, rtok.log.now())
+        return if (Protocol.bool(args, "compact") == true) AgentCompact.listJson(views, all) else JsonArray(views.map { it.toJson() }).toString()
     }
 
     fun show(
@@ -128,7 +130,8 @@ object AgentTools {
         args: JsonObject,
     ): String {
         val id = Protocol.str(args, "id")?.takeIf { it.isNotEmpty() } ?: error("`id` is required")
-        return AgentCompact.showJson(Agents.agentShow(cx.store, cx.config.agents.idle, id, rtok.log.now()))
+        val view = Agents.agentShow(cx.store, cx.config.agents.idle, id, rtok.log.now())
+        return if (Protocol.bool(args, "compact") == true) AgentCompact.showJson(view) else view.toJson().toString()
     }
 
     fun setStatus(
