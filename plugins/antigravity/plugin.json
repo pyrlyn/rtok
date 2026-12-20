@@ -1,7 +1,7 @@
 {
   "name": "rtok",
   "displayName": "rtok",
-  "version": "0.20.0",
+  "version": "0.20.1",
   "description": "Lossless token reduction, guardrails, and lifecycle hooks for Antigravity CLI and Desktop",
   "logo": "assets/logo.svg",
   "author": {
