@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.20.1 - 2026-12-20
+
+Changes since v0.20.0.
+
+- docs: install RTOK release archives with mise (#355) (8cc3487)
+
+
 ## 0.20.0 - 2026-12-20
 
 Changes since v0.19.0-pre.1.
