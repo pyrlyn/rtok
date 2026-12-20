@@ -6,7 +6,7 @@ Agent rules for the **OpenCode (and Kilo)** host package. Humans: [`README.md`](
 
 | Item | Location / rule |
 | --- | --- |
-| Manifest / entry | `rtok.ts` (+ `rtok.test.ts`) |
+| Manifest / entry | `rtok.ts` (+ `rtok.test.ts`, `rtok.v2.test.ts`) |
 | Hooks | TS events → `guard check` / `hook` / `filter` / compact (`--host opencode`) |
 | MCP | Usually host MCP from installer; plugin focuses on tool execute hooks |
 | Installer | [`../src/agents/opencode/README.md`](../src/agents/opencode/README.md) |
@@ -27,3 +27,6 @@ Agent rules for the **OpenCode (and Kilo)** host package. Humans: [`README.md`](
 
 - Kilo reuses this file; rows labelled `opencode` until a host tag exists.
 - Keep fail-open on missing/unparsable rtok.
+
+- Keep the V2 `setup` and legacy `server` implementations separate.
+- V2 must preserve native permission checks and never rewrite the command.
