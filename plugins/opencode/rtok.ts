@@ -3,6 +3,7 @@
 // Licensed under GPL-3.0 or later; see https://www.gnu.org/licenses/gpl-3.0.html
 
 import { spawnSync } from "node:child_process";
+import type { Plugin } from "@opencode/plugin";
 
 export type AfterInput = {
   tool: string;
@@ -150,9 +151,7 @@ function shellQuote(cmd: string): string {
   return `'${cmd.replace(/'/g, `'"'"'`)}'`;
 }
 
-/** OpenCode + Kilo plugin: bash → `rtok run`, guard, skill filter, compaction (T70.6 / T97).
- * Kilo 7 (and current OpenCode) require `export default { id, server }` — a bare function
- * default makes the host's plugin.config / dispose path throw (`w.config` undefined). */
+/** Legacy OpenCode 1 and Kilo server hooks; V2 calls setup instead. */
 export function createPlugin(
   run: FilterFn = filterStdin,
   hook: HookFn = hookStdin,
@@ -220,4 +219,75 @@ export function createPlugin(
   });
 }
 
-export default { id: "rtok", server: createPlugin() };
+type V2Setup = Plugin.Plugin["setup"];
+
+/** OpenCode 2 calls setup; Kilo and OpenCode 1 use server. The SDK's Plugin.define
+ * is an identity function, so typing setup avoids a runtime import in the legacy host. */
+export function createV2Setup(
+  run: FilterFn = filterStdin,
+  hook: HookFn = hookStdin,
+  check: GuardFn = guardCheck,
+  record = remember,
+): V2Setup {
+  return async (ctx) => {
+    const pending = new Set<string>();
+    await ctx.tool.hook("execute.before", (event) => {
+      const verdict = check(event.tool, event.input, event.sessionID);
+      if (!verdict.allow && verdict.reason) throw new Error(verdict.reason);
+      // Never rewrite V2 input or register a permission override. OpenCode evaluates
+      // the original command and runs it with its own shell, cwd and timeout semantics.
+    });
+    await ctx.tool.hook("execute.after", (event) => {
+      if (event.status !== "completed") return;
+      const { content } = event.result;
+      const text = typeof content === "string"
+        ? content
+        : content?.length === 1 && content[0].type === "text"
+          ? content[0].text
+          : undefined;
+      if (text === undefined) return;
+      record(event.tool, event.input, event.sessionID, text);
+
+      const args = event.input as AfterInput["args"];
+      const shell = event.result.output as { exitCode?: number; shellID?: string; truncated?: boolean } | undefined;
+      // A failed, running or truncated shell result carries diagnostics or an output-file
+      // reference. Do not touch it. Keep structured output and attachments unchanged.
+      const cmd = event.tool === "skill" && typeof args?.name === "string"
+        ? `skill ${args.name}`
+        : event.tool === "shell" && typeof args?.command === "string" &&
+            !/^\s*rtok\s+run\b/.test(args.command) && shell?.exitCode === 0 &&
+            shell.truncated === false && shell.shellID === undefined
+          ? args.command
+          : undefined;
+      if (!cmd || event.codemode) return;
+
+      const filtered = run(cmd, text);
+      if (filtered === text) return;
+      event.result = {
+        ...event.result,
+        content: typeof content === "string" ? filtered : [{ type: "text", text: filtered }],
+      };
+    });
+    await ctx.session.hook("compaction", (event) => {
+      // Do not replace native summaries or their prompts. Add one system text part.
+      const sid = event.sessionID;
+      hook("PreCompact", hookPayload("PreCompact", sid, { trigger: "auto" }));
+      const text = hook("SessionStart", hookPayload("SessionStart", sid, { source: "compact" }));
+      if (!text) return;
+      event.system.push({ type: "text", text });
+      pending.add(sid);
+      if (pending.size > 256) {
+        const oldest = pending.values().next().value;
+        if (oldest !== undefined) pending.delete(oldest);
+      }
+    });
+    await ctx.session.hook("context", (event) => {
+      const sid = event.sessionID;
+      if (!pending.delete(sid)) return;
+      const text = hook("PostCompact", hookPayload("PostCompact", sid));
+      if (text) event.system.push({ type: "text", text });
+    });
+  };
+}
+
+export default { id: "rtok", setup: createV2Setup(), server: createPlugin() };
