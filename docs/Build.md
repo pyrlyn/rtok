@@ -119,7 +119,7 @@ The Windows job runs only the Python script tests, which include the documentati
 
 [`.github/workflows/release.yml`](../.github/workflows/release.yml) is generated from
 [`release.main.kts`](../.github/workflows/release.main.kts) by `scripts/ci/gen-release.sh` and is
-started by hand (`workflow_dispatch`). It computes the next version, updates `Version.kt` and `CHANGELOG.md`, runs
+started by hand (`workflow_dispatch`). It computes the next version, updates `Version.kt`, the shipped plugin stamps and manifests, and `CHANGELOG.md`, runs
 the tests, links the release binary for `macosArm64` and `linuxX64`, smoke-tests it, and packages
 `rtok-<tag>-<target>.tar.gz` (the binary, `README.md`, `CHANGELOG.md`, `plugins/`, `skills/`) with a
 SHA-256 file. `dry-run` is on by default and makes no GitHub writes. From `main`, select
