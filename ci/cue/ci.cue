@@ -27,10 +27,17 @@ sharedRepo: {
 	path:       "packages"
 }
 
+tesseraRepo: {
+	repository: "pyrlyn/tessera"
+	ref:        "e1af8e55ecefdc5ae2434e22244107cbb98fd4c8"
+	path:       "tessera"
+}
+
 // Absolute, since the included pyrlyn-wasm build reads the same variables relative to its own directory.
 // KOTLIN_KIT_DIR and KOTLIN_TASKBOARD_DIR are read once settings.gradle.kts includes their builds.
 _packagesDir: "${{ github.workspace }}/\(sharedRepo.path)"
 sharedBuilds: {
+	KOTLIN_TESSERA_DIR:   "${{ github.workspace }}/\(tesseraRepo.path)"
 	SHARED_SETTINGS_DIR:  "\(_packagesDir)/shared-settings"
 	KOTLIN_WASM_DIR:      "\(_packagesDir)/pyrlyn-wasm"
 	KOTLIN_SNAPSHOT_DIR:  "\(_packagesDir)/pyrlyn-snapshot"
@@ -50,6 +57,9 @@ commonSteps: {
 	packages: steps.#Checkout & {
 		with: {repository: sharedRepo.repository, ref: sharedRepo.ref, path: sharedRepo.path}
 	}
+	tessera: steps.#Checkout & {
+		with: {repository: tesseraRepo.repository, ref: tesseraRepo.ref, path: tesseraRepo.path}
+	}
 	// Installs every tool in mise.toml (JDK, Kotlin, Gradle, Python, Rust, CMake, Ninja, tree-sitter, CUE),
 	// so CI and developers build with the same versions; mise-action caches the installs.
 	// Rust (wasm demo guest for the WASM plugin tests) comes from this pin too, not a separate action.
@@ -64,7 +74,7 @@ commonSteps: {
 }
 
 // Sources, shared builds, toolchain and the konan cache: the start of every Kotlin/Native job.
-_setUp: [commonSteps.checkout, commonSteps.packages, commonSteps.mise, commonSteps.konanCache]
+_setUp: [commonSteps.checkout, commonSteps.packages, commonSteps.tessera, commonSteps.mise, commonSteps.konanCache]
 
 #KotlinNativeJob: {
 	"runs-on":         string
@@ -113,6 +123,7 @@ workflows: ci: githubactions.#Workflow & {
 				for s in _setUp {s},
 				{name: "Prepare the Kotlin/Native toolchain", run: "mise run ci:konan-bootstrap"},
 				{name: "Linux tests", run: "mise run ci:test-linux"},
+				{name: "Tessera terminal backend (Linux)", run: "mise exec -- ./gradlew -Prtok.allTargets=true -Prtok.tessera=true :tui:linuxX64Test :rtok:compileKotlinLinuxX64 --console=plain"},
 			]
 		}
 		macos: #KotlinNativeJob & {
@@ -121,6 +132,7 @@ workflows: ci: githubactions.#Workflow & {
 			steps: [
 				for s in _setUp {s},
 				{name: "macOS tests and lint", run: "mise run ci:test-macos"},
+				{name: "Tessera terminal backend (macOS)", run: "mise exec -- ./gradlew -Prtok.tessera=true :tui:macosArm64Test :rtok:compileKotlinMacosArm64 --console=plain"},
 			]
 		}
 		// There is no mingwX64 product target yet, so this job cannot run the Kotlin/Native suite.

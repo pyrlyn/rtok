@@ -38,6 +38,18 @@ includeBuild(extra["pyrlynKitDir"] as String)
 // The task board engine behind `rtok task` (docs/design/task-board.md): a checkout of pyrlyn-taskboard
 // (github.com/pyrlyn/packages, pyrlyn-taskboard/).
 includeBuild(extra["pyrlynTaskboardDir"] as String)
+// Tessera is not on Maven Central yet; use the same source composite as Octo.
+val tesseraCheckout = providers.environmentVariable("KOTLIN_TESSERA_DIR").orNull
+if (providers.gradleProperty("rtok.tessera").orNull == "true") {
+    require(!tesseraCheckout.isNullOrBlank()) {
+        "Set KOTLIN_TESSERA_DIR to the pinned Tessera checkout (docs/web.md)."
+    }
+    includeBuild(file(tesseraCheckout)) {
+        dependencySubstitution {
+            substitute(module("io.github.pyrlyn:tessera-terminal")).using(project(":tessera-terminal"))
+        }
+    }
+}
 // Remote build cache on Cloudflare R2 (docs/build-speed.md). Approved by Ivan 2026-10-26.
 // Repositories + R2 remote build cache (docs/build-speed.md), approved by Ivan 2026-10-26; logic in shared.settings.
 plugins { id("com.github.burrunan.s3-build-cache") version "1.9.10"; id("shared.settings") }
