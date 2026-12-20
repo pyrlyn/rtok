@@ -345,6 +345,61 @@ class FormattersTest {
         assertEquals("cargo", fam("mise exec -- cargo test"))
         assertEquals("mise", fam("mise exec --"))
         assertEquals("git", Formatters.familyOf(settings, listOf("git commit -m \"a|b\""), "ok\n"))
+        assertEquals("cargo", Formatters.familyOf(settings, listOf("cd /repo && cargo test"), "ok\n"))
+        assertEquals("git", Formatters.familyOf(settings, listOf("export GIT_PAGER=cat && git diff"), "ok\n"))
+        assertEquals("cargo", fam("env RUST_BACKTRACE=1 cargo test"))
+        assertEquals("git", fam("env -u PAGER git log"))
+        assertEquals("git", fam("command git status"))
+        assertEquals("command", fam("command -v git"))
+        assertEquals("pytest", fam("time pytest -q"))
+        assertEquals("cargo", fam("timeout 60 cargo test"))
+        assertEquals("cargo", fam("timeout -k 5 30s cargo build"))
+        assertEquals("cargo", fam("nohup cargo test"))
+        assertEquals("ls", Formatters.family(listOf("ls;")))
+    }
+
+    @Test fun wrapperParsingDoesNotReinterpretArgvOrOutputProducingStages() {
+        assertEquals("env", Formatters.family(listOf("env -S 'cargo test' git status")))
+        assertEquals("env", Formatters.family(listOf("env --unknown cargo test")))
+        assertEquals("git", Formatters.family(listOf("env -- PAGER=cat git status")))
+        assertEquals("timeout", Formatters.family(listOf("timeout --unknown 5 cargo test")))
+        assertEquals("timeout", Formatters.family(listOf("timeout 1..5 cargo test")))
+        assertEquals("cargo", Formatters.family(listOf("timeout --foreground .5s cargo test")))
+        assertEquals("export", Formatters.family(listOf("export -p && git status")))
+        assertEquals("cd", Formatters.family(listOf("cd - && git status")))
+        assertEquals("cd", Formatters.family(listOf("cd", "/repo", "&&", "cargo", "test")))
+        assertEquals(listOf("git", "status", "a ; b"), Formatters.visibleArgv(listOf("env", "K=value", "git", "status", "a ; b")))
+        assertEquals("git", Formatters.family(listOf("env", "K=value with spaces", "/tmp/a b/git", "status")))
+    }
+
+    @Test fun wrappedCommandsMatchDirectFormatterAndSaveTokens() {
+        val cases =
+            listOf(
+                Triple("git_diff_big.in", "cd /repo && git diff", "git diff"),
+                Triple("git_status.in", "cd /repo && git status", "git status"),
+                Triple("cargo_test.in", "env RUST_BACKTRACE=1 cargo test", "cargo test"),
+                Triple("cargo_build.in", "timeout 120 cargo build", "cargo build"),
+                Triple("pytest.in", "command pytest -q", "pytest -q"),
+                Triple("docker_ps.in", "time docker ps", "docker ps"),
+                Triple("kubectl_get.in", "export KUBECONFIG=/k && kubectl get pods", "kubectl get pods"),
+            )
+        var unpeeledTok = 0L
+        var peeledTok = 0L
+        for ((file, wrapped, direct) in cases) {
+            val g = golden(file)
+            val gotWrapped = compress(listOf(wrapped), g.output, g.exit, "deadbeef")
+            val gotDirect = compress(listOf(direct), g.output, g.exit, "deadbeef")
+            assertEquals("formatter", gotWrapped.kind, wrapped)
+            assertEquals(gotDirect.text, gotWrapped.text, "$file: $wrapped should match $direct")
+            // Baseline: generic default rule (what unpeeled `cd`/`env`/`command`/`timeout`/`time` previously hit).
+            val fallback = Rules.apply(settings, g.output, g.exit, Rule(), "deadbeef")
+            unpeeledTok += estimate(fallback, Class.Code, rates)
+            peeledTok += estimate(gotWrapped.text, Class.Code, rates)
+        }
+        val minPct = 50L
+        val pct = (unpeeledTok - peeledTok) * 100 / unpeeledTok
+        println("wrapped commands savings vs unpeeled fallback: $unpeeledTok -> $peeledTok tok ($pct%)")
+        assertTrue(pct >= minPct, "expected >= $minPct% savings vs unpeeled fallback, got $pct% ($unpeeledTok -> $peeledTok)")
     }
 
     @Test fun terraformStandsDownOnErrorsAndNoChanges() {
