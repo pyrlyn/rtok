@@ -125,6 +125,14 @@ the tests, links the release binary for `macosArm64` and `linuxX64`, smoke-tests
 SHA-256 file. `dry-run` is on by default and makes no GitHub writes. From `main`, select
 `release-kind=stable` and `bump=minor` for a new minor release (for example,
 `0.19.0-pre.1` → `0.20.0`). The default `release-kind=prerelease` retains the
-current cycle when the version in the tree is already tagged. After tests and builds pass, the release job commits the bump on a
-release branch, tags it, and stages a draft release. Review its assets before
-publishing it.
+current cycle when the version in the tree is already tagged. After tests and builds pass,
+the release job commits the bump on a release branch and stages a draft. A stable draft
+targets the exact release commit; publishing it creates the tag. Prereleases keep their
+existing flow and create the tag before staging the draft.
+
+Before publishing, check the draft's target, archive checksums and contents, and confirm the
+tag is still unused for a stable release. If staging was interrupted, rerun the same checked
+commit: the job reuses an existing release branch only when its parent and tree match. The
+changelog includes the release date, so a rerun on a later UTC date may require manual review.
+If a draft already exists, verify the target and finish uploading its missing verified assets
+without replacing the branch or tag; do not publish an incomplete draft.

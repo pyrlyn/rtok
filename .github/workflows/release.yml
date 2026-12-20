@@ -288,7 +288,7 @@ jobs:
         path: 'dist'
         merge-multiple: 'true'
     - id: 'step-3'
-      name: 'Commit, tag, draft release, bump PR'
+      name: 'Stage draft release and bump PR'
       env:
         GH_TOKEN: '${{ github.token }}'
         RELEASE_KIND: '${{ inputs.release-kind }}'
@@ -300,17 +300,38 @@ jobs:
         git switch -c "$branch"
         git add CHANGELOG.md "$VERSION_FILE"
         git commit -m "release: $VERSION"
-        git tag -a "$TAG" -m "rtok $VERSION"
-        git push --atomic origin "$branch" "refs/tags/$TAG"
         (cd dist && cat ./*.sha256 > SHA256SUMS)
         awk -v v="$VERSION" '$0 ~ "^## "v" " {on=1; next} /^## / && on {exit} on' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
         case "$RELEASE_KIND" in
-          prerelease) gh release create "$TAG" --draft --prerelease --latest=false --verify-tag \
-            --title "rtok $VERSION" --notes-file "$RUNNER_TEMP/notes.md" \
-            dist/*.tar.gz dist/SHA256SUMS ;;
-          stable) gh release create "$TAG" --draft --verify-tag \
-            --title "rtok $VERSION" --notes-file "$RUNNER_TEMP/notes.md" \
-            dist/*.tar.gz dist/SHA256SUMS ;;
+          prerelease)
+            git tag -a "$TAG" -m "rtok $VERSION"
+            git push --atomic origin "$branch" "refs/tags/$TAG"
+            gh release create "$TAG" --draft --prerelease --latest=false --verify-tag \
+              --title "rtok $VERSION" --notes-file "$RUNNER_TEMP/notes.md" \
+              dist/*.tar.gz dist/SHA256SUMS ;;
+          stable)
+            if git ls-remote --exit-code origin "refs/tags/$TAG" >/dev/null; then
+              echo "::error::Tag $TAG already exists; refusing to stage a stable release"
+              exit 1
+            else
+              [ "$?" = 2 ] || exit 1
+            fi
+            commit_sha="$(git rev-parse HEAD)"
+            if git ls-remote --exit-code origin "refs/heads/$branch" >/dev/null; then
+              git fetch --no-tags origin "refs/heads/$branch"
+              # Reuse a previous branch only if its parent and snapshot are identical.
+              [ "$(git show -s --format=%P FETCH_HEAD)" = "$(git show -s --format=%P HEAD)" ] &&
+              [ "$(git rev-parse 'FETCH_HEAD^{tree}')" = "$(git rev-parse 'HEAD^{tree}')" ] ||
+                { echo "::error::Existing $branch does not match the tested release"; exit 1; }
+              commit_sha="$(git rev-parse FETCH_HEAD)"
+            else
+              [ "$?" = 2 ] || exit 1
+              git push origin "$commit_sha:refs/heads/$branch"
+            fi
+            # GitHub creates the tag at this exact commit when the draft is published.
+            gh release create "$TAG" --draft --target "$commit_sha" \
+              --title "rtok $VERSION" --notes-file "$RUNNER_TEMP/notes.md" \
+              dist/*.tar.gz dist/SHA256SUMS ;;
           *) echo "::error::invalid release kind"; exit 1 ;;
         esac
         gh pr create --base main --head "$branch" --title "release: $VERSION" \

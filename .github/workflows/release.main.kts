@@ -26,7 +26,7 @@ import io.github.typesafegithub.workflows.yaml.Preamble
 //   build   -> release binaries per target, archives + sha256
 //   release -> only if everything above is green, under the
 //              `release` environment: commits the bump on a release/<tag> branch, pushes
-//              the tag and creates a DRAFT release with the archives, opens a PR for the bump
+//              a tag for legacy prereleases, stages a DRAFT release, opens a PR for the bump
 //
 // A red verify or build stops the run before the `release` job; nothing is tagged or published.
 // `dry-run: true` (default) stops after build.
@@ -309,8 +309,7 @@ workflow(
     job(
         id = "release",
         needs = listOf(checks, verify, build),
-        // Runs only when every verify and build job is green, and waits for the reviewer on the
-        // `release` environment before it pushes anything.
+        // Runs only when every verify and build job is green, under the release environment.
         condition = "\${{ !inputs.dry-run && needs.verify.result == 'success' && needs.build.result == 'success' }}",
         runsOn = UbuntuLatest,
         timeoutMinutes = 15,
@@ -322,7 +321,7 @@ workflow(
         uses(action = downloadArtifact(bumpArtifact))
         uses(action = downloadArtifact(mapOf("pattern" to "release-*", "path" to "dist", "merge-multiple" to "true")))
         run(
-            name = "Commit, tag, draft release, bump PR",
+            name = "Stage draft release and bump PR",
             env = mapOf(
                 "GH_TOKEN" to "\${{ github.token }}",
                 "RELEASE_KIND" to "\${{ inputs.release-kind }}",
@@ -336,17 +335,38 @@ workflow(
                 git switch -c "$branch"
                 git add CHANGELOG.md "$VERSION_FILE"
                 git commit -m "release: $VERSION"
-                git tag -a "$TAG" -m "rtok $VERSION"
-                git push --atomic origin "$branch" "refs/tags/$TAG"
                 (cd dist && cat ./*.sha256 > SHA256SUMS)
                 awk -v v="$VERSION" '$0 ~ "^## "v" " {on=1; next} /^## / && on {exit} on' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
                 case "$RELEASE_KIND" in
-                  prerelease) gh release create "$TAG" --draft --prerelease --latest=false --verify-tag \
-                    --title "rtok $VERSION" --notes-file "$RUNNER_TEMP/notes.md" \
-                    dist/*.tar.gz dist/SHA256SUMS ;;
-                  stable) gh release create "$TAG" --draft --verify-tag \
-                    --title "rtok $VERSION" --notes-file "$RUNNER_TEMP/notes.md" \
-                    dist/*.tar.gz dist/SHA256SUMS ;;
+                  prerelease)
+                    git tag -a "$TAG" -m "rtok $VERSION"
+                    git push --atomic origin "$branch" "refs/tags/$TAG"
+                    gh release create "$TAG" --draft --prerelease --latest=false --verify-tag \
+                      --title "rtok $VERSION" --notes-file "$RUNNER_TEMP/notes.md" \
+                      dist/*.tar.gz dist/SHA256SUMS ;;
+                  stable)
+                    if git ls-remote --exit-code origin "refs/tags/$TAG" >/dev/null; then
+                      echo "::error::Tag $TAG already exists; refusing to stage a stable release"
+                      exit 1
+                    else
+                      [ "$?" = 2 ] || exit 1
+                    fi
+                    commit_sha="$(git rev-parse HEAD)"
+                    if git ls-remote --exit-code origin "refs/heads/$branch" >/dev/null; then
+                      git fetch --no-tags origin "refs/heads/$branch"
+                      # Reuse a previous branch only if its parent and snapshot are identical.
+                      [ "$(git show -s --format=%P FETCH_HEAD)" = "$(git show -s --format=%P HEAD)" ] &&
+                      [ "$(git rev-parse 'FETCH_HEAD^{tree}')" = "$(git rev-parse 'HEAD^{tree}')" ] ||
+                        { echo "::error::Existing $branch does not match the tested release"; exit 1; }
+                      commit_sha="$(git rev-parse FETCH_HEAD)"
+                    else
+                      [ "$?" = 2 ] || exit 1
+                      git push origin "$commit_sha:refs/heads/$branch"
+                    fi
+                    # GitHub creates the tag at this exact commit when the draft is published.
+                    gh release create "$TAG" --draft --target "$commit_sha" \
+                      --title "rtok $VERSION" --notes-file "$RUNNER_TEMP/notes.md" \
+                      dist/*.tar.gz dist/SHA256SUMS ;;
                   *) echo "::error::invalid release kind"; exit 1 ;;
                 esac
                 gh pr create --base main --head "$branch" --title "release: $VERSION" \
