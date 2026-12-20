@@ -182,11 +182,13 @@ object Formatters {
     }
 
     private fun commandArgv(argv: List<String>): List<String> {
-        val line = if (argv.size == 1) argv[0] else argv.joinToString(" ")
-        val allStages = Bounded.stages(line).filter { it.isNotEmpty() }
-        val stages = allStages.filterNot(::silentStage)
+        // Actual argv is already tokenized; do not reinterpret metacharacters or paths.
+        val line = argv.singleOrNull() ?: return visibleArgv(argv)
+        val pipelines = Bounded.lex(line)
+        val allStages = pipelines.flatten().filter { it.isNotEmpty() }
+        val stages = pipelines.filterNot(Bounded::silent).flatten().filter { it.isNotEmpty() }
         val peeledSilent = stages.size < allStages.size
-        val singleQuoted = argv.size == 1 && stages.size == 1
+        val singleQuoted = stages.size == 1
         if (peeledSilent || stages.any(::isWrapperStage) || singleQuoted) {
             val peeled = stages.map(::visibleArgv)
             val first = peeled.firstOrNull()
@@ -199,8 +201,6 @@ object Formatters {
         }
         return visibleArgv(familyArgv(argv))
     }
-
-    private fun silentStage(stage: List<String>) = stage.firstOrNull().let { it == "cd" || it == "export" }
 
     private fun isWrapperStage(stage: List<String>) = PEELS.any { it(stage) != null }
 

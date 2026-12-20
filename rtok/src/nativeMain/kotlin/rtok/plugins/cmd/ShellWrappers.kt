@@ -7,8 +7,19 @@ import rtok.cmdStem
 internal object ShellWrappers {
     val STEMS = setOf("env", "command", "time", "timeout", "nohup")
 
-    private val ENV_VALUE_FLAGS = setOf("-u", "--unset", "-C", "--chdir", "-S", "--split-string")
+    private val ENV_VALUE_FLAGS = setOf("-u", "--unset", "-C", "--chdir")
+    private val ENV_SWITCHES = setOf("-", "-i", "--ignore-environment")
     private val TIMEOUT_VALUE_FLAGS = setOf("-k", "--kill-after", "-s", "--signal")
+    private val TIMEOUT_SWITCHES = setOf("--foreground", "--preserve-status", "--verbose", "-v")
+    private val DURATION = Regex("""(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)[smhd]?""")
+
+    /** Recognize only setup commands that don't normally print output. */
+    fun isSilentStage(stage: List<String>): Boolean =
+        when (stage.firstOrNull()) {
+            "cd" -> stage.size == 2 && stage[1].isNotEmpty() && !stage[1].startsWith('-')
+            "export" -> stage.size > 1 && stage.drop(1).all(::isAssign)
+            else -> false
+        }
 
     fun peel(argv: List<String>): List<String>? =
         when (cmdStem(argv.firstOrNull() ?: return null)) {
@@ -22,17 +33,39 @@ internal object ShellWrappers {
     /** `env [-i] [-u VAR] [-C DIR] [K=V ...] [--] <cmd ...>` → `<cmd ...>`. */
     private fun peelEnv(argv: List<String>): List<String>? {
         var i = 1
-        var target = -1
-        while (i < argv.size && target < 0) {
+        var options = true
+        while (i < argv.size) {
             val tok = argv[i]
             when {
-                tok == "--" -> target = i + 1
-                tok in ENV_VALUE_FLAGS -> i += 2
-                tok.startsWith('-') || isAssign(tok) -> i++
-                else -> target = i
+                options && tok == "--" -> {
+                    options = false
+                    i++
+                }
+
+                options && tok in ENV_SWITCHES -> {
+                    i++
+                }
+
+                options && tok in ENV_VALUE_FLAGS -> {
+                    i += 2
+                }
+
+                // -S changes the argv itself. Unknown options may also consume an argument.
+                options && tok.startsWith('-') -> {
+                    return null
+                }
+
+                isAssign(tok) -> {
+                    options = false
+                    i++
+                }
+
+                else -> {
+                    return rest(argv, i)
+                }
             }
         }
-        return if (target >= 0) rest(argv, target) else null
+        return null
     }
 
     /** `command [-p] [--] <cmd ...>` or `time [-p] [--] <cmd ...>`; `command -v`/`-V` stays unpeeled. */
@@ -68,8 +101,12 @@ internal object ShellWrappers {
                     i += 2
                 }
 
-                tok.startsWith('-') -> {
+                tok in TIMEOUT_SWITCHES -> {
                     i++
+                }
+
+                tok.startsWith('-') -> {
+                    return null
                 }
 
                 else -> {
@@ -78,7 +115,7 @@ internal object ShellWrappers {
             }
         }
         val dur = argv.getOrNull(i)
-        return if (dur != null && looksLikeDuration(dur)) rest(argv, i + 1) else null
+        return if (dur != null && DURATION.matches(dur)) rest(argv, i + 1) else null
     }
 
     private fun rest(
@@ -91,11 +128,5 @@ internal object ShellWrappers {
         val key = tok.substring(0, eq)
         return key[0].let { it in 'a'..'z' || it in 'A'..'Z' || it == '_' } &&
             key.all { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it == '_' }
-    }
-
-    private fun looksLikeDuration(tok: String): Boolean {
-        if (tok.isEmpty()) return false
-        val core = if (tok.last() in "smhd") tok.dropLast(1) else tok
-        return core.isNotEmpty() && core.all { it in '0'..'9' || it == '.' } && core.any { it in '0'..'9' }
     }
 }

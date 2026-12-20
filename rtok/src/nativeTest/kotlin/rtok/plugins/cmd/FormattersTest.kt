@@ -358,6 +358,19 @@ class FormattersTest {
         assertEquals("ls", Formatters.family(listOf("ls;")))
     }
 
+    @Test fun wrapperParsingDoesNotReinterpretArgvOrOutputProducingStages() {
+        assertEquals("env", Formatters.family(listOf("env -S 'cargo test' git status")))
+        assertEquals("env", Formatters.family(listOf("env --unknown cargo test")))
+        assertEquals("git", Formatters.family(listOf("env -- PAGER=cat git status")))
+        assertEquals("timeout", Formatters.family(listOf("timeout --unknown 5 cargo test")))
+        assertEquals("timeout", Formatters.family(listOf("timeout 1..5 cargo test")))
+        assertEquals("cargo", Formatters.family(listOf("timeout --foreground .5s cargo test")))
+        assertEquals("export", Formatters.family(listOf("export -p && git status")))
+        assertEquals("cd", Formatters.family(listOf("cd - && git status")))
+        assertEquals(listOf("git", "status", "a ; b"), Formatters.visibleArgv(listOf("env", "K=value", "git", "status", "a ; b")))
+        assertEquals("git", Formatters.family(listOf("env", "K=value with spaces", "/tmp/a b/git", "status")))
+    }
+
     @Test fun wrappedCommandsMatchDirectFormatterAndSaveTokens() {
         val cases =
             listOf(
