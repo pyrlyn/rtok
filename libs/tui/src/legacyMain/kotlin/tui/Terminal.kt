@@ -51,6 +51,8 @@ import platform.posix.winsize
 import platform.posix.write
 import kotlin.concurrent.AtomicInt
 
+internal actual fun terminalCellWidth(cp: Int): Int = legacyCpWidth(cp)
+
 private const val READ_MAX = 64
 
 /** How long an unfinished escape sequence waits for its rest before an ESC counts as the Esc key. */

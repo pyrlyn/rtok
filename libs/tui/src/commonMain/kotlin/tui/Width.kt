@@ -103,16 +103,25 @@ private val ZERO =
     )
 
 /** Whether [cp] takes no column of its own and belongs to the character before it. */
-internal fun isMark(cp: Int): Boolean = ZERO.any { cp in it }
+private fun legacyIsMark(cp: Int): Boolean = ZERO.any { cp in it }
 
-/** Columns one code point takes: 0, 1 or 2. */
-fun cpWidth(cp: Int): Int =
+private fun isControl(cp: Int): Boolean = cp < SPACE || cp in DEL..C1_END
+
+internal fun legacyCpWidth(cp: Int): Int =
     when {
-        cp < SPACE || cp in DEL..C1_END -> 0
-        isMark(cp) -> 0
+        isControl(cp) -> 0
+        legacyIsMark(cp) -> 0
         WIDE.any { cp in it } -> 2
         else -> 1
     }
+
+// Buffer layout and terminal rendering must agree on cell width for every symbol.
+internal expect fun terminalCellWidth(cp: Int): Int
+
+internal fun isMark(cp: Int): Boolean = !isControl(cp) && terminalCellWidth(cp) == 0
+
+/** Columns one code point takes with the selected terminal backend: 0, 1 or 2. */
+fun cpWidth(cp: Int): Int = terminalCellWidth(cp)
 
 /** The code points of [s] (surrogate pairs joined). */
 fun codePoints(s: String): List<Int> {

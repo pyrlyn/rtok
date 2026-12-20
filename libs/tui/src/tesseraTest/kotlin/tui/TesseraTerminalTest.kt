@@ -29,6 +29,19 @@ class TesseraTerminalTest {
     }
 
     @Test
+    fun layoutAndRendererAgreeOnBackendSpecificWidths() {
+        // U+2329 is wide in Tessera but was narrow in RTOK. U+1F4FD is the reverse.
+        val wide = Buffer(EXAMPLE_WIDTH, 1).apply { put(0, 0, "\u2329x") }.toTessera()
+        assertEquals("\u2329", wide.symbol(0, 0))
+        assertEquals("", wide.symbol(1, 0))
+        assertEquals("x", wide.symbol(2, 0))
+
+        val narrow = Buffer(EXAMPLE_WIDTH, 1).apply { put(0, 0, "\uD83D\uDCFDy") }.toTessera()
+        assertEquals("\uD83D\uDCFD", narrow.symbol(0, 0))
+        assertEquals("y", narrow.symbol(1, 0))
+    }
+
+    @Test
     fun preservesKeysAndDoesNotTurnPasteIntoCommands() {
         val fixture = HeadlessTerminal()
         Terminal(fixture).use { terminal ->

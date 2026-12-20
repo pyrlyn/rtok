@@ -6,6 +6,7 @@ package tui
 import platform.posix.STDIN_FILENO
 import platform.posix.STDOUT_FILENO
 import platform.posix.isatty
+import tessera.core.codePointWidth
 import tessera.terminal.FrameRenderer
 import tessera.terminal.KeyCode
 import tessera.terminal.KeyEvent
@@ -16,6 +17,8 @@ import tessera.core.Buffer as TesseraBuffer
 import tessera.core.Color as TesseraColor
 import tessera.core.Style as TesseraStyle
 import tessera.terminal.Terminal as TesseraTerminal
+
+internal actual fun terminalCellWidth(cp: Int): Int = codePointWidth(cp)
 
 private const val MAX_EVENTS_PER_POLL = 64
 
