@@ -122,4 +122,9 @@ The Windows job runs only the Python script tests, which include the documentati
 started by hand (`workflow_dispatch`). It computes the next version, updates `Version.kt` and `CHANGELOG.md`, runs
 the tests, links the release binary for `macosArm64` and `linuxX64`, smoke-tests it, and packages
 `rtok-<tag>-<target>.tar.gz` (the binary, `README.md`, `CHANGELOG.md`, `plugins/`, `skills/`) with a
-SHA-256 file. The last job commits, tags and creates a draft prerelease.
+SHA-256 file. `dry-run` is on by default and makes no GitHub writes. From `main`, select
+`release-kind=stable` and `bump=minor` for a new minor release (for example,
+`0.19.0-pre.1` → `0.20.0`). The default `release-kind=prerelease` retains the
+current cycle when the version in the tree is already tagged. After tests and builds pass, the release job commits the bump on a
+release branch, tags it, and stages a draft release. Review its assets before
+publishing it.
