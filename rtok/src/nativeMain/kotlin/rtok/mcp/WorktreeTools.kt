@@ -38,18 +38,18 @@ object WorktreeTools {
     /** mcp.rs `with_repo`. */
     fun withRepo(schema: JsonObject): JsonObject {
         val props = schema["properties"]?.jsonObject ?: JsonObject(emptyMap())
-        val repo = schema("""{"type":"string","description":"path of your repository, when the server runs elsewhere"}""")
+        val repo = schema("""{"type":"string","description":"repo path"}""")
         return JsonObject(schema + ("properties" to JsonObject(props + ("repo" to repo))))
     }
 
     val ADD =
         ToolDef(
             "worktree_add",
-            "Create a git worktree for a task, locked and bound to this session's agent. Returns {path, branch, task, agent, note}; work only inside path.",
+            "Create locked git worktree for task bound to this agent. Returns {path, branch, task, agent, note}; work only inside path.",
             withRepo(
                 AgentTools.withAgent(
                     schema(
-                        """{"type":"object","properties":{"task":{"type":"string","description":"task id, e.g. T12"},"slug":{"type":"string","description":"optional branch suffix"}},"required":["task"]}""",
+                        """{"type":"object","properties":{"task":{"type":"string","description":"e.g. T12"},"slug":{"type":"string"}},"required":["task"]}""",
                     ),
                 ),
             ),
@@ -58,15 +58,14 @@ object WorktreeTools {
     val LIST =
         ToolDef(
             "worktree_list",
-            "Every worktree of this repository: path, branch, state, size, and the agent bound to it with its host and live/idle/ended state.",
+            "List repo worktrees: path, branch, state, size, bound agent.",
             withRepo(schema("""{"type":"object","properties":{}}""")),
         )
 
     val REMOVE =
         ToolDef(
             "worktree_remove",
-            "Remove this agent's own finished worktree by path or task id, with its branch when merged. Refuses a dirty or unmerged worktree " +
-                "(keep_branch removes an unmerged clean one and keeps the branch), another agent's, and the cwd. Never forces.",
+            "Remove this agent's clean worktree by path or task (+merged branch; keep_branch keeps unmerged). Never forces.",
             withRepo(
                 AgentTools.withAgent(
                     schema("""{"type":"object","properties":{"path":{"type":"string"},"task":{"type":"string"},"keep_branch":{"type":"boolean"}}}"""),
@@ -77,11 +76,10 @@ object WorktreeTools {
     val FINISH =
         ToolDef(
             "worktree_finish",
-            "Send this agent's worktree at path to review: commit leftovers (no credential files), push, open or reuse the PR, squash " +
-                "auto-merge unless no_auto_merge, unlock. Never closes the task.",
+            "Commit leftovers (no credential files), push, open/reuse PR, squash auto-merge (unless no_auto_merge), unlock. Leaves task open.",
             schema(
-                """{"type":"object","properties":{"path":{"type":"string","description":"the worktree or a directory inside it"},""" +
-                    """"message":{"type":"string","description":"commit message for uncommitted work"},"repo":{"type":"string","description":"owner/name for gh"},""" +
+                """{"type":"object","properties":{"path":{"type":"string"},""" +
+                    """"message":{"type":"string"},"repo":{"type":"string","description":"owner/name"},""" +
                     """"no_auto_merge":{"type":"boolean"}},"required":["path"]}""",
             ),
         )
@@ -89,10 +87,9 @@ object WorktreeTools {
     val ADOPT =
         ToolDef(
             "worktree_adopt",
-            "Bind a worktree your host made (not worktree_add) to this session's agent: the one holding path (default: this session's directory). " +
-                "Returns {path, task, origin, locked}. task names it when the branch cannot (a detached HEAD). Never takes another agent's.",
+            "Bind host-created worktree (default cwd); never takes another agent's. Returns {path, task, origin, locked}.",
             AgentTools.withAgent(
-                schema("""{"type":"object","properties":{"path":{"type":"string","description":"the worktree or a directory inside it"},"task":{"type":"string"}}}"""),
+                schema("""{"type":"object","properties":{"path":{"type":"string"},"task":{"type":"string"}}}"""),
             ),
         )
 
