@@ -45,7 +45,7 @@ object WorktreeTools {
     val ADD =
         ToolDef(
             "worktree_add",
-            "Create locked git worktree for task bound to this agent. Returns {path, branch, task, agent, note}.",
+            "Create locked git worktree for task bound to this agent. Returns {path, branch, task, agent, note}; work only inside path.",
             withRepo(
                 AgentTools.withAgent(
                     schema(
@@ -76,7 +76,7 @@ object WorktreeTools {
     val FINISH =
         ToolDef(
             "worktree_finish",
-            "Commit leftovers (no secrets), push, open/reuse PR, squash auto-merge (unless no_auto_merge), unlock. Leaves task open.",
+            "Commit leftovers (no credential files), push, open/reuse PR, squash auto-merge (unless no_auto_merge), unlock. Leaves task open.",
             schema(
                 """{"type":"object","properties":{"path":{"type":"string"},""" +
                     """"message":{"type":"string"},"repo":{"type":"string","description":"owner/name"},""" +
@@ -87,7 +87,7 @@ object WorktreeTools {
     val ADOPT =
         ToolDef(
             "worktree_adopt",
-            "Bind host-created worktree at path (default cwd) to this agent. Returns {path, task, origin, locked}.",
+            "Bind host-created worktree (default cwd); never takes another agent's. Returns {path, task, origin, locked}.",
             AgentTools.withAgent(
                 schema("""{"type":"object","properties":{"path":{"type":"string"},"task":{"type":"string"}}}"""),
             ),

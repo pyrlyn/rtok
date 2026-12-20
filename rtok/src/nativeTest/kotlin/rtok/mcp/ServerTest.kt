@@ -176,6 +176,9 @@ class ServerTest {
             val shared = s.handleLine("""{"jsonrpc":"2.0","id":2,"method":"tools/list"}""", stateless = false)!!
             val statelessResult = parse(stateless).jsonObject["result"]!!.toString()
             val sharedResult = parse(shared).jsonObject["result"]!!.toString()
+            assertTrue("last-write-wins, not atomic" in statelessResult)
+            assertTrue("work only inside path" in statelessResult)
+            assertTrue("project:ref scopes it" in statelessResult)
             val statelessPct = (baselineStatelessBytes - statelessResult.length) * 100 / baselineStatelessBytes
             val sharedPct = (baselineSharedBytes - sharedResult.length) * 100 / baselineSharedBytes
             println("tools/list stateless: $baselineStatelessBytes -> ${statelessResult.length} B ($statelessPct%); shared: $baselineSharedBytes -> ${sharedResult.length} B ($sharedPct%)")

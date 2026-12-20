@@ -73,8 +73,8 @@ object TaskTools {
             ),
             def(
                 "task_claim",
-                "Claim task (or first ready if id omitted) as in-progress.",
-                """{"type":"object","properties":{"id":{"type":"string"},"agent":{"type":"string"}}}""",
+                "Claim task (first ready if omitted); GitHub/GitLab writes are last-write-wins, not atomic.",
+                """{"type":"object","properties":{"id":{"type":"string"},"agent":{"type":"string","description":"defaults to RTOK_AGENT_ID"}}}""",
             ),
             def(
                 "task_release",

@@ -77,14 +77,14 @@ object AgentTools {
     val LIST =
         ToolDef(
             "agents_list",
-            "List agent sessions (host, state, activity, status, worktrees, unread). all=true includes ended.",
+            "Every rtok agent session with its host, state, activity, status, claimed worktrees and unread message count. all=true adds ended ones.",
             schema("""{"type":"object","properties":{"all":{"type":"boolean"}}}"""),
         )
 
     val SHOW =
         ToolDef(
             "agent_show",
-            "Show one agent by id/prefix (host, model, cwd, worktrees, activity, status, sub-agents, unread).",
+            "One rtok agent by id or id prefix: host, model, cwd, claimed worktrees, activity, status, sub-agents, unread messages.",
             schema("""{"type":"object","properties":{"id":{"type":"string"}},"required":["id"]}"""),
         )
 

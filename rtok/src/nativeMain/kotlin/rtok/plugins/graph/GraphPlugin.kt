@@ -73,7 +73,7 @@ object GraphPlugin : Plugin {
             def(
                 "graph_diff",
                 "Symbols changed between git refs with callers.",
-                """{"type":"object","properties":{"from":{"type":["string","array"],"description":"ref (default HEAD) or list"},"to":{"type":"string","description":"ref or working"},"project":{"type":"string"}}}""",
+                """{"type":"object","properties":{"from":{"type":["string","array"],"description":"ref (default HEAD); project:ref scopes it; list for several refs"},"to":{"type":"string","description":"ref or working (default)"},"project":{"type":"string"}}}""",
             ),
             def(
                 "graph_export",
