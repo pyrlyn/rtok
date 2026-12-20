@@ -1,5 +1,9 @@
 # rtok documentation
 
+## Install
+
+- [Install with mise](mise-install.md)
+
 ## Build and develop
 
 - [Toolchain](../toolchain.md)
