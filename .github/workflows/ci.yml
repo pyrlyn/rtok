@@ -74,7 +74,7 @@ jobs:
         run: mise exec -- ./gradlew -Prtok.allTargets=true -Prtok.tessera=true :tui:linuxX64Test :rtok:compileKotlinLinuxX64 --console=plain
     timeout-minutes: 120
   macos:
-    runs-on: macos-15
+    runs-on: macos-26
     env:
       KOTLIN_TESSERA_DIR: ${{ github.workspace }}/tessera
       SHARED_SETTINGS_DIR: ${{ github.workspace }}/packages/shared-settings
