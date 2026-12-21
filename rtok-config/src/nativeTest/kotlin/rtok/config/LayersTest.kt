@@ -260,6 +260,33 @@ fail_open = false
         removeDirAll(home)
     }
 
+    @Test fun dotenvEscapedQuotesStayInsideTheValue() {
+        val home = tmp("dotenv-escape")
+        writeString("$home/.env", """RTOK_PLUGINS_CMD_SHELL="say \"a b\" \\ \d" # note""" + "\n" + """RTOK_LOG_PATH="C:\\logs\\" """ + "\n")
+        assertEquals(listOf("PLUGINS_CMD_SHELL" to """say "a b" \ \d""", "LOG_PATH" to """C:\logs\"""), Layers.dotenvPairs(home, null))
+        removeDirAll(home)
+    }
+
+    @Test fun aMultiLineDotenvValueDoesNotHideTheKeysBelowIt() {
+        val home = tmp("dotenv-multiline")
+        for (q in listOf("\"", "'")) {
+            for (eol in listOf("\n", "\r\n")) {
+                writeString("$home/.env", listOf("KEY=$q-----BEGIN", "RTOK_PROXY_MODE=compress", "-----END$q # pem", "RTOK_PROXY_PORT=8799", "").joinToString(eol))
+                assertEquals(listOf("PROXY_PORT" to "8799"), Layers.dotenvPairs(home, null), "$q ${eol.length}")
+            }
+        }
+        removeDirAll(home)
+    }
+
+    @Test fun anUnclosedDotenvQuoteDoesNotSwallowTheNextQuotedValue() {
+        val home = tmp("dotenv-unclosed")
+        writeString("$home/.env", "RTOK_PROXY_PORT=8799\nRTOK_LOG_PATH='/x\nRTOK_PROXY_MODE='compress'\n")
+        val file = Layers.readDotenv(home, null)
+        assertEquals(listOf("PROXY_PORT" to "8799"), file.pairs)
+        assertTrue(file.warnings.single().contains("line 2"), "${file.warnings}")
+        removeDirAll(home)
+    }
+
     @Test fun projectFileIsTheSource() {
         val home = tmp("project-home")
         val repo = tmp("project-repo")
