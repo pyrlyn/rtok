@@ -30,4 +30,16 @@ class WindowsArgvTest {
         assertFailsWith<IllegalArgumentException> { windowsProcessCommandLine("rtok.exe", listOf("a\u0000b")) }
         assertFailsWith<IllegalArgumentException> { windowsProcessCommandLine("rtok.exe", listOf("a".repeat(32_767))) }
     }
+
+    @Test
+    fun reservesTheTerminatingNulAtTheUtf16Boundary() {
+        val exe = "rtok.exe"
+        val overhead = windowsProcessCommandLine(exe, listOf("")).length
+        val capacity = 32_766 - overhead
+        val nonBmp = "😀"
+        assertEquals(2, nonBmp.length)
+        val fits = "a".repeat(capacity - nonBmp.length) + nonBmp
+        assertEquals(32_766, windowsProcessCommandLine(exe, listOf(fits)).length)
+        assertFailsWith<IllegalArgumentException> { windowsProcessCommandLine(exe, listOf(fits + "a")) }
+    }
 }

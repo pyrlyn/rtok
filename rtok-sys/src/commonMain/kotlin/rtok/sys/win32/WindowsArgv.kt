@@ -1,5 +1,7 @@
 package rtok.sys.win32
 
+private const val MAX_COMMAND_LINE_LENGTH_WITH_NUL = 32_767
+
 /**
  * Formats argv for CreateProcessW with a separately supplied, resolved application path.
  * Only for programs using Microsoft C argv conventions; not cmd.exe or PowerShell source.
@@ -29,5 +31,5 @@ internal fun windowsProcessCommandLine(
             repeat(slashes * 2) { append('\\') }
             append('"')
         }
-    }.also { require(it.length < 32_767) { "Windows process command line is too long" } }
+    }.also { require(it.length < MAX_COMMAND_LINE_LENGTH_WITH_NUL) { "Windows process command line is too long" } }
 }
