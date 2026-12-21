@@ -313,8 +313,9 @@ object Layers {
             try {
                 readToString(path)
             } catch (e: IoException) {
-                return null to null
-            } // a missing file is an empty layer
+                // Only a missing file is an empty layer: with an unreadable one skipped, what it turns off runs.
+                return null to if (isFile(path)) ConfigException("cannot read ${e.message}") else null
+            }
         return try {
             Layer(name, Toml.parse(text)) to null
         } catch (e: TomlException) {
