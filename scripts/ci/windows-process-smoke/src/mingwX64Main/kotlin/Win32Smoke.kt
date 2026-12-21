@@ -45,9 +45,15 @@ fun main(args: Array<String>) {
     }
 
     if (args.firstOrNull() == "--child") {
-        if (args.size != 3 + fixture.size || args.drop(3) != fixture) ExitProcess(91u)
-        if (!currentDirectory().equals(args[2], ignoreCase = true)) ExitProcess(92u)
-        val event = OpenEventW(SYNCHRONIZE, 0, args[1]) ?: run {
+        // Kotlin/Native's main can receive a narrow CRT argv. Inspect the actual UTF-16
+        // process arguments to test Unicode independently of the child runtime's encoding.
+        val wide = processArguments()
+        if (wide.size != 3 + fixture.size || wide.drop(3) != fixture) ExitProcess(91u)
+        if (args.size != wide.size || fixture.indices.any { i ->
+                fixture[i].all { it.code < 128 } && args[3 + i] != wide[3 + i]
+            }) ExitProcess(90u)
+        if (!currentDirectory().equals(wide[2], ignoreCase = true)) ExitProcess(92u)
+        val event = OpenEventW(SYNCHRONIZE, 0, wide[1]) ?: run {
             ExitProcess(93u)
             return
         }
@@ -71,7 +77,11 @@ fun main(args: Array<String>) {
         WindowsProcess.start(executable, listOf("--child", eventName, cwd) + fixture, cwd).use { child ->
             check(child.waitFor(0) == null) { "Child completed before its gate was signalled" }
             check(SetEvent(event) != 0)
-            check(child.waitFor(WAIT_15S) == CHILD_EXIT) { "Child lost argv, cwd, or DWORD exit status" }
+            val exit = child.waitFor(WAIT_15S)
+            check(exit == CHILD_EXIT) {
+                "Child exit $exit (expected $CHILD_EXIT; 90=narrow argv, 91=wide argv, " +
+                    "92=cwd, 93=open event, 94=wait, null=timeout)"
+            }
             check(child.waitFor(0) == CHILD_EXIT) { "Re-reading exit status changed its value" }
             child.close()
             check(runCatching { child.waitFor(0) }.exceptionOrNull() is IllegalStateException)
@@ -122,6 +132,16 @@ fun main(args: Array<String>) {
     }
     println("PASS Win32 child input file and Unicode environment")
 
+}
+
+private fun processArguments(): List<String> = memScoped {
+    val count = alloc<IntVar>()
+    val argv = checkNotNull(CommandLineToArgvW(GetCommandLineW(), count.ptr))
+    try {
+        List(count.value - 1) { i -> checkNotNull(argv[i + 1]).toKString() }
+    } finally {
+        LocalFree(argv)
+    }
 }
 
 private fun currentDirectory(): String =
