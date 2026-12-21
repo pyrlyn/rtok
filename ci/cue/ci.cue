@@ -63,7 +63,7 @@ commonSteps: {
 	// Installs every tool in mise.toml (JDK, Kotlin, Gradle, Python, Rust, CMake, Ninja, tree-sitter, CUE),
 	// so CI and developers build with the same versions; mise-action caches the installs.
 	// Rust (wasm demo guest for the WASM plugin tests) comes from this pin too, not a separate action.
-	mise: steps.#MiseInstall & {with: version: "2026.12.5"}
+	mise: steps.#MiseInstall & {with: version: "2026.12.8"}
 	konanCache: steps.#Cache & {
 		with: {
 			path:           "~/.konan"
