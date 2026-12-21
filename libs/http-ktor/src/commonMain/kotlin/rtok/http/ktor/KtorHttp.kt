@@ -34,7 +34,7 @@ import kotlin.concurrent.Volatile
 import kotlin.time.TimeSource
 import io.ktor.client.HttpClient as Ktor
 
-/** The platform engine (Darwin / Curl). */
+/** Platform engine: Darwin on Apple, Curl on Linux, WinHttp on Windows. */
 internal expect fun platformEngine(): HttpClientEngine
 
 /** Whether the platform engine applies [HttpSettings.socketTimeoutMs] on its own. */

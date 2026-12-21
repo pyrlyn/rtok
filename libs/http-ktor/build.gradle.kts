@@ -1,6 +1,8 @@
-// Adapter: Ktor client (Darwin engine on Apple, Curl on Linux) behind rtok.http.
+// Adapter: Ktor client (Darwin on Apple, Curl on Linux, WinHttp on Windows) behind rtok.http.
 val ktor = "3.6.0"
 configure<org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension> {
+    // Opt in only to this adapter and :http until the app's other native modules support Windows.
+    if (providers.gradleProperty("rtok.httpWindows").orNull == "true") mingwX64()
     sourceSets.commonMain.dependencies {
         api(project(":http"))
         implementation("io.ktor:ktor-client-core:$ktor")
@@ -8,5 +10,8 @@ configure<org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension> {
     sourceSets.appleMain.dependencies { implementation("io.ktor:ktor-client-darwin:$ktor") }
     // linuxMain only exists once the default hierarchy is applied, after this block runs: match it lazily.
     sourceSets.matching { it.name == "linuxMain" }.configureEach { dependencies { implementation("io.ktor:ktor-client-curl:$ktor") } }
+    sourceSets.matching { it.name == "mingwX64Main" }.configureEach {
+        dependencies { implementation("io.ktor:ktor-client-winhttp:$ktor") }
+    }
     sourceSets.commonTest.dependencies { implementation("io.ktor:ktor-client-mock:$ktor") }
 }

@@ -117,6 +117,18 @@ The Windows job runs only the Python script tests, which include the documentati
 `toolchain.md` and every page under `docs/` must resolve. The [Obsidian
 vault](vault.md) starts at [Home](Home.md); each note must be reachable from it.
 
+## Isolated Windows HTTP adapter
+
+Build the WinHTTP adapter and its tests without enabling the Windows app target:
+
+```sh
+mise exec -- ./gradlew -Prtok.httpWindows=true :http-ktor:linkDebugTestMingwX64
+```
+
+Run `:http-ktor:mingwX64Test` with the same property on a Windows x86-64 host.
+This target is limited to the HTTP client adapter and its interface. It does
+not build a Windows `rtok.exe` or certify WinHTTP transport behavior.
+
 ## Release
 
 [`.github/workflows/release.yml`](../.github/workflows/release.yml) is generated from
