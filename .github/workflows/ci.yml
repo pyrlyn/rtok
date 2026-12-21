@@ -129,6 +129,28 @@ jobs:
       - name: Script tests
         shell: bash
         run: mise run test-scripts
+      - name: Windows installer (PowerShell 5.1)
+        shell: powershell
+        run: ./scripts/test-windows-installer.ps1
+      - name: Windows installer (CMD launcher)
+        shell: cmd
+        run: |-
+          @echo off
+          setlocal
+          call scripts\install-windows.bat -?
+          if errorlevel 1 exit /b 1
+          set "fixture=%RUNNER_TEMP%\RTOK installer smoke"
+          mkdir "%fixture%"
+          if errorlevel 1 exit /b 1
+          copy /y "scripts\install-windows.bat" "%fixture%\install-windows.bat" >nul
+          if errorlevel 1 exit /b 1
+          >"%fixture%\install-windows.ps1" echo param^([switch]$AddToPath^)
+          >>"%fixture%\install-windows.ps1" echo if ^($AddToPath^) { exit 23 }
+          >>"%fixture%\install-windows.ps1" echo exit 31
+          call "%fixture%\install-windows.bat" -AddToPath
+          if not "%ERRORLEVEL%"=="23" exit /b 1
+          echo PASS Windows CMD launcher forwarded the argument and returned 23
+          exit /b 0
   gate:
     name: pipeline / gate
     runs-on: ubuntu-latest
