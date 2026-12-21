@@ -7,6 +7,30 @@ tags:
 
 # Testing
 
+## Windows process smoke test
+
+The standard Windows CI job builds and executes a small native Kotlin/Native
+process smoke executable, not the full RTOK CLI. It builds the production
+[Win32 adapter](../rtok-sys/src/mingwX64Main/kotlin/rtok/sys/win32/WindowsProcess.kt)
+in isolation. The child asserts exact argument boundaries, Unicode, and working
+directory, and the parent checks timed waiting, the full DWORD exit status, and
+handle cleanup. It checks that a nonexistent or invalid executable fails rather
+than falling back to a shell.
+
+From a Windows checkout with the pinned tools installed:
+
+```powershell
+$env:KOTLIN_VERSION = mise current kotlin
+.\gradlew.bat -p scripts/ci/windows-process-smoke win32Smoke
+```
+
+The native API contract is documented by Microsoft for
+[CreateProcessW](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-createprocessw),
+[WaitForSingleObject](https://learn.microsoft.com/en-us/windows/win32/api/synchapi/nf-synchapi-waitforsingleobject)
+and [GetExitCodeProcess](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-getexitcodeprocess).
+The test does not verify an installer, output capture, or a packaged release.
+
+
 ## How it works
 Two test styles live side by side in every module, configured once in the root `build.gradle.kts`
 (`subprojects {}` convention):

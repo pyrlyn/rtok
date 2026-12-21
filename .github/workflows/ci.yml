@@ -120,6 +120,12 @@ jobs:
       - uses: jdx/mise-action@6be3c7ed4c21d4f76b208d351d95aac273ebb76d # v5.2.4
         with:
           version: "2026.12.5"
+      - name: Win32 child process (native)
+        shell: powershell
+        run: |-
+          $env:KOTLIN_VERSION = mise current kotlin
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          .\gradlew.bat -p scripts/ci/windows-process-smoke win32Smoke --console=plain
       - name: Script tests
         shell: bash
         run: mise run test-scripts

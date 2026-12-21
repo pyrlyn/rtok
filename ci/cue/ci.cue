@@ -144,6 +144,11 @@ workflows: ci: githubactions.#Workflow & {
 			steps: [
 				commonSteps.checkout,
 				commonSteps.mise,
+				{name: "Win32 child process (native)", shell: "powershell", run: #"""
+					$env:KOTLIN_VERSION = mise current kotlin
+					if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+					.\gradlew.bat -p scripts/ci/windows-process-smoke win32Smoke --console=plain
+					"""#},
 				{name: "Script tests", shell: "bash", run: "mise run test-scripts"},
 			]
 		}
