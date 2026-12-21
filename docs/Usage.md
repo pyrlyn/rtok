@@ -11,7 +11,7 @@ tags:
 
 ## Install
 
-- **Homebrew**: `brew tap pyrlyn/tap`, then `brew install pyrlyn/tap/rtok`.
+- **Homebrew (Apple Silicon macOS and Linux x86-64)**: `brew tap pyrlyn/tap`, then `brew install pyrlyn/tap/rtok`.
 - **With [mise](mise-install.md)**: use the GitHub backend with explicit platform archive patterns.
 - **From a [GitHub release](https://github.com/pyrlyn/rtok/releases)**: check the archive against
   `SHA256SUMS`. The archive `rtok-<tag>-<target>.tar.gz` holds the binary, host packages in
@@ -21,6 +21,34 @@ tags:
   `rtok/build/bin/macosArm64/releaseExecutable/rtok.kexe` ([build](Build.md)).
 
 Hooks, launcher scripts and MCP entries call `rtok` through `PATH`, so the binary must be on it.
+
+## Linux packages
+
+On x86-64 Linux, download the `rtok-<tag>-linuxX64.deb` or
+`rtok-<tag>-linuxX64.rpm` and its release's `SHA256SUMS` from the same
+[GitHub release](https://github.com/pyrlyn/rtok/releases). Older releases may only
+have a tarball; Homebrew and mise do not require `.deb` or `.rpm` assets.
+
+In the download directory, set `package` to the exact downloaded filename and
+verify its entry before installing:
+
+```sh
+package=rtok-vX.Y.Z-linuxX64.deb # use the downloaded filename
+awk -v name="$package" '$2 == name { print; count++ } END { if (count != 1) exit 1 }' SHA256SUMS > "$package.sha256" &&
+  sha256sum --check "$package.sha256"
+```
+
+Only after a successful checksum check, use the command for your distribution:
+
+```sh
+sudo apt install ./rtok-vX.Y.Z-linuxX64.deb # Debian or Ubuntu
+sudo dnf install ./rtok-vX.Y.Z-linuxX64.rpm # Fedora
+rtok --version
+```
+
+These are individual release assets, not APT or DNF repositories. Install a
+verified package from a newer release to upgrade. The packages install the
+binary and its shared plugin and skill files; agent integration is a separate step.
 
 ## First steps
 

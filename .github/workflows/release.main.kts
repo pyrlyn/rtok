@@ -23,7 +23,7 @@ import io.github.typesafegithub.workflows.yaml.Preamble
 //   checks  -> compute the next stable or prerelease version, write Version.kt and
 //              CHANGELOG.md and plugin manifests, hand on a single Git patch
 //   verify  -> full test suite on macOS arm64 and Linux x64 (same commands as CI, #253)
-//   build   -> release binaries per target, archives + sha256
+//   build   -> release binaries per target, archives and Linux native packages + sha256
 //   release -> only if everything above is green, under the
 //              `release` environment: commits the bump on a release/<tag> branch, pushes
 //              a tag for legacy prereleases, stages a DRAFT release, opens a PR for the bump
@@ -294,6 +294,11 @@ workflow(
                     cp README.md CHANGELOG.md "$stage/"
                     cp -R plugins skills "$stage/"
                     tar -C "$RUNNER_TEMP/stage" -czf "$RUNNER_TEMP/dist/$name.tar.gz" "$name"
+                    if [[ "$TARGET" == linuxX64 ]]; then
+                        sudo apt-get update
+                        sudo apt-get install --yes --no-install-recommends rpm cpio
+                        SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" bash scripts/ci/package-linux.sh all "$TAG" "$stage" "$RUNNER_TEMP/dist"
+                    fi
                     cd "$RUNNER_TEMP/dist"
                     if command -v sha256sum >/dev/null; then sha256sum "$name.tar.gz" > "$name.tar.gz.sha256"
                     else shasum -a 256 "$name.tar.gz" > "$name.tar.gz.sha256"; fi
@@ -338,7 +343,7 @@ workflow(
                 git switch -c "$branch"
                 git apply --index "$RUNNER_TEMP/bump/bump.patch"
                 git commit -m "release: $VERSION"
-                (cd dist && cat ./*.sha256 > SHA256SUMS)
+                (cd dist && cat ./*.sha256 > SHA256SUMS && sha256sum --check SHA256SUMS)
                 awk -v v="$VERSION" '$0 ~ "^## "v" " {on=1; next} /^## / && on {exit} on' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
                 case "$RELEASE_KIND" in
                   prerelease)
@@ -346,7 +351,7 @@ workflow(
                     git push --atomic origin "$branch" "refs/tags/$TAG"
                     gh release create "$TAG" --draft --prerelease --latest=false --verify-tag \
                       --title "rtok $VERSION" --notes-file "$RUNNER_TEMP/notes.md" \
-                      dist/*.tar.gz dist/SHA256SUMS ;;
+                      dist/*.tar.gz dist/*.deb dist/*.rpm dist/SHA256SUMS ;;
                   stable)
                     if git ls-remote --exit-code origin "refs/tags/$TAG" >/dev/null; then
                       echo "::error::Tag $TAG already exists; refusing to stage a stable release"
@@ -369,7 +374,7 @@ workflow(
                     # GitHub creates the tag at this exact commit when the draft is published.
                     gh release create "$TAG" --draft --target "$commit_sha" \
                       --title "rtok $VERSION" --notes-file "$RUNNER_TEMP/notes.md" \
-                      dist/*.tar.gz dist/SHA256SUMS ;;
+                      dist/*.tar.gz dist/*.deb dist/*.rpm dist/SHA256SUMS ;;
                   *) echo "::error::invalid release kind"; exit 1 ;;
                 esac
                 gh pr create --base main --head "$branch" --title "release: $VERSION" \
