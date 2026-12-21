@@ -24,7 +24,10 @@ internal class WindowsProcess private constructor(private var handle: HANDLE?) :
 
     fun terminate() {
         val child = checkNotNull(handle) { "Process handle is closed" }
-        if (TerminateProcess(child, 1u) == 0 && waitFor(0) == null) win32Failure("TerminateProcess")
+        if (TerminateProcess(child, 1u) == 0) {
+            val code = GetLastError()
+            if (waitFor(0) == null) error("TerminateProcess failed with Win32 error $code")
+        }
     }
 
     override fun close() {
@@ -75,9 +78,11 @@ internal class WindowsProcess private constructor(private var handle: HANDLE?) :
             workingDirectory: String?,
             stdin: HANDLE,
             outputs: List<HANDLE>,
+            environment: Map<String, String>,
         ): WindowsProcess {
             require(outputs.size == 2)
             val commandLine = validateLaunch(executable, arguments, workingDirectory)
+            val env = windowsEnvironment(environment)
             return memScoped {
                 val startup = alloc<STARTUPINFOEXW>()
                 val bytes = sizeOf<STARTUPINFOEXW>().toInt()
@@ -121,8 +126,8 @@ internal class WindowsProcess private constructor(private var handle: HANDLE?) :
                             null,
                             null,
                             1,
-                            EXTENDED_STARTUPINFO_PRESENT.toUInt(),
-                            null,
+                            (EXTENDED_STARTUPINFO_PRESENT or CREATE_UNICODE_ENVIRONMENT).toUInt(),
+                            env?.let { wideBuffer(it) },
                             workingDirectory,
                             startup.StartupInfo.ptr,
                             process.ptr,
@@ -155,7 +160,7 @@ internal class WindowsProcess private constructor(private var handle: HANDLE?) :
     }
 }
 
-private fun MemScope.wideBuffer(text: String) = allocArray<UShortVar>(text.length + 1).also { buffer ->
+internal fun MemScope.wideBuffer(text: String) = allocArray<UShortVar>(text.length + 1).also { buffer ->
     text.forEachIndexed { index, char -> buffer[index] = char.code.toUShort() }
     buffer[text.length] = 0u
 }

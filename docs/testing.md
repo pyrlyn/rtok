@@ -16,7 +16,8 @@ in isolation. The child asserts exact argument boundaries, Unicode, and working
 directory, and the parent checks timed waiting, the full DWORD exit status, and
 handle cleanup. It checks that a nonexistent or invalid executable fails rather
 than falling back to a shell. Separate cases exercise distinct stdout and
-stderr streams, a shared capture cap, and timeout cleanup.
+stderr streams, a shared capture cap, timeout cleanup, file-backed stdin, and a
+case-insensitive Unicode environment override.
 
 From a Windows checkout with the pinned tools installed:
 

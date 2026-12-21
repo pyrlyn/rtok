@@ -21,7 +21,10 @@ internal fun captureWindows(
     workingDirectory: String? = null,
     cap: Int = 64 * 1024,
     timeoutMillis: Int? = null,
+    stdinFile: String? = null,
+    environment: Map<String, String> = emptyMap(),
 ): WindowsCapture {
+    require(stdinFile == null || '\u0000' !in stdinFile)
     require(cap >= 0)
     require(timeoutMillis == null || timeoutMillis >= 0)
     return memScoped {
@@ -48,7 +51,7 @@ internal fun captureWindows(
                 readers.add(OutputPipe(r))
             }
             stdin = CreateFileW(
-                "NUL",
+                stdinFile ?: "NUL",
                 GENERIC_READ,
                 (FILE_SHARE_READ or FILE_SHARE_WRITE).toUInt(),
                 attributes.ptr,
@@ -56,8 +59,8 @@ internal fun captureWindows(
                 FILE_ATTRIBUTE_NORMAL.toUInt(),
                 null,
             )
-            if (stdin == null || stdin == INVALID_HANDLE_VALUE) win32Failure("CreateFileW(NUL)")
-            WindowsProcess.startRedirected(executable, arguments, workingDirectory, stdin, writeHandles).use { child ->
+            if (stdin == null || stdin == INVALID_HANDLE_VALUE) win32Failure("CreateFileW(stdin)")
+            WindowsProcess.startRedirected(executable, arguments, workingDirectory, stdin, writeHandles, environment).use { child ->
                 writeHandles.forEach { CloseHandle(it) }
                 writeHandles.clear()
                 CloseHandle(stdin)

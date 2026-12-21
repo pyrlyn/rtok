@@ -15,6 +15,23 @@ private val fixture = listOf("", "two words", "quote\"value", "trailing slash \\
 
 fun main(args: Array<String>) {
 
+    if (args.firstOrNull() == "--input-env") {
+        memScoped {
+            val varName = "RTOK_CAPTEST"
+            val chars = allocArray<UShortVar>(64)
+            if (GetEnvironmentVariableW(varName, chars, 64u) == 0u || chars.toKString() != "Ж中 🚀") {
+                ExitProcess(96u)
+            }
+            val input = checkNotNull(GetStdHandle(STD_INPUT_HANDLE))
+            val read = alloc<DWORDVar>()
+            val buf = ByteArray(4)
+            val readOk = buf.usePinned { ReadFile(input, it.addressOf(0), 4u, read.ptr, null) } != 0
+            ExitProcess(if (readOk && read.value == 4u && buf.contentEquals(byteArrayOf(1, 2, 3, 65))) CHILD_EXIT else 97u)
+        }
+        return
+    }
+
+
     if (args.firstOrNull() == "--write") {
         writePattern(STD_OUTPUT_HANDLE, 0x41)
         writePattern(STD_ERROR_HANDLE, 0x42)
@@ -81,6 +98,30 @@ fun main(args: Array<String>) {
     }.exceptionOrNull()?.message?.contains("timed out") == true)
     println("PASS Win32 redirected pipes: stdout, stderr, capped output, timeout")
 
+
+    val tempInput = memScoped {
+        val buf = allocArray<UShortVar>(32768)
+        check(GetTempFileNameW(currentDirectory(), "rtk", 0u, buf) != 0u)
+        buf.toKString()
+    }
+    try {
+        val file = CreateFileW(tempInput, GENERIC_WRITE.toUInt(), 0u, null, TRUNCATE_EXISTING.toUInt(), FILE_ATTRIBUTE_NORMAL.toUInt(), null)
+        check(file != null && file != INVALID_HANDLE_VALUE)
+        try { writeBlock(file, byteArrayOf(1, 2, 3, 65)) } finally { CloseHandle(file) }
+        val redirected = captureWindows(
+            executable,
+            listOf("--input-env"),
+            stdinFile = tempInput,
+            environment = mapOf("RTOK_CAPTEST" to "old", "rtok_captest" to "Ж中 🚀"),
+            timeoutMillis = WAIT_15S,
+        )
+        check(redirected.exitCode == CHILD_EXIT)
+        check(redirected.stderr.isEmpty() && redirected.stdout.isEmpty())
+    } finally {
+        check(DeleteFileW(tempInput) != 0)
+    }
+    println("PASS Win32 child input file and Unicode environment")
+
 }
 
 private fun currentDirectory(): String =
@@ -92,12 +133,14 @@ private fun currentDirectory(): String =
     }
 
 
-private fun writePattern(stream: UInt, byte: Byte) = memScoped {
+private fun writePattern(stream: UInt, byte: Byte) {
     val handle = checkNotNull(GetStdHandle(stream))
     val payload = ByteArray(8192) { byte }
+    repeat(16) { writeBlock(handle, payload) }
+}
+
+private fun writeBlock(handle: HANDLE, payload: ByteArray) = memScoped {
     val n = alloc<DWORDVar>()
-    repeat(16) {
-        check(payload.usePinned { WriteFile(handle, it.addressOf(0), payload.size.toUInt(), n.ptr, null) } != 0)
-        check(n.value == payload.size.toUInt())
-    }
+    check(payload.usePinned { WriteFile(handle, it.addressOf(0), payload.size.toUInt(), n.ptr, null) } != 0)
+    check(n.value == payload.size.toUInt())
 }
