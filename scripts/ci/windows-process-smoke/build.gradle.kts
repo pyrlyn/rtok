@@ -3,7 +3,10 @@ import org.jetbrains.kotlin.gradle.plugin.mpp.NativeBuildType
 plugins { kotlin("multiplatform") }
 
 val win32 = kotlin.mingwX64()
-win32.binaries.executable("smoke", listOf(NativeBuildType.DEBUG)) { entryPoint = "rtok.win32probe.main" }
+win32.binaries.executable("smoke", listOf(NativeBuildType.DEBUG)) {
+    entryPoint = "rtok.win32probe.main"
+    linkerOpts("-lshell32") // CommandLineToArgvW in the native witness.
+}
 val smoke = win32.binaries.getExecutable("smoke", NativeBuildType.DEBUG)
 
 // Compile the production adapter and argv encoder, without enabling unfinished product targets.
