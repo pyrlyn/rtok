@@ -2,28 +2,8 @@
 
 package rtok.sys.win32
 
-import kotlinx.cinterop.ByteVar
-import kotlinx.cinterop.MemScope
-import kotlinx.cinterop.UShortVar
-import kotlinx.cinterop.alloc
-import kotlinx.cinterop.allocArray
-import kotlinx.cinterop.memScoped
-import kotlinx.cinterop.ptr
-import kotlinx.cinterop.reinterpret
-import kotlinx.cinterop.set
-import kotlinx.cinterop.sizeOf
-import kotlinx.cinterop.value
-import platform.windows.CloseHandle
-import platform.windows.CreateProcessW
-import platform.windows.DWORDVar
-import platform.windows.GetExitCodeProcess
-import platform.windows.GetLastError
-import platform.windows.HANDLE
-import platform.windows.PROCESS_INFORMATION
-import platform.windows.STARTUPINFOW
-import platform.windows.WAIT_OBJECT_0
-import platform.windows.WAIT_TIMEOUT
-import platform.windows.WaitForSingleObject
+import kotlinx.cinterop.*
+import platform.windows.*
 
 /** A native child handle, owned by its caller. Closing the handle does not stop the child. */
 internal class WindowsProcess private constructor(private var handle: HANDLE?) : AutoCloseable {
@@ -42,6 +22,11 @@ internal class WindowsProcess private constructor(private var handle: HANDLE?) :
         }
     }
 
+    fun terminate() {
+        val child = checkNotNull(handle) { "Process handle is closed" }
+        if (TerminateProcess(child, 1u) == 0 && waitFor(0) == null) win32Failure("TerminateProcess")
+    }
+
     override fun close() {
         val child = handle ?: return
         if (CloseHandle(child) == 0) win32Failure("CloseHandle")
@@ -55,11 +40,7 @@ internal class WindowsProcess private constructor(private var handle: HANDLE?) :
             arguments: List<String>,
             workingDirectory: String? = null,
         ): WindowsProcess {
-            require(isAbsoluteDrivePath(executable)) { "Expected an absolute Windows executable path" }
-            require(workingDirectory == null || isAbsoluteDrivePath(workingDirectory)) {
-                "Expected an absolute Windows working directory"
-            }
-            val commandLine = windowsProcessCommandLine(executable, arguments)
+            val commandLine = validateLaunch(executable, arguments, workingDirectory)
             return memScoped {
                 // Win32 may modify lpCommandLine, so use an independently allocated mutable buffer.
                 val startup = alloc<STARTUPINFOW>()
@@ -83,14 +64,94 @@ internal class WindowsProcess private constructor(private var handle: HANDLE?) :
                 if (created == 0) {
                     win32Failure("CreateProcessW")
                 }
-                if (CloseHandle(process.hThread) == 0) {
-                    val error = GetLastError()
-                    CloseHandle(process.hProcess)
-                    error("CloseHandle failed with Win32 error $error")
-                }
-                WindowsProcess(checkNotNull(process.hProcess))
+                process.closeThreadAndOwnChild()
             }
         }
+
+        /** Only standard handles listed in STARTUPINFOEXW may be inherited by this child. */
+        fun startRedirected(
+            executable: String,
+            arguments: List<String>,
+            workingDirectory: String?,
+            stdin: HANDLE,
+            outputs: List<HANDLE>,
+        ): WindowsProcess {
+            require(outputs.size == 2)
+            val commandLine = validateLaunch(executable, arguments, workingDirectory)
+            return memScoped {
+                val startup = alloc<STARTUPINFOEXW>()
+                val bytes = sizeOf<STARTUPINFOEXW>().toInt()
+                val raw = startup.ptr.reinterpret<ByteVar>()
+                repeat(bytes) { raw[it] = 0 }
+                startup.StartupInfo.cb = bytes.toUInt()
+                startup.StartupInfo.dwFlags = STARTF_USESTDHANDLES.toUInt()
+                startup.StartupInfo.hStdInput = stdin
+                startup.StartupInfo.hStdOutput = outputs[0]
+                startup.StartupInfo.hStdError = outputs[1]
+                val length = alloc<SIZE_TVar>()
+                length.value = 0u
+                InitializeProcThreadAttributeList(null, 1u, 0u, length.ptr)
+                if (length.value == 0uL) win32Failure("InitializeProcThreadAttributeList(size)")
+                val list: LPPROC_THREAD_ATTRIBUTE_LIST = allocArray<LongVar>((length.value.toLong() + 7) / 8).reinterpret()
+                if (InitializeProcThreadAttributeList(list, 1u, 0u, length.ptr) == 0) {
+                    win32Failure("InitializeProcThreadAttributeList")
+                }
+                try {
+                    val handles = allocArray<CPointerVarOf<HANDLE>>(3)
+                    handles[0] = stdin
+                    handles[1] = outputs[0]
+                    handles[2] = outputs[1]
+                    if (UpdateProcThreadAttribute(
+                            list,
+                            0u,
+                            0x00020002uL, // PROC_THREAD_ATTRIBUTE_HANDLE_LIST
+                            handles,
+                            (sizeOf<CPointerVarOf<HANDLE>>() * 3).toULong(),
+                            null,
+                            null,
+                        ) == 0
+                    ) {
+                        win32Failure("UpdateProcThreadAttribute")
+                    }
+                    startup.lpAttributeList = list
+                    val process = alloc<PROCESS_INFORMATION>()
+                    if (CreateProcessW(
+                            executable,
+                            wideBuffer(commandLine),
+                            null,
+                            null,
+                            1,
+                            EXTENDED_STARTUPINFO_PRESENT.toUInt(),
+                            null,
+                            workingDirectory,
+                            startup.StartupInfo.ptr,
+                            process.ptr,
+                        ) == 0
+                    ) win32Failure("CreateProcessW")
+                    process.closeThreadAndOwnChild()
+                } finally {
+                    DeleteProcThreadAttributeList(list)
+                }
+            }
+        }
+
+        private fun validateLaunch(executable: String, arguments: List<String>, workingDirectory: String?): String {
+            require(isAbsoluteDrivePath(executable)) { "Expected an absolute Windows executable path" }
+            require(workingDirectory == null || isAbsoluteDrivePath(workingDirectory)) {
+                "Expected an absolute Windows working directory"
+            }
+            return windowsProcessCommandLine(executable, arguments)
+        }
+
+        private fun PROCESS_INFORMATION.closeThreadAndOwnChild(): WindowsProcess {
+            if (CloseHandle(hThread) == 0) {
+                val error = GetLastError()
+                CloseHandle(hProcess)
+                error("CloseHandle failed with Win32 error $error")
+            }
+            return WindowsProcess(checkNotNull(hProcess))
+        }
+
     }
 }
 
@@ -103,4 +164,4 @@ private fun isAbsoluteDrivePath(path: String): Boolean =
     path.length >= 3 && (path[0] in 'A'..'Z' || path[0] in 'a'..'z') &&
         path[1] == ':' && path[2] == '\\' && '\u0000' !in path
 
-private fun win32Failure(operation: String): Nothing = error("$operation failed with Win32 error ${GetLastError()}")
+internal fun win32Failure(operation: String): Nothing = error("$operation failed with Win32 error ${GetLastError()}")

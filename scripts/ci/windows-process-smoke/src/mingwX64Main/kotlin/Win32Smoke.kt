@@ -2,20 +2,9 @@
 
 package rtok.win32probe
 
-import kotlinx.cinterop.UShortVar
-import kotlinx.cinterop.allocArray
-import kotlinx.cinterop.memScoped
-import kotlinx.cinterop.toKString
-import platform.windows.CloseHandle
-import platform.windows.CreateEventW
-import platform.windows.ExitProcess
-import platform.windows.GetCurrentDirectoryW
-import platform.windows.GetCurrentProcessId
-import platform.windows.GetModuleFileNameW
-import platform.windows.OpenEventW
-import platform.windows.SetEvent
-import platform.windows.WAIT_OBJECT_0
-import platform.windows.WaitForSingleObject
+import kotlinx.cinterop.*
+import platform.windows.*
+import rtok.sys.win32.captureWindows
 import rtok.sys.win32.WindowsProcess
 
 private const val CHILD_EXIT = 0x81234567u
@@ -25,6 +14,19 @@ private const val SYNCHRONIZE = 0x00100000u
 private val fixture = listOf("", "two words", "quote\"value", "trailing slash \\", "Ж中 🚀", "& echo no shell")
 
 fun main(args: Array<String>) {
+
+    if (args.firstOrNull() == "--write") {
+        writePattern(STD_OUTPUT_HANDLE, 0x41)
+        writePattern(STD_ERROR_HANDLE, 0x42)
+        ExitProcess(CHILD_EXIT)
+        return
+    }
+    if (args.firstOrNull() == "--slow") {
+        Sleep(20_000u)
+        ExitProcess(95u)
+        return
+    }
+
     if (args.firstOrNull() == "--child") {
         if (args.size != 3 + fixture.size || args.drop(3) != fixture) ExitProcess(91u)
         if (!currentDirectory().equals(args[2], ignoreCase = true)) ExitProcess(92u)
@@ -65,6 +67,20 @@ fun main(args: Array<String>) {
         CloseHandle(event)
     }
     println("PASS Win32 child process: argv, cwd, wait, DWORD exit, cleanup, launch rejection")
+
+    val capture = captureWindows(executable, listOf("--write"), cap = 300_000, timeoutMillis = WAIT_15S)
+    check(capture.stdout.size == 131_072 && capture.stdout.all { it == 0x41.toByte() })
+    check(capture.stderr.size == 131_072 && capture.stderr.all { it == 0x42.toByte() })
+    check(capture.exitCode == CHILD_EXIT && capture.dropped == 0L)
+    val limited = captureWindows(executable, listOf("--write"), cap = 31, timeoutMillis = WAIT_15S)
+    check(limited.exitCode == CHILD_EXIT)
+    check(limited.stdout.size + limited.stderr.size == 31)
+    check(limited.dropped == 262_144L - 31)
+    check(runCatching {
+        captureWindows(executable, listOf("--slow"), timeoutMillis = 200)
+    }.exceptionOrNull()?.message?.contains("timed out") == true)
+    println("PASS Win32 redirected pipes: stdout, stderr, capped output, timeout")
+
 }
 
 private fun currentDirectory(): String =
@@ -74,3 +90,14 @@ private fun currentDirectory(): String =
         check(size in 1u..32767u)
         buf.toKString()
     }
+
+
+private fun writePattern(stream: UInt, byte: Byte) = memScoped {
+    val handle = checkNotNull(GetStdHandle(stream))
+    val payload = ByteArray(8192) { byte }
+    val n = alloc<DWORDVar>()
+    repeat(16) {
+        check(payload.usePinned { WriteFile(handle, it.addressOf(0), payload.size.toUInt(), n.ptr, null) } != 0)
+        check(n.value == payload.size.toUInt())
+    }
+}

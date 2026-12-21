@@ -15,7 +15,8 @@ process smoke executable, not the full RTOK CLI. It builds the production
 in isolation. The child asserts exact argument boundaries, Unicode, and working
 directory, and the parent checks timed waiting, the full DWORD exit status, and
 handle cleanup. It checks that a nonexistent or invalid executable fails rather
-than falling back to a shell.
+than falling back to a shell. Separate cases exercise distinct stdout and
+stderr streams, a shared capture cap, and timeout cleanup.
 
 From a Windows checkout with the pinned tools installed:
 
@@ -28,7 +29,8 @@ The native API contract is documented by Microsoft for
 [CreateProcessW](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-createprocessw),
 [WaitForSingleObject](https://learn.microsoft.com/en-us/windows/win32/api/synchapi/nf-synchapi-waitforsingleobject)
 and [GetExitCodeProcess](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-getexitcodeprocess).
-The test does not verify an installer, output capture, or a packaged release.
+The test does not verify an installer or a packaged release. The fixture is not
+a Windows build of the RTOK CLI.
 
 
 ## How it works
