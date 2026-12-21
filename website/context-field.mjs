@@ -1,5 +1,9 @@
 // Shared decorative context field. No text, data or controls are rendered into canvas.
-const GLYPHS = '01<>[]{}┊:;·x+λ';
+const GLYPHS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdef<>[]{}:;+λ';
+const smooth = t => {
+  const x = Math.max(0, Math.min(1, t));
+  return x * x * (3 - 2 * x);
+};
 const GRAPH = [
   [.02,.13],[.09,.21],[.15,.12],[.21,.28],[.05,.39],[.12,.52],[.23,.53],[.04,.66],[.18,.69],
   [.25,.15],[.32,.29],[.31,.59],[.04,.85],[.12,.90],
@@ -16,26 +20,38 @@ const mixSeed = key => {
 };
 
 export function makeLanes(width) {
-  const count = Math.max(5, Math.min(25, Math.floor(width / 52)));
+  const count = Math.max(6, Math.min(54, Math.floor(width / 25)));
   return Array.from({length: count}, (_, i) => ({
-    x: width * (.035 + .93 * (i + mixSeed(i + 32) * .75) / count),
-    speed: 19 + mixSeed(i + 7) * 62,
-    length: 3 + Math.floor(mixSeed(i + 17) * 9),
+    x: width * (.015 + .97 * (i + mixSeed(i + 32) * .8) / count),
+    speed: 30 + mixSeed(i + 7) * 72,
+    length: 5 + Math.floor(mixSeed(i + 17) * 13),
+    spacing: 12 + mixSeed(i + 206) * 4,
     phase: mixSeed(i + 75),
+    end: .64 + mixSeed(i + 519) * .35,
+    gap: 55 + mixSeed(i + 631) * 115,
+    fadeIn: 40 + mixSeed(i + 751) * 28,
+    fadeOut: 75 + mixSeed(i + 821) * 85,
     index: i,
   }));
 }
 
 export function rainGlyphs(lane, height, seconds) {
-  const spacing = 17;
-  const span = height + spacing * (lane.length + 4);
-  const head = (lane.phase * span + lane.speed * seconds) % span;
-  return Array.from({length:lane.length}, (_, i) => ({
-    x: lane.x,
-    y: head - i * spacing,
-    char: GLYPHS[Math.floor(mixSeed(lane.index * 71 + i * 4 + Math.floor(seconds * 1.8)) * GLYPHS.length)],
-    alpha: .33 * (1 - i / lane.length) ** 1.65,
-  })).filter(glyph => glyph.y >= 0 && glyph.y < height);
+  const end = height * lane.end;
+  const span = end + lane.spacing * (lane.length - 1) + lane.gap;
+  const distance = lane.phase * span + lane.speed * seconds;
+  const cycle = Math.floor(distance / span);
+  const head = distance % span;
+  const glyphs = [];
+  for (let i = 0; i < lane.length; i++) {
+    const y = head - i * lane.spacing;
+    if (y <= 0 || y >= end) continue;
+    const visibility = smooth(y / lane.fadeIn) * smooth((end - y) / lane.fadeOut);
+    const alpha = .68 * (1 - i / lane.length) ** 1.25 * visibility;
+    if (alpha < .012) continue;
+    const char = GLYPHS[Math.floor(mixSeed(lane.index * 71 + i * 4 + cycle * 31) * GLYPHS.length)];
+    glyphs.push({x: lane.x, y, char, alpha});
+  }
+  return glyphs;
 }
 
 // Bounded attraction; easing and a slow idle drift return the network to rest.
@@ -78,7 +94,7 @@ export function mountContextField(host, button) {
   let paused = false;
   try { paused = localStorage.getItem('rtok-field-paused') === 'true'; } catch {}
   const pointer = {x:0,y:0,strength:0,active:false};
-  let palette;
+  let palette, lanes = [];
   const syncTheme = () => {
     const style = getComputedStyle(canvas);
     palette = ['--wire','--rain','--halo','--surface'].map(key => style.getPropertyValue(key).trim());
@@ -91,12 +107,12 @@ export function mountContextField(host, button) {
     ctx.clearRect(0,0,width,height);
     const [wire, rain, halo, surface] = palette;
     const modelTime = animate ? seconds : 0;
-    const lanes = makeLanes(width);
-    ctx.font = '11px ui-monospace, monospace';
+    ctx.font = '600 12px ui-monospace, monospace';
     ctx.fillStyle = rain;
     for (const lane of lanes) {
       // Leave room for the headline; the tails stay quieter than the graph.
-      const quiet = Math.abs(lane.x / width - .5) < .28 ? .23 : 1;
+      const offset = Math.abs(lane.x / width - .5);
+      const quiet = .20 + .80 * smooth((offset - .19) / .15);
       for (const glyph of rainGlyphs(lane, height, modelTime)) {
         ctx.globalAlpha = glyph.alpha * quiet;
         ctx.fillText(glyph.char,glyph.x,glyph.y);
@@ -126,6 +142,7 @@ export function mountContextField(host, button) {
     const size = host.getBoundingClientRect();
     width = Math.round(size.width);
     height = Math.round(size.height);
+    lanes = makeLanes(width);
     ratio = Math.min(devicePixelRatio || 1, 2, width && height ? Math.sqrt(4_000_000 / (width * height)) : 1);
     canvas.width = Math.round(width * ratio);
     canvas.height = Math.round(height * ratio);

@@ -16,18 +16,38 @@ test('graph links stay attached and pointer pull stays local and bounded', () =>
   assert.deepEqual(a,graphFrame(w,h,500,near,false));
 });
 
-test('rain has varied speeds and tails, visible glyphs only, bounded lane count', () => {
+test('rain is denser across widths with varied independent letters and digits', () => {
   const large = makeLanes(1440), narrow = makeLanes(390);
-  assert.ok(large.length > narrow.length && large.length <= 25);
+  assert.equal(large.length,54);
+  assert.equal(narrow.length,15);
   assert.ok(new Set(large.map(lane => lane.speed)).size > 4);
   assert.ok(new Set(large.map(lane => lane.length)).size > 4);
+  assert.ok(new Set(large.map(lane => lane.end)).size > 4);
   assert.ok(narrow.every(lane => lane.x > 0 && lane.x < 390));
-  const lane = {...large[0],phase: .2};
-  const early = rainGlyphs(lane,690,0);
-  const later = rainGlyphs(lane,690,.25);
-  assert.equal(early.length,later.length);
-  assert.ok(later[0].y > early[0].y);
-  assert.ok(later.every(g => g.y >= 0 && g.y < 690 && g.alpha <= .33));
+  for (const time of [0,3,11]) {
+    const glyphs = large.flatMap(lane => rainGlyphs(lane,690,time));
+    assert.ok(glyphs.length >= 250);
+    assert.ok(glyphs.some(g => /[a-z]/i.test(g.char)));
+    assert.ok(glyphs.some(g => /[0-9]/.test(g.char)));
+    assert.ok(glyphs.every(g => g.y > 0 && g.y < 690 && g.alpha <= .68));
+  }
+});
+
+test('falling glyphs fade in, travel steadily, fade out and leave a quiet gap', () => {
+  const lane = {...makeLanes(1440)[0], phase:0};
+  const height=690, end=lane.end*height;
+  const frame = y => rainGlyphs(lane,height,y/lane.speed);
+  assert.deepEqual(frame(0),[]);
+  const [newborn] = frame(lane.fadeIn*.35);
+  const [brighter] = frame(lane.fadeIn*.75);
+  const [mature] = frame(lane.fadeIn);
+  assert.ok(newborn.alpha > 0 && newborn.alpha < brighter.alpha && brighter.alpha < mature.alpha);
+  assert.equal(newborn.char,mature.char);
+  const [fading] = frame(end-lane.fadeOut*.6);
+  const [nearEnd] = frame(end-lane.fadeOut*.3);
+  assert.ok(fading.alpha < mature.alpha && nearEnd.alpha < fading.alpha);
+  assert.ok(frame(end+1).every(g => g.y < end));
+  assert.deepEqual(frame(end+lane.spacing*(lane.length-1)+lane.gap*.5),[]);
 });
 
 test('each motion stop condition independently suspends animation', () => {
