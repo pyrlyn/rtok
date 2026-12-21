@@ -1,11 +1,10 @@
 package rtok.support
 
-import db.Db
-import db.room.RoomDbDriver
+import rtok.store.installStoreDatabaseDriver
 import rtok.sys.*
 
 /** The app's SQLite adapter, as `main` installs it; every helper that opens a store calls this first. */
-fun installDb() = Db.installIfAbsent(RoomDbDriver)
+fun installDb() = installStoreDatabaseDriver()
 
 private var nextTmp = 0
 

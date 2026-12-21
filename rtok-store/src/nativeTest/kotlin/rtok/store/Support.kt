@@ -1,13 +1,12 @@
 package rtok.store
 
 import db.*
-import db.room.RoomDbDriver
 import rtok.sys.*
 
 /** Every test binary installs the app's SQLite adapter before any test runs. */
 @OptIn(ExperimentalStdlibApi::class)
 @EagerInitialization
-private val installDriver = Db.installIfAbsent(RoomDbDriver)
+private val installDriver = installStoreDatabaseDriver()
 
 private var nextTmp = 0
 
