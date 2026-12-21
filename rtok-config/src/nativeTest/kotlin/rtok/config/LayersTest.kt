@@ -1,7 +1,11 @@
 // Port of crates/rtok-config/src/layers.rs tests.
 package rtok.config
 
+import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.convert
 import kotlinx.serialization.json.JsonObject
+import platform.posix.chmod
+import platform.posix.geteuid
 import rtok.config.Layers.RtokEnv
 import rtok.sys.*
 import kotlin.test.*
@@ -171,6 +175,20 @@ fail_open = false
         val home = tmp("user-file")
         writeString(Config.pathFor(home), "[proxy]\nport = 9999\n")
         assertEquals("9999" to "user", fig(home).row("proxy.port").let { it.second to it.third })
+        removeDirAll(home)
+    }
+
+    @OptIn(ExperimentalForeignApi::class)
+    @Test
+    fun anUnreadableConfigFileIsAnErrorNotAnEmptyLayer() {
+        val home = tmp("unreadable")
+        val path = "$home/config.toml"
+        val missing = Layers.load(home, path, null)
+        assertTrue(missing.pluginEnabled("cmd", false), "a missing file is an empty layer")
+        writeString(path, "[plugins.cmd]\nenabled = false\n")
+        chmod(path, 0u.convert())
+        // Root reads a file of any mode, so there is nothing to refuse.
+        if (geteuid() != 0u) assertTrue(path in assertFails { Layers.load(home, path, null) }.message!!)
         removeDirAll(home)
     }
 
