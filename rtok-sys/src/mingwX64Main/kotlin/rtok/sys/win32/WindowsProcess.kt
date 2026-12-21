@@ -5,6 +5,10 @@ package rtok.sys.win32
 import kotlinx.cinterop.*
 import platform.windows.*
 
+private const val STANDARD_HANDLE_COUNT = 3
+private const val HANDLE_LIST_ATTRIBUTE = 0x00020002uL
+private const val DRIVE_PATH_PREFIX_LENGTH = 3
+
 /** A native child handle, owned by its caller. Closing the handle does not stop the child. */
 internal class WindowsProcess private constructor(private var handle: HANDLE?) : AutoCloseable {
     /** Null means the child is still running after the bounded wait. Exit code is a full Win32 DWORD. */
@@ -102,16 +106,16 @@ internal class WindowsProcess private constructor(private var handle: HANDLE?) :
                     win32Failure("InitializeProcThreadAttributeList")
                 }
                 try {
-                    val handles = allocArray<CPointerVarOf<HANDLE>>(3)
+                    val handles = allocArray<CPointerVarOf<HANDLE>>(STANDARD_HANDLE_COUNT)
                     handles[0] = stdin
                     handles[1] = outputs[0]
                     handles[2] = outputs[1]
                     if (UpdateProcThreadAttribute(
                             list,
                             0u,
-                            0x00020002uL, // PROC_THREAD_ATTRIBUTE_HANDLE_LIST
+                            HANDLE_LIST_ATTRIBUTE, // PROC_THREAD_ATTRIBUTE_HANDLE_LIST
                             handles,
-                            (sizeOf<CPointerVarOf<HANDLE>>() * 3).toULong(),
+                            (sizeOf<CPointerVarOf<HANDLE>>() * STANDARD_HANDLE_COUNT).toULong(),
                             null,
                             null,
                         ) == 0
@@ -166,7 +170,7 @@ internal fun MemScope.wideBuffer(text: String) = allocArray<UShortVar>(text.leng
 }
 
 private fun isAbsoluteDrivePath(path: String): Boolean =
-    path.length >= 3 && (path[0] in 'A'..'Z' || path[0] in 'a'..'z') &&
+    path.length >= DRIVE_PATH_PREFIX_LENGTH && (path[0] in 'A'..'Z' || path[0] in 'a'..'z') &&
         path[1] == ':' && path[2] == '\\' && '\u0000' !in path
 
 internal fun win32Failure(operation: String): Nothing = error("$operation failed with Win32 error ${GetLastError()}")
