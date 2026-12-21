@@ -7,6 +7,7 @@ import java.io.File
  * - Linux targets use the clang that Kotlin/Native downloads itself (`~/.konan/dependencies/llvm-*`), with the
  *   gcc toolchain and sysroot of that target. These are the same flags `run_konan clang clang <target>` passes, so
  *   nothing beyond Kotlin/Native's own toolchain is needed.
+ * - Windows x64 uses Kotlin/Native's host LLVM and MinGW sysroot to emit COFF objects.
  *
  * [cc] and [ar] are shell words. [cFlags] go after the compiler; CMake gets them via `CMAKE_C_FLAGS`.
  */
@@ -16,6 +17,7 @@ class CrossCc private constructor(
     val cFlags: List<String>,
     /** CMake `CMAKE_SYSTEM_NAME` for a cross build, or null on the host. */
     val cmakeSystem: String?,
+    private val ranlib: String = "/usr/bin/true",
 ) {
     /** `-c src -o obj` for one file, as one shell command. */
     fun compile(
@@ -43,7 +45,7 @@ class CrossCc private constructor(
                 "-DCMAKE_C_COMPILER=$cc",
                 "-DCMAKE_AR=$ar",
                 // llvm-ar already writes the symbol index; the host (Apple) ranlib would empty an ELF archive.
-                "-DCMAKE_RANLIB=/usr/bin/true",
+                "-DCMAKE_RANLIB=$ranlib",
                 "-DCMAKE_C_FLAGS=${q(cFlags.joinToString(" "))}",
                 // The sysroot is complete for compiling; a try-compile link check would need the target's libc.
                 "-DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY",
@@ -64,8 +66,39 @@ class CrossCc private constructor(
                 "macos_x64" -> CrossCc("xcrun clang", "xcrun ar", listOf("-O2", "-arch", "x86_64", "-mmacosx-version-min=$minMacos"), null)
                 "linux_x64" -> linux(konanData, "x86_64-unknown-linux-gnu")
                 "linux_arm64" -> linux(konanData, "aarch64-unknown-linux-gnu")
+                "mingw_x64" -> mingw(konanData)
                 else -> error("rtok build: no C toolchain for $konanTarget")
             }
+
+        private fun mingw(konanData: File): CrossCc {
+            val deps = konanData.resolve("dependencies")
+            val windowsHost = System.getProperty("os.name").startsWith("Windows", ignoreCase = true)
+            val suffix = if (windowsHost) ".exe" else ""
+            val llvm =
+                newest(deps) { it.name.startsWith("llvm-") && it.resolve("bin/clang$suffix").isFile }
+                    ?: error("rtok build: no Kotlin/Native host clang under $deps (link the Win32 smoke target first)")
+            val mingw =
+                newest(deps) { it.name.startsWith("msys2-mingw-w64-x86_64-") && it.resolve("x86_64-w64-mingw32/include/windows.h").isFile }
+                    ?: error("rtok build: no Kotlin/Native MinGW sysroot under $deps (link the Win32 smoke target first)")
+            fun tool(name: String): String {
+                val file = llvm.resolve("bin/$name$suffix")
+                check(file.isFile) { "rtok build: missing Kotlin/Native tool $file" }
+                return q(file.invariantSeparatorsPath)
+            }
+            val sysroot = mingw.resolve("x86_64-w64-mingw32").invariantSeparatorsPath
+            return CrossCc(
+                tool("clang"),
+                tool("llvm-ar"),
+                listOf("-O2", "--target=x86_64-w64-mingw32", "--sysroot=$sysroot"),
+                "Windows",
+                // llvm-ar creates the COFF index; don't invoke a Unix ranlib on it.
+                if (windowsHost) {
+                    val nativeRanlib = mingw.resolve("bin/ranlib.exe")
+                    check(nativeRanlib.isFile) { "rtok build: missing MinGW ranlib $nativeRanlib" }
+                    q(nativeRanlib.invariantSeparatorsPath)
+                } else "/usr/bin/true",
+            )
+        }
 
         private fun linux(
             konanData: File,

@@ -20,6 +20,20 @@ plugins {
 
 extensions.configure<org.jetbrains.dokka.gradle.DokkaExtension> { moduleName.set("rtok-kotlin") }
 
+// Enable verified portable libraries independently of the unfinished Windows executable graph.
+if (providers.gradleProperty("rtok.windowsLibraries").orNull == "true") {
+    val windowsLibraries = setOf("rtok-plugin-sdk", "rtok-shaping", "rtok-provider-wire", "humantime", "globset", "json-strict", "zstd", "treesitter")
+    subprojects {
+        if (name in windowsLibraries) {
+            plugins.withId("org.jetbrains.kotlin.multiplatform") {
+                extensions.configure<org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension> {
+                    mingwX64()
+                }
+            }
+        }
+    }
+}
+
 // Tests never see the real home: every native test run and the e2e suite get a per-module temp HOME and
 // RTOK_HOME under build/, and fail if anything created a literal `~` directory in the module (unexpanded path).
 subprojects {

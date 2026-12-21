@@ -33,6 +33,18 @@ and [GetExitCodeProcess](https://learn.microsoft.com/en-us/windows/win32/api/pro
 The test does not verify an installer or a packaged release. The fixture is not
 a Windows build of the RTOK CLI.
 
+To compile the actual `rtok-sys` MinGW library variant after downloading the
+compiler and sysroot through the smoke build, use
+`:rtok-sys:compileKotlinMingwX64 -Prtok.sysWindows=true` with the repository's
+Gradle wrapper. The option isolates the existing POSIX sources and spawn
+interop from `mingwX64`; it does not enable a Windows executable in `:rtok`.
+For Windows x64 C-library work, `CrossCc` uses Kotlin/Native's host clang and
+MinGW sysroot. The macOS/Linux defaults remain unchanged.
+Enable the first group of portable libraries' MinGW variants with
+`-Prtok.windowsLibraries=true`: plugin SDK, shaping, provider wire, humantime,
+globset, strict JSON, the Zstd interface and the tree-sitter interface. This is
+still not the full app dependency graph.
+
 
 ## How it works
 Two test styles live side by side in every module, configured once in the root `build.gradle.kts`
