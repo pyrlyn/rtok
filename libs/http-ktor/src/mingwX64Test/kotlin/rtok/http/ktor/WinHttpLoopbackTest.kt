@@ -3,6 +3,7 @@ package rtok.http.ktor
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.network.sockets.ConnectTimeoutException
 import io.ktor.http.ContentType
+import io.ktor.http.HttpStatusCode
 import io.ktor.server.cio.CIO
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.response.respondBytesWriter
@@ -13,6 +14,7 @@ import io.ktor.utils.io.writeFully
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import rtok.http.HttpException
@@ -32,10 +34,10 @@ class WinHttpLoopbackTest {
             withStreamServer { baseUrl, releaseTail ->
                 KtorHttp(HttpSettings()).use { client ->
                     client.stream("GET", HttpRequest("$baseUrl/stream")) { response ->
-                        assertEquals(200, response.status)
-                        assertEquals("first", response.readText(5))
+                        assertEquals(HttpStatusCode.OK.value, response.status)
+                        assertEquals(FIRST_CHUNK, response.readText(FIRST_CHUNK.length))
                         releaseTail.complete(Unit)
-                        assertEquals("last", response.readText(4))
+                        assertEquals(LAST_CHUNK, response.readText(LAST_CHUNK.length))
                         assertEquals(null, response.read())
                     }
                 }
@@ -51,7 +53,7 @@ class WinHttpLoopbackTest {
                     val error =
                         assertFailsWith<HttpException> {
                             client.stream("GET", HttpRequest("$baseUrl/stream")) { response ->
-                                assertEquals("first", response.readText(5))
+                                assertEquals(FIRST_CHUNK, response.readText(FIRST_CHUNK.length))
                                 response.read()
                             }
                         }
@@ -69,20 +71,22 @@ class WinHttpLoopbackTest {
         runBlocking {
             withStreamServer { baseUrl, releaseTail ->
                 KtorHttp(HttpSettings()).use { client ->
-                    val firstSeen = CompletableDeferred<Unit>()
-                    val reading =
-                        async {
-                            client.stream("GET", HttpRequest("$baseUrl/stream")) { response ->
-                                assertEquals("first", response.readText(5))
-                                firstSeen.complete(Unit)
-                                response.read()
+                    coroutineScope {
+                        val firstSeen = CompletableDeferred<Unit>()
+                        val reading =
+                            async {
+                                client.stream("GET", HttpRequest("$baseUrl/stream")) { response ->
+                                    assertEquals(FIRST_CHUNK, response.readText(FIRST_CHUNK.length))
+                                    firstSeen.complete(Unit)
+                                    response.read()
+                                }
                             }
-                        }
-                    firstSeen.await()
-                    withTimeout(5_000) { reading.cancelAndJoin() }
-                    assertTrue(reading.isCancelled)
-                    releaseTail.complete(Unit)
-                    assertEquals("ready", client.get(HttpRequest("$baseUrl/ready")).text())
+                        firstSeen.await()
+                        withTimeout(CANCEL_TIMEOUT_MS) { reading.cancelAndJoin() }
+                        assertTrue(reading.isCancelled)
+                        releaseTail.complete(Unit)
+                        assertEquals("ready", client.get(HttpRequest("$baseUrl/ready")).text())
+                    }
                 }
             }
         }
@@ -105,16 +109,16 @@ class WinHttpLoopbackTest {
                     get("/ready") { call.respondText("ready") }
                     get("/stream") {
                         call.respondBytesWriter(ContentType.Text.Plain) {
-                            writeFully("first".encodeToByteArray())
+                            writeFully(FIRST_CHUNK.encodeToByteArray())
                             flush()
                             allowTail.await()
-                            writeFully("last".encodeToByteArray())
+                            writeFully(LAST_CHUNK.encodeToByteArray())
                         }
                     }
                 }
             }.start(wait = false)
         try {
-            withTimeout(20_000) {
+            withTimeout(FIXTURE_TIMEOUT_MS) {
                 val port =
                     server.engine
                         .resolvedConnectors()
@@ -124,7 +128,7 @@ class WinHttpLoopbackTest {
             }
         } finally {
             allowTail.complete(Unit)
-            server.stop(0, 1_000)
+            server.stop(0, SHUTDOWN_TIMEOUT_MS)
         }
     }
 
@@ -140,3 +144,9 @@ class WinHttpLoopbackTest {
         return bytes.decodeToString()
     }
 }
+
+private const val FIRST_CHUNK = "first"
+private const val LAST_CHUNK = "last"
+private const val CANCEL_TIMEOUT_MS = 5_000L
+private const val SHUTDOWN_TIMEOUT_MS = 1_000L
+private const val FIXTURE_TIMEOUT_MS = 20_000L
