@@ -36,6 +36,10 @@ function Invoke-WebRequest {
     $script:downloads++
     [IO.File]::Copy($script:archivePath, $OutFile)
 }
+if ($env:OS -eq 'Windows_NT') {
+    Check ((Get-RtokTarget) -ceq 'mingwX64') 'Native Windows architecture detection'
+    Check ([IO.File]::Exists((Get-RtokWindowsTar))) 'Windows system tar resolves'
+}
 function Get-RtokTarget { return 'mingwX64' }
 function Get-RtokBinDirectory { return $script:bin }
 function Get-RtokWindowsTar { return $script:tarExe }
