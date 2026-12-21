@@ -10,6 +10,7 @@ tags:
 ## Install
 
 - [Install with mise](mise-install.md)
+- [Install on Windows](install-windows.md)
 
 ## Build and develop
 
