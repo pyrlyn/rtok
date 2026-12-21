@@ -22,7 +22,7 @@ extensions.configure<org.jetbrains.dokka.gradle.DokkaExtension> { moduleName.set
 
 // Enable verified portable libraries independently of the unfinished Windows executable graph.
 if (providers.gradleProperty("rtok.windowsLibraries").orNull == "true") {
-    val windowsLibraries = setOf("rtok-plugin-sdk", "rtok-shaping", "rtok-provider-wire", "humantime", "globset", "json-strict", "zstd", "treesitter")
+    val windowsLibraries = setOf("rtok-plugin-sdk", "rtok-shaping", "rtok-provider-wire", "humantime", "globset", "json-strict", "zstd", "zstd-native", "treesitter")
     subprojects {
         if (name in windowsLibraries) {
             plugins.withId("org.jetbrains.kotlin.multiplatform") {

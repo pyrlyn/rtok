@@ -42,7 +42,8 @@ For Windows x64 C-library work, `CrossCc` uses Kotlin/Native's host clang and
 MinGW sysroot. The macOS/Linux defaults remain unchanged.
 Enable the first group of portable libraries' MinGW variants with
 `-Prtok.windowsLibraries=true`: plugin SDK, shaping, provider wire, humantime,
-globset, strict JSON, the Zstd interface and the tree-sitter interface. This is
+globset, strict JSON, the Zstd interface and native decoder, and the tree-sitter
+interface. This is
 still not the full app dependency graph.
 
 
