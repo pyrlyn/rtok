@@ -43,6 +43,33 @@ class DeadTest {
             }
         }
 
+    /** Each language alone: a reference in one would hide a missing one in another, the graph matches by name. */
+    @Test fun calledCodeIsNotDeadInAnyTaggedLanguage() {
+        val sources =
+            mapOf(
+                "c" to "static int called(void) { return 1; }\nstatic int unused(void) { return 1; }\nint entry(void) { return called(); }\n",
+                "cs" to
+                    "class Base {}\nclass Klass : Base { void method() {} void maybe() {} void called() {} void unused() {}\n" +
+                    "  void entry(Klass k) { called(); new Klass().method(); k?.maybe(); } }\n",
+                "kt" to
+                    "open class Base\nclass Klass : Base() {\n    fun method() {}\n}\nobject Single {\n    fun ofSingle() {}\n}\n" +
+                    "fun entry() {\n    called()\n    Klass().method()\n    Single.ofSingle()\n    listOf(1).map(::byRef)\n}\n" +
+                    "fun called() {}\nfun byRef(i: Int) {}\nfun unused() {}\n",
+                "php" to
+                    "<?php\nclass Base {}\nclass Klass extends Base { function method() {} }\nfunction called() {}\nfunction unused() {}\n" +
+                    "function entry() { called(); (new Klass())->method(); }\n",
+                "swift" to
+                    "class Base {}\nclass Klass: Base {\n    func method() {}\n}\nfunc called() {}\nfunc unused() {}\n" +
+                    "func entry() {\n    called()\n    Klass().method()\n}\n",
+            )
+        for ((ext, src) in sources) {
+            project("dead-$ext") { _, cx, dir ->
+                writeString("$dir/a.$ext", src)
+                assertEquals(setOf("entry", "unused"), Dead.rows(cx, dir).map { it.name }.toSet(), ext)
+            }
+        }
+    }
+
     private fun fixture(dir: String) {
         writeString("$dir/lib.rs", "fn add() {}\n")
         createDirAll("$dir/tests")
