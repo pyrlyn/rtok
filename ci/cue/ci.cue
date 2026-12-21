@@ -145,7 +145,7 @@ workflows: ci: githubactions.#Workflow & {
 				commonSteps.checkout,
 				commonSteps.packages,
 				commonSteps.mise,
-				{name: "WinHTTP loopback tests", shell: "pwsh", run: "mise exec -- ./gradlew.bat -Prtok.httpWindows=true :http-ktor:mingwX64Test --console=plain"},
+				{name: "WinHTTP loopback tests", shell: "pwsh", run: "mise exec -- ./gradlew.bat --project-prop 'rtok.httpWindows=true' :http-ktor:mingwX64Test --console=plain"},
 				{name: "Script tests", shell: "bash", run: "mise run test-scripts"},
 			]
 		}
