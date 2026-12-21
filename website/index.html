@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="RTOK reduces repetitive tool output before it reaches AI coding agents. Start in your terminal, through MCP, or with an API proxy.">
+<title>RTOK · Context Pipeline</title>
+<link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./styles.css">
+<script type="module" src="./main.mjs"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header shell">
+  <a class="brand" href="./" aria-label="RTOK home"><span class="brand-mark" aria-hidden="true"></span><span>RTOK</span></a>
+  <a class="github" href="https://github.com/pyrlyn/rtok">GitHub</a>
+  <div class="header-actions">
+    <a href="#how">How it works</a><a href="#evidence">Benchmarks</a><a href="#install">Install</a>
+    <label class="theme" hidden><span class="sr-only">Color theme</span><select id="theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+  </div>
+</header>
+<main id="main">
+<section class="hero" aria-labelledby="hero-title" data-context-field>
+  <canvas class="field" aria-hidden="true"></canvas>
+  <div class="shell hero-content">
+    <div class="hero-copy">
+      <span class="kicker"><span></span> Context pipeline</span>
+      <h1 id="hero-title">A filter between agents and their tools.</h1>
+      <p>RTOK trims repetitive tool output before it takes up context. Use it from your terminal, through MCP, or as an API proxy.</p>
+      <div class="actions"><a class="button primary" href="#install">Install RTOK</a><a class="button secondary" href="#how">See how it works</a></div>
+    </div>
+    <div class="pipeline" id="how">
+      <div class="pipeline-head"><span>Signal path</span><span>Input / Filter / Context</span></div>
+      <ol>
+        <li><div class="overline">01 / INPUT</div><strong>Tool output</strong><p>Commands, files and tool results.</p></li>
+        <li><div class="overline">02 / FILTER</div><strong>RTOK</strong><p>Trim eligible output, fold JSON and archive older results.</p></li>
+        <li><div class="overline">03 / OUTPUT</div><strong>Agent context</strong><p>Keep the information the model needs.</p></li>
+      </ol>
+    </div>
+    <div class="field-controls"><button type="button" id="motion" hidden>Pause motion</button></div>
+  </div>
+</section>
+<section class="section shell" aria-labelledby="example-title">
+  <div class="section-head"><p class="overline">See the difference</p><h2 id="example-title">Keep the error.<br>Lose the noise.</h2><p>Repetitive progress lines can fill a tool result even when the failure is the part the agent needs. Formatting depends on the command and its supported formatter.</p></div>
+  <figure class="comparison">
+    <div class="term"><h3>Original output</h3><pre><code>[1/4] Loading configuration
+[2/4] Checking dependencies
+[3/4] Preparing sources
+[4/4] Running tests
+<span>FAIL parser: expected 4, received 5</span>
+Exit code: 1</code></pre></div>
+    <div class="term result"><h3>Formatted output</h3><pre><code><span>FAIL parser: expected 4, received 5</span>
+Exit code: 1</code></pre></div>
+    <figcaption>Illustrative output, not a live shell or a benchmark fixture.</figcaption>
+  </figure>
+</section>
+<section class="section alt" aria-labelledby="integrations-title"><div class="shell">
+  <div class="section-head"><p class="overline">Integrations</p><h2 id="integrations-title">Start where your agent runs.</h2><p>Choose the route that fits your tools. You do not need to enable all three.</p></div>
+  <div class="triad">
+    <article><span class="code-tag">HOOKS</span><h3>Host hooks</h3><p>Filter eligible reads and command output on supported coding agents.</p><a href="https://github.com/pyrlyn/rtok/blob/main/docs/hooks.md">Hooks guide</a></article>
+    <article><span class="code-tag">MCP</span><h3>MCP server</h3><p>Expose RTOK tools through the Model Context Protocol.</p><a href="https://github.com/pyrlyn/rtok/blob/main/docs/MCP.md">MCP guide</a></article>
+    <article><span class="code-tag">PROXY</span><h3>API proxy</h3><p>Compress eligible tool results passed to supported model APIs.</p><a href="https://github.com/pyrlyn/rtok/blob/main/docs/token-savings.md">Proxy and compression</a></article>
+  </div>
+</div></section>
+<section id="evidence" class="section shell" aria-labelledby="evidence-title">
+  <div class="section-head"><p class="overline">Measured separately</p><h2 id="evidence-title">Benchmarks with baselines.</h2><p>Results come from different fixtures and units. They are not a promise about session-wide usage or cost.</p></div>
+  <div class="measurements">
+    <article><strong>92.2%</strong><h3>Fewer estimated tool-result tokens</h3><p>Proxy replay fixture: 10,054 before, 784 after.</p></article>
+    <article><strong>68%</strong><h3>Fewer command-output bytes</h3><p>Four formatter fixtures: 5,143 bytes before, 1,654 after.</p></article>
+  </div>
+  <a class="inline-link" href="https://github.com/pyrlyn/rtok/blob/main/docs/token-savings.md">Read the benchmark methodology</a>
+</section>
+<section id="install" class="section alt" aria-labelledby="install-title"><div class="shell">
+  <div class="section-head"><p class="overline">Quick start</p><h2 id="install-title">Install a prebuilt release.</h2><p>Choose the build for your operating system. No source checkout or compile step is needed.</p></div>
+  <div class="install-grid">
+    <article class="install-card"><h3>Homebrew</h3><p>Apple Silicon macOS and Linux x86‑64</p><pre><code id="brew-command">brew tap pyrlyn/tap
+brew install pyrlyn/tap/rtok
+rtok --version</code></pre><button class="copy" type="button" data-copy="brew-command" hidden>Copy Homebrew commands</button></article>
+    <article class="install-card"><h3>mise</h3><p>Apple Silicon macOS and Linux x86‑64</p><details><summary>Mac · Apple Silicon</summary><pre><code id="mise-mac">mise use 'github:pyrlyn/rtok[asset_pattern=rtok-v0.20.1-macosArm64.tar.gz]@0.20.1'
+mise exec -- rtok --version</code></pre><button class="copy" type="button" data-copy="mise-mac" hidden>Copy macOS commands</button></details><details><summary>Linux · x86‑64</summary><pre><code id="mise-linux">mise use 'github:pyrlyn/rtok[asset_pattern=rtok-v0.20.1-linuxX64.tar.gz]@0.20.1'
+mise exec -- rtok --version</code></pre><button class="copy" type="button" data-copy="mise-linux" hidden>Copy Linux commands</button></details><a href="https://github.com/pyrlyn/rtok/blob/main/docs/mise-install.md">mise installation guide</a></article>
+    <article class="install-card wide"><div><h3>Release files</h3><p>The current stable release, v0.20.1, has macOS Arm64 and Linux x86‑64 archives with SHA256SUMS. It does not include Windows binaries or Linux .deb/.rpm packages.</p></div><a class="button secondary" href="https://github.com/pyrlyn/rtok/releases/latest">View latest release</a></article>
+  </div>
+  <p class="copy-status" role="status" aria-live="polite" id="copy-status"></p>
+</div></section>
+<section class="section shell faq" aria-labelledby="faq-title">
+  <div class="section-head"><p class="overline">FAQ</p><h2 id="faq-title">Good to know.</h2></div>
+  <dl>
+    <dt>Does RTOK change what my command does?</dt><dd>RTOK shapes eligible results before sending them to an agent. What is changed or kept depends on the formatter, hook or proxy configuration.</dd>
+    <dt>Do the benchmarks predict my bill?</dt><dd>No. Some examples count bytes, and others estimate tokens. Actual usage depends on your agent, model and workload.</dd>
+    <dt>Where are the source and full docs?</dt><dd><a href="https://github.com/pyrlyn/rtok">Source and issues on GitHub</a> · <a href="https://github.com/pyrlyn/rtok/blob/main/docs/README.md">Documentation index</a></dd>
+  </dl>
+</section>
+</main>
+<footer class="shell site-footer">
+  <div><a class="brand" href="https://pyrlyn.dev/rtok/"><span class="brand-mark" aria-hidden="true"></span><span>RTOK</span></a><a class="pyrlyn" href="https://pyrlyn.dev/">Built by Pyrlyn</a></div>
+  <nav aria-label="Footer"><a href="https://github.com/pyrlyn/rtok">GitHub</a><a href="https://github.com/pyrlyn/rtok/blob/main/docs/README.md">Docs</a><a href="https://github.com/pyrlyn/rtok/releases">Releases</a></nav>
+</footer>
+</body>
+</html>
