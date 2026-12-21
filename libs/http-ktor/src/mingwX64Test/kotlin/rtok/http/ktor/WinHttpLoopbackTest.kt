@@ -50,13 +50,16 @@ class WinHttpLoopbackTest {
             withStreamServer { baseUrl, _ ->
                 val settings = HttpSettings(connectTimeoutMs = 3_000, requestTimeoutMs = 8_000, socketTimeoutMs = 1_000)
                 KtorHttp(settings).use { client ->
+                    var firstReceived = false
                     val error =
                         assertFailsWith<HttpException> {
                             client.stream("GET", HttpRequest("$baseUrl/stream")) { response ->
                                 assertEquals(FIRST_CHUNK, response.readText(FIRST_CHUNK.length))
+                                firstReceived = true
                                 response.read()
                             }
                         }
+                    assertTrue(firstReceived, "transport timed out before delivering the first body bytes")
                     // WinHttp 3.6.0 maps ERROR_WINHTTP_TIMEOUT to ConnectTimeoutException in all phases.
                     assertTrue(
                         error.kind in setOf(HttpException.Kind.SocketTimeout, HttpException.Kind.ConnectTimeout),
@@ -108,7 +111,10 @@ class WinHttpLoopbackTest {
                 routing {
                     get("/ready") { call.respondText("ready") }
                     get("/stream") {
-                        call.respondBytesWriter(ContentType.Text.Plain) {
+                        call.respondBytesWriter(
+                            ContentType.Application.OctetStream,
+                            contentLength = FIRST_CHUNK.length.toLong() + LAST_CHUNK.length,
+                        ) {
                             writeFully(FIRST_CHUNK.encodeToByteArray())
                             flush()
                             allowTail.await()
@@ -145,7 +151,8 @@ class WinHttpLoopbackTest {
     }
 }
 
-private const val FIRST_CHUNK = "first"
+private const val FIRST_CHUNK_BYTES = 48 * 1024
+private val FIRST_CHUNK = "A".repeat(FIRST_CHUNK_BYTES)
 private const val LAST_CHUNK = "last"
 private const val CANCEL_TIMEOUT_MS = 5_000L
 private const val SHUTDOWN_TIMEOUT_MS = 1_000L
