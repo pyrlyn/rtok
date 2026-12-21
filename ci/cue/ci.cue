@@ -135,15 +135,17 @@ workflows: ci: githubactions.#Workflow & {
 				{name: "Tessera terminal backend (macOS)", run: "mise exec -- ./gradlew -Prtok.tessera=true :tui:macosArm64Test :rtok:compileKotlinMacosArm64 --console=plain"},
 			]
 		}
-		// There is no mingwX64 product target yet, so this job cannot run the Kotlin/Native suite.
-		// It still installs the pinned toolchain and runs the portable script tests.
+		// No mingwX64 product target yet. Run the isolated WinHTTP adapter and portable scripts.
 		windows: {
 			"runs-on":         runners.windows
 			needs:             ["linux"]
+			env:               sharedBuilds
 			"timeout-minutes": timeouts.windows
 			steps: [
 				commonSteps.checkout,
+				commonSteps.packages,
 				commonSteps.mise,
+				{name: "WinHTTP loopback tests", shell: "pwsh", run: "mise exec -- ./gradlew.bat -Prtok.httpWindows=true :http-ktor:mingwX64Test --console=plain"},
 				{name: "Script tests", shell: "bash", run: "mise run test-scripts"},
 			]
 		}

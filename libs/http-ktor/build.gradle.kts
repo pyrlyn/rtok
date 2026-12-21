@@ -13,5 +13,8 @@ configure<org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension> {
     sourceSets.matching { it.name == "mingwX64Main" }.configureEach {
         dependencies { implementation("io.ktor:ktor-client-winhttp:$ktor") }
     }
+    sourceSets.matching { it.name == "mingwX64Test" }.configureEach {
+        dependencies { implementation("io.ktor:ktor-server-cio:$ktor") }
+    }
     sourceSets.commonTest.dependencies { implementation("io.ktor:ktor-client-mock:$ktor") }
 }

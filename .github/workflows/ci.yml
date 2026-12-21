@@ -114,12 +114,28 @@ jobs:
     runs-on: windows-latest
     needs:
       - linux
+    env:
+      KOTLIN_TESSERA_DIR: ${{ github.workspace }}/tessera
+      SHARED_SETTINGS_DIR: ${{ github.workspace }}/packages/shared-settings
+      KOTLIN_WASM_DIR: ${{ github.workspace }}/packages/pyrlyn-wasm
+      KOTLIN_SNAPSHOT_DIR: ${{ github.workspace }}/packages/pyrlyn-snapshot
+      KOTLIN_WEBGL_DIR: ${{ github.workspace }}/packages/pyrlyn-webgl
+      KOTLIN_KIT_DIR: ${{ github.workspace }}/packages/pyrlyn-kit
+      KOTLIN_TASKBOARD_DIR: ${{ github.workspace }}/packages/pyrlyn-taskboard
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: pyrlyn/packages
+          ref: cc286918bf40a71aa09dd5cfcf6497fc173d36de
+          path: packages
       - uses: jdx/mise-action@6be3c7ed4c21d4f76b208d351d95aac273ebb76d # v5.2.4
         with:
           version: "2026.12.5"
+      - name: WinHTTP loopback tests
+        shell: pwsh
+        run: mise exec -- ./gradlew.bat -Prtok.httpWindows=true :http-ktor:mingwX64Test --console=plain
       - name: Script tests
         shell: bash
         run: mise run test-scripts
