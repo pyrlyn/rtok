@@ -18,3 +18,8 @@ configure<org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension> {
     }
     sourceSets.commonTest.dependencies { implementation("io.ktor:ktor-client-mock:$ktor") }
 }
+
+// Native Kotlin tests otherwise report assertion failures without their messages in CI.
+tasks.withType<org.gradle.api.tasks.testing.AbstractTestTask>().matching { it.name == "mingwX64Test" }.configureEach {
+    testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+}
