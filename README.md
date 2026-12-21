@@ -10,7 +10,7 @@ and can proxy model APIs so prompts and tool results use fewer tokens. It includ
 
 Install a prebuilt release without cloning this repository or building from source.
 
-### Homebrew (Apple Silicon macOS)
+### Homebrew (Apple Silicon macOS and Linux x86-64)
 
 ```sh
 brew tap pyrlyn/tap
@@ -33,6 +33,12 @@ mise exec -- rtok --version
 
 See the [mise guide](docs/mise-install.md) for archive selection and lockfiles, or
 download an archive from [GitHub Releases](https://github.com/pyrlyn/rtok/releases).
+
+### Linux packages (x86-64)
+
+If a [GitHub release](https://github.com/pyrlyn/rtok/releases) includes `.deb` and `.rpm` assets,
+follow the [Linux package guide](docs/Usage.md#linux-packages) to verify and install one.
+Older releases without native packages still support the tarball, Homebrew, and mise.
 
 ## Top token-saving methods
 

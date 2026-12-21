@@ -124,7 +124,12 @@ vault](vault.md) starts at [Home](Home.md); each note must be reachable from it.
 started by hand (`workflow_dispatch`). It computes the next version, updates `Version.kt`, the shipped plugin stamps and manifests, and `CHANGELOG.md`, runs
 the tests, links the release binary for `macosArm64` and `linuxX64`, smoke-tests it, and packages
 `rtok-<tag>-<target>.tar.gz` (the binary, `README.md`, `CHANGELOG.md`, `plugins/`, `skills/`) with a
-SHA-256 file. `dry-run` is on by default and makes no GitHub writes. From `main`, select
+SHA-256 file. The Linux x86-64 build also ships `.deb` and `.rpm` assets from the same
+staged binary, plugins and skills. [The package script](../scripts/ci/package-linux.sh)
+checks package metadata, extracts both packages without system installation, compares the
+binary and support files, and runs `--version` and `--help` before calculating checksums.
+Both formats are included in the release's `SHA256SUMS`; see [Linux installation](Usage.md#linux-packages).
+`dry-run` is on by default and makes no GitHub writes. From `main`, select
 `release-kind=stable` and `bump=minor` for a new minor release (for example,
 `0.19.0-pre.1` → `0.20.0`). The default `release-kind=prerelease` retains the
 current cycle when the version in the tree is already tagged. After tests and builds pass,
