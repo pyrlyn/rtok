@@ -161,6 +161,8 @@ workflows: ci: githubactions.#Workflow & {
 					>>"%fixture%\install-windows.ps1" echo exit 31
 					call "%fixture%\install-windows.bat" -AddToPath
 					if not "%ERRORLEVEL%"=="23" exit /b 1
+					echo PASS Windows CMD launcher forwarded the argument and returned 23
+					exit /b 0
 					"""#},
 			]
 		}
