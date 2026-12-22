@@ -2,13 +2,13 @@
 # Kotlin libraries and klibs stay in Gradle (Maven Central); the build system is Gradle.
 # Keep `gradle` in step with gradle/wrapper/gradle-wrapper.properties.
 
-min_version = "2026.11.14"
+min_version = "2026.12.8"
 
 [tools]
 java = "temurin-25.0.5+8.0.LTS"   # JDK for Gradle and the Kotlin daemon
 kotlin = "2.5.0"                 # CLI compiler for release.main.kts; matches the Gradle plugin
 gradle = "9.9.4"                  # same as the wrapper
-python = "3.12.15"                # scripts/smart.py, coverage, size_check, and scripts unit tests
+python = "3.15.3"                # scripts/smart.py, coverage, size_check, and scripts unit tests
 rust = "1.100.1"                   # builds the Rust wasm demo guest (wasm32-unknown-unknown) used by WASM plugin tests
 cmake = "4.5.1"                   # native C builds (tree-sitter grammars, zstd)
 ninja = "1.13.2"

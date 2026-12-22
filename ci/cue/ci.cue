@@ -52,6 +52,14 @@ _konanCacheKey: "konan-${{ runner.os }}-"
 
 // Action pins and the step shapes come from the shared module github.com/pyrlyn/ci (package steps);
 // what each step does here (which repo, which cache key) is rtok's own.
+// Keep the local mise-action pin until the shared module publishes v5.6.1.
+actionPins: {
+	for name, pin in steps.#Actions if name != "mise" {
+		"\(name)": pin
+	}
+	mise: steps.#Pin & {repo: "jdx/mise-action", sha: "ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd", tag: "v5.6.1"}
+}
+
 commonSteps: {
 	checkout: steps.#Checkout
 	packages: steps.#Checkout & {
@@ -63,7 +71,10 @@ commonSteps: {
 	// Installs every tool in mise.toml (JDK, Kotlin, Gradle, Python, Rust, CMake, Ninja, tree-sitter, CUE),
 	// so CI and developers build with the same versions; mise-action caches the installs.
 	// Rust (wasm demo guest for the WASM plugin tests) comes from this pin too, not a separate action.
-	mise: steps.#MiseInstall & {with: version: "2026.12.5"}
+	mise: {
+		uses: actionPins.mise.ref
+		with: steps.#With & {version: "2026.12.8"}
+	}
 	konanCache: steps.#Cache & {
 		with: {
 			path:           "~/.konan"
@@ -135,20 +146,22 @@ workflows: ci: githubactions.#Workflow & {
 				{name: "Tessera terminal backend (macOS)", run: "mise exec -- ./gradlew -Prtok.tessera=true :tui:macosArm64Test :rtok:compileKotlinMacosArm64 --console=plain"},
 			]
 		}
-		// There is no mingwX64 product target yet, so this job cannot run the Kotlin/Native suite.
-		// It still installs the pinned toolchain and runs the portable script tests.
+		// No mingwX64 product target yet. Run isolated Win32 process, WinHTTP and portable script tests.
 		windows: {
 			"runs-on":         runners.windows
 			needs:             ["linux"]
+			env:               sharedBuilds
 			"timeout-minutes": timeouts.windows
 			steps: [
 				commonSteps.checkout,
+				commonSteps.packages,
 				commonSteps.mise,
 				{name: "Win32 child process (native)", shell: "powershell", run: #"""
 					$env:KOTLIN_VERSION = mise current kotlin
 					if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 					.\gradlew.bat -p scripts/ci/windows-process-smoke win32Smoke --console=plain
 					"""#},
+				{name: "WinHTTP loopback tests", shell: "pwsh", run: "mise exec -- ./gradlew.bat --project-prop 'rtok.httpWindows=true' :http-ktor:mingwX64Test --console=plain"},
 				{name: "Script tests", shell: "bash", run: "mise run test-scripts"},
 				{name: "Windows installer (PowerShell 5.1)", shell: "powershell", run: "./scripts/test-windows-installer.ps1"},
 				{name: "Windows installer (CMD launcher)", shell: "cmd", run: #"""

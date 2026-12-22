@@ -148,6 +148,56 @@ class ImportTest {
         }
     }
 
+    @Test fun aNoteWhoseIdIsTakenByAnotherNoteIsImportedUnderAFreshId() {
+        val (c, dir) = diskConfig("id-collision")
+        Runtime.open(c, "seed").use { cx ->
+            assertEquals(1, cx.store.insertNote("q", "note", "local", "mine"))
+            assertEquals(2, cx.store.insertNote("q", "checkpoint:s1", "compact", "state"))
+        }
+        val p = "$dir/n.jsonl"
+        val lines = (1..3).map { """{"id":$it,"ts":100$it,"kind":"note","title":"t$it","body":"b$it","project":"p","pinned":${it % 2}}""" }
+        writeString(p, lines.joinToString("\n") + "\n")
+        val all = lines.size.toUInt()
+        assertEquals(Report(inserted = all), Import.run(c, p, true))
+        assertEquals(Report(inserted = all), Import.run(c, p, false))
+        assertEquals(Report(skipped = all), Import.run(c, p, false))
+        Runtime.open(c, "verify").use { cx ->
+            val rows = cx.store.listExportNotes("p").map { "${it.title} ${it.body} ts=${it.ts} pinned=${it.pinned}" }
+            assertEquals(listOf("t1 b1 ts=1001 pinned=1", "t2 b2 ts=1002 pinned=0", "t3 b3 ts=1003 pinned=1"), rows)
+            assertEquals("mine", cx.store.getNoteBody(1))
+            assertEquals("state", cx.store.getNoteBody(2))
+        }
+        removeDirAll(dir)
+    }
+
+    @Test fun supersededByFollowsTheReplacingNoteToItsIdHere() {
+        val (c, dir) = diskConfig("superseded-remap")
+        Runtime.open(c, "seed").use { cx ->
+            cx.store.insertNote("q", "note", "local", "mine")
+            cx.store.insertNote("p", "note", "known", "already here")
+        }
+        val p = "$dir/n.jsonl"
+        writeString(
+            p,
+            """
+            {"id":1,"kind":"note","title":"old","body":"v1","project":"p","retired":5,"superseded_by":2}
+            {"id":2,"kind":"note","title":"new","body":"v2","project":"p"}
+            {"id":7,"kind":"note","title":"dup","body":"v3","project":"p","retired":5,"superseded_by":8}
+            {"id":8,"kind":"note","title":"known","body":"other text","project":"p"}
+            {"id":9,"kind":"note","title":"lost","body":"v4","project":"p","retired":5,"superseded_by":1000}
+            """.trimIndent() + "\n",
+        )
+        assertEquals("inserted 4  skipped 1  malformed 0", Import.run(c, p, false).toString())
+        Runtime.open(c, "verify").use { cx ->
+            val rows = cx.store.listExportNotes("p").associateBy { it.title }
+            assertEquals(rows.getValue("new").id, rows.getValue("old").supersededBy)
+            assertEquals(rows.getValue("known").id, rows.getValue("dup").supersededBy)
+            assertNull(rows.getValue("lost").supersededBy)
+            assertNotNull(rows.getValue("lost").retired)
+        }
+        removeDirAll(dir)
+    }
+
     @Test fun oldFourFieldLineStillImports() {
         val (c, dir) = diskConfig("legacy-import")
         val p = "$dir/n.jsonl"

@@ -1,7 +1,11 @@
 // Port of crates/rtok-config/src/layers.rs tests.
 package rtok.config
 
+import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.convert
 import kotlinx.serialization.json.JsonObject
+import platform.posix.chmod
+import platform.posix.geteuid
 import rtok.config.Layers.RtokEnv
 import rtok.sys.*
 import kotlin.test.*
@@ -174,6 +178,20 @@ fail_open = false
         removeDirAll(home)
     }
 
+    @OptIn(ExperimentalForeignApi::class)
+    @Test
+    fun anUnreadableConfigFileIsAnErrorNotAnEmptyLayer() {
+        val home = tmp("unreadable")
+        val path = "$home/config.toml"
+        val missing = Layers.load(home, path, null)
+        assertTrue(missing.pluginEnabled("cmd", false), "a missing file is an empty layer")
+        writeString(path, "[plugins.cmd]\nenabled = false\n")
+        chmod(path, 0u.convert())
+        // Root reads a file of any mode, so there is nothing to refuse.
+        if (geteuid() != 0u) assertTrue(path in assertFails { Layers.load(home, path, null) }.message!!)
+        removeDirAll(home)
+    }
+
     @Test fun defaultsBenchArmSettingsReachTheirKeys() {
         val home = tmp("bench-arms")
         val cfg = fig(home, flags = Layers.proxyFlags(8802u, false, null, "compress")).extract()
@@ -257,6 +275,33 @@ fail_open = false
         val home = tmp("dotenv-bad2")
         writeString("$home/.env", "RTOK_PROXY_PORT=8799\nthis line is not valid\nRTOK_PROXY_MODE=compress\n")
         assertEquals("PROXY_PORT", Layers.dotenvPairs(home, null).firstOrNull()?.first)
+        removeDirAll(home)
+    }
+
+    @Test fun dotenvEscapedQuotesStayInsideTheValue() {
+        val home = tmp("dotenv-escape")
+        writeString("$home/.env", """RTOK_PLUGINS_CMD_SHELL="say \"a b\" \\ \d" # note""" + "\n" + """RTOK_LOG_PATH="C:\\logs\\" """ + "\n")
+        assertEquals(listOf("PLUGINS_CMD_SHELL" to """say "a b" \ \d""", "LOG_PATH" to """C:\logs\"""), Layers.dotenvPairs(home, null))
+        removeDirAll(home)
+    }
+
+    @Test fun aMultiLineDotenvValueDoesNotHideTheKeysBelowIt() {
+        val home = tmp("dotenv-multiline")
+        for (q in listOf("\"", "'")) {
+            for (eol in listOf("\n", "\r\n")) {
+                writeString("$home/.env", listOf("KEY=$q-----BEGIN", "RTOK_PROXY_MODE=compress", "-----END$q # pem", "RTOK_PROXY_PORT=8799", "").joinToString(eol))
+                assertEquals(listOf("PROXY_PORT" to "8799"), Layers.dotenvPairs(home, null), "$q ${eol.length}")
+            }
+        }
+        removeDirAll(home)
+    }
+
+    @Test fun anUnclosedDotenvQuoteDoesNotSwallowTheNextQuotedValue() {
+        val home = tmp("dotenv-unclosed")
+        writeString("$home/.env", "RTOK_PROXY_PORT=8799\nRTOK_LOG_PATH='/x\nRTOK_PROXY_MODE='compress'\n")
+        val file = Layers.readDotenv(home, null)
+        assertEquals(listOf("PROXY_PORT" to "8799"), file.pairs)
+        assertTrue(file.warnings.single().contains("line 2"), "${file.warnings}")
         removeDirAll(home)
     }
 

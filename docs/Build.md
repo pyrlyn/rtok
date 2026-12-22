@@ -112,10 +112,27 @@ generated only on request with `./gradlew dokkaGenerate` ([API docs](api-docs.md
 3. `macos` (`mise run ci:test-macos`) and `windows` (`mise run test-scripts`), after `linux`.
 4. `gate`, which succeeds only when the three platform jobs did.
 
-The Windows job runs only the Python script tests, which include the documentation checks in
+The Windows job runs the isolated WinHTTP adapter suite and Python scripts, which include documentation checks in
 [`scripts/test_docs.py`](../scripts/test_docs.py): relative Markdown links in `README.md`,
 `toolchain.md` and every page under `docs/` must resolve. The [Obsidian
 vault](vault.md) starts at [Home](Home.md); each note must be reachable from it.
+
+## Isolated Windows HTTP adapter
+
+Build the WinHTTP adapter and its tests without enabling the Windows app target:
+
+```sh
+mise exec -- ./gradlew -Prtok.httpWindows=true :http-ktor:linkDebugTestMingwX64
+```
+
+Run `:http-ktor:mingwX64Test` with the same property on a Windows x86-64 host.
+This target is limited to the HTTP client adapter and its interface. It does
+not build a Windows `rtok.exe`. The Windows job runs the adapter's hermetic
+loopback tests for streaming, response-read timeouts and cancellation. WinHTTP
+3.6.0 can label a receive timeout as a connect timeout; the tests require a
+bounded transport timeout on Windows without asserting that the labels differ.
+A synthetic exception also checks the connect-timeout mapping; it does not
+simulate a real TCP connection deadline.
 
 ## Release
 
