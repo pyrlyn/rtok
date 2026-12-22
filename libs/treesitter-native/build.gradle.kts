@@ -22,7 +22,11 @@ fun buildGrammarsFor(target: KotlinNativeTarget): TaskProvider<Exec> {
     val outPath = out.invariantSeparatorsPath
     val cc = CrossCc.forTarget(target.konanTarget.name)
     val cmake = listOf("cmake", "-S", ".", "-B", "'$outPath'", "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release", "-DRTOK_TS_COVERAGE=${if (cCoverage) "ON" else "OFF"}") + cc.cmakeArgs()
-    val script = layout.buildDirectory.file("ts-build-${target.name}.sh").get().asFile
+    val script =
+        layout.buildDirectory
+            .file("ts-build-${target.name}.sh")
+            .get()
+            .asFile
     return tasks.register<Exec>("buildGrammars$cap") {
         description = "Builds librtok_ts.a (runtime + grammars + grammar table) for ${target.name} with CMake/Ninja."
         dependsOn(fetchGrammars)

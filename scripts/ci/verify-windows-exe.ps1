@@ -93,10 +93,13 @@ try {
     $env:RTOK_HOME = $homeDir
     Remove-Item Env:RTOK_DB_PATH -ErrorAction SilentlyContinue
 
-    $cfg = Invoke-Exe -File $fullExe -Args @('config', 'show')
-    Assert-True ($cfg.ExitCode -eq 0 -and $cfg.Stdout.Length -gt 20) "rtok.exe config show succeeded"
+    $cfgInit = Invoke-Exe -File $fullExe -Args @('config', 'init')
+    Assert-True ($cfgInit.ExitCode -eq 0 -and (Test-Path -LiteralPath (Join-Path $homeDir 'config.toml'))) "rtok.exe config init created config.toml (stderr: $($cfgInit.Stderr.Trim()))"
 
-    $runRes = Invoke-Exe -File $fullExe -Args @('run', '--', 'cmd.exe', '/c', 'echo rtok-win-ok')
+    $cfgVal = Invoke-Exe -File $fullExe -Args @('config', 'validate')
+    Assert-True ($cfgVal.ExitCode -eq 0 -and $cfgVal.Stdout -match '^ok ') "rtok.exe config validate succeeded: '$($cfgVal.Stdout.Trim())' (stderr: $($cfgVal.Stderr.Trim()))"
+
+    $runRes = Invoke-Exe -File $fullExe -Args @('run', '--', 'echo', 'rtok-win-ok')
     Assert-True ($runRes.ExitCode -eq 0 -and $runRes.Stdout -match 'rtok-win-ok') "rtok.exe run executed child process (exit $($runRes.ExitCode), stderr: $($runRes.Stderr.Trim()))"
 
     $dbFiles = @(Get-ChildItem -LiteralPath $homeDir -Recurse -Filter '*.db' -File -ErrorAction SilentlyContinue)
@@ -104,6 +107,60 @@ try {
 
     $stats = Invoke-Exe -File $fullExe -Args @('stats')
     Assert-True ($stats.ExitCode -eq 0) "rtok.exe stats reopened SQLite DB in second process (stderr: $($stats.Stderr.Trim()))"
+
+    $mem = Invoke-Exe -File $fullExe -Args @('memory', 'status')
+    Assert-True ($mem.ExitCode -eq 0) "rtok.exe memory status reopened SQLite store (stderr: $($mem.Stderr.Trim()))"
+
+    # 4b. Real API proxy: dry-run and live loopback /health check.
+    $proxyDry = Invoke-Exe -File $fullExe -Args @('proxy', '--dry-run')
+    Assert-True ($proxyDry.ExitCode -eq 0 -and $proxyDry.Stdout -match 'bind = ' -and $proxyDry.Stdout -match 'port = ') "rtok.exe proxy --dry-run succeeded (stderr: $($proxyDry.Stderr.Trim()))"
+
+    $listener = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Loopback, 0)
+    $listener.Start()
+    $freePort = ([System.Net.IPEndPoint]$listener.LocalEndpoint).Port
+    $listener.Stop()
+
+    $proxyPsi = New-Object System.Diagnostics.ProcessStartInfo
+    $proxyPsi.FileName = $fullExe
+    $proxyPsi.Arguments = "proxy --port $freePort"
+    $proxyPsi.UseShellExecute = $false
+    $proxyPsi.CreateNoWindow = $true
+    $proxyPsi.RedirectStandardOutput = $true
+    $proxyPsi.RedirectStandardError = $true
+    $proxyProc = New-Object System.Diagnostics.Process
+    $proxyProc.StartInfo = $proxyPsi
+    try {
+        if (-not $proxyProc.Start()) { throw "Could not start rtok.exe proxy --port $freePort" }
+        $proxyOutTask = $proxyProc.StandardOutput.ReadToEndAsync()
+        $proxyErrTask = $proxyProc.StandardError.ReadToEndAsync()
+        $healthy = $false
+        $deadline = [DateTime]::UtcNow.AddSeconds(15)
+        while ([DateTime]::UtcNow -lt $deadline) {
+            if ($proxyProc.HasExited) { break }
+            try {
+                $resp = Invoke-WebRequest -UseBasicParsing -Uri "http://127.0.0.1:$freePort/health" -TimeoutSec 2
+                if ($resp.StatusCode -eq 200) {
+                    $healthy = $true
+                    break
+                }
+            } catch {
+                Start-Sleep -Milliseconds 200
+            }
+        }
+        if (-not $healthy) {
+            $errText = if ($proxyProc.HasExited) { $proxyErrTask.GetAwaiter().GetResult().Trim() } else { 'still running' }
+            $outText = if ($proxyProc.HasExited) { $proxyOutTask.GetAwaiter().GetResult().Trim() } else { '' }
+            Assert-True $false "rtok.exe proxy /health returned 200 on port $freePort (stdout: $outText, stderr: $errText)"
+        } else {
+            Assert-True $true "rtok.exe proxy /health returned HTTP 200 on loopback port $freePort"
+        }
+    } finally {
+        if (-not $proxyProc.HasExited) {
+            try { $proxyProc.Kill() } catch {}
+            $null = $proxyProc.WaitForExit(5000)
+        }
+        $proxyProc.Dispose()
+    }
 
     # 5. Real MCP stdio server (initialize + tools/list).
     $mcpInput = (@(
