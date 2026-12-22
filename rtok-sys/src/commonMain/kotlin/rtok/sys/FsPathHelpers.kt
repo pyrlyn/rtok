@@ -2,21 +2,30 @@ package rtok.sys
 
 private const val DRIVE_PREFIX_LEN = 3
 
-/** Pure cross-platform path helpers shared across macOS, Linux, and Windows. */
+/** Whether `\` separates components and `X:` names a drive. On POSIX both are ordinary file name characters. */
+internal expect val windowsPathSyntax: Boolean
+
+/** Path components; a leading "/" (or a Windows drive) is kept as its own component like Rust `Component::RootDir`. */
 fun components(path: String): List<String> {
-    val norm = path.replace('\\', '/')
+    val norm = if (windowsPathSyntax) path.replace('\\', '/') else path
+    val drive = if (windowsPathSyntax) drivePrefix(norm) else ""
     val out = ArrayList<String>()
-    if (norm.startsWith("/")) {
+    if (drive.isNotEmpty()) {
+        out += drive.uppercase()
+    } else if (norm.startsWith("/")) {
         out += "/"
-    } else if (norm.length >= 2 && norm[0].uppercaseChar() in 'A'..'Z' && norm[1] == ':') {
-        val hasSlash = norm.length >= DRIVE_PREFIX_LEN && norm[2] == '/'
-        out += if (hasSlash) "${norm[0].uppercaseChar()}:/" else "${norm[0].uppercaseChar()}:"
-        norm.drop(if (hasSlash) DRIVE_PREFIX_LEN else 2).split('/').forEach { if (it.isNotEmpty() && it != ".") out += it }
-        return out
     }
-    norm.split('/').forEach { if (it.isNotEmpty() && it != ".") out += it }
+    norm.drop(drive.length).split('/').forEach { if (it.isNotEmpty() && it != ".") out += it }
     return out
 }
+
+/** `C:/` or `C:` at the start of [norm]; empty without a drive. */
+private fun drivePrefix(norm: String): String =
+    when {
+        norm.length < 2 || norm[0].uppercaseChar() !in 'A'..'Z' || norm[1] != ':' -> ""
+        norm.length >= DRIVE_PREFIX_LEN && norm[2] == '/' -> norm.take(DRIVE_PREFIX_LEN)
+        else -> norm.take(2)
+    }
 
 fun joinComponents(c: List<String>): String =
     when {
@@ -79,8 +88,6 @@ fun extension(path: String): String? {
     val dot = name.lastIndexOf('.')
     return if (dot <= 0) null else name.substring(dot + 1)
 }
-
-fun listDirOrEmpty(path: String): List<String> = runCatching { listDir(path) }.getOrDefault(emptyList())
 
 fun <T> withTempFile(
     prefix: String,

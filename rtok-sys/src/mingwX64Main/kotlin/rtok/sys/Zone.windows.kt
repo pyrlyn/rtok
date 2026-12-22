@@ -10,7 +10,7 @@ private const val FILETIME_TICKS_PER_SECOND = 10_000_000L
 private const val HIGH_WORD_SHIFT = 32
 private const val LOW_WORD_MASK = 0xFFFF_FFFFuL
 
-/** Calendar day buckets on Windows via UTC/local FILETIME conversion. */
+/** Calendar day buckets on Windows with the zone rules in force at each date. */
 class Zone private constructor(
     private val name: String?,
 ) {
@@ -22,75 +22,43 @@ class Zone private constructor(
 
     val iana: String? get() = name
 
-    fun date(epoch: Long): CivilDate =
-        memScoped {
-            val ticks = (epoch * FILETIME_TICKS_PER_SECOND + UNIX_EPOCH_FILETIME_TICKS).toULong()
-            val utcFt = alloc<FILETIME>()
-            utcFt.dwLowDateTime = (ticks and LOW_WORD_MASK).toUInt()
-            utcFt.dwHighDateTime = (ticks shr HIGH_WORD_SHIFT).toUInt()
-            val targetFt =
-                if (name == "UTC") {
-                    utcFt
-                } else {
-                    alloc<FILETIME>().also { FileTimeToLocalFileTime(utcFt.ptr, it.ptr) }
-                }
-            val st = alloc<SYSTEMTIME>()
-            FileTimeToSystemTime(targetFt.ptr, st.ptr)
-            CivilDate(st.wYear.toInt(), st.wMonth.toInt(), st.wDay.toInt())
-        }
+    fun date(epoch: Long): CivilDate = memScoped { civil(epoch).let { CivilDate(it.wYear.toInt(), it.wMonth.toInt(), it.wDay.toInt()) } }
 
     fun minute(epoch: Long): String =
         memScoped {
-            val ticks = (epoch * FILETIME_TICKS_PER_SECOND + UNIX_EPOCH_FILETIME_TICKS).toULong()
-            val utcFt = alloc<FILETIME>()
-            utcFt.dwLowDateTime = (ticks and LOW_WORD_MASK).toUInt()
-            utcFt.dwHighDateTime = (ticks shr HIGH_WORD_SHIFT).toUInt()
-            val targetFt =
-                if (name == "UTC") {
-                    utcFt
-                } else {
-                    alloc<FILETIME>().also { FileTimeToLocalFileTime(utcFt.ptr, it.ptr) }
-                }
-            val st = alloc<SYSTEMTIME>()
-            FileTimeToSystemTime(targetFt.ptr, st.ptr)
-            val p = { n: Int -> n.toString().padStart(2, '0') }
-            "${CivilDate(st.wYear.toInt(), st.wMonth.toInt(), st.wDay.toInt())} ${p(st.wHour.toInt())}:${p(st.wMinute.toInt())}"
+            val st = civil(epoch)
+            "${CivilDate(st.wYear.toInt(), st.wMonth.toInt(), st.wDay.toInt())} ${two(st.wHour)}:${two(st.wMinute)}"
         }
 
     /** [epoch] (unix seconds) as `HH:MM:SS` in this zone. */
-    fun hms(epoch: Long): String =
-        memScoped {
-            val ticks = (epoch * FILETIME_TICKS_PER_SECOND + UNIX_EPOCH_FILETIME_TICKS).toULong()
-            val utcFt = alloc<FILETIME>()
-            utcFt.dwLowDateTime = (ticks and LOW_WORD_MASK).toUInt()
-            utcFt.dwHighDateTime = (ticks shr HIGH_WORD_SHIFT).toUInt()
-            val targetFt =
-                if (name == "UTC") {
-                    utcFt
-                } else {
-                    alloc<FILETIME>().also { FileTimeToLocalFileTime(utcFt.ptr, it.ptr) }
-                }
-            val st = alloc<SYSTEMTIME>()
-            FileTimeToSystemTime(targetFt.ptr, st.ptr)
-            val p = { n: Int -> n.toString().padStart(2, '0') }
-            "${p(st.wHour.toInt())}:${p(st.wMinute.toInt())}:${p(st.wSecond.toInt())}"
-        }
+    fun hms(epoch: Long): String = memScoped { civil(epoch).let { "${two(it.wHour)}:${two(it.wMinute)}:${two(it.wSecond)}" } }
 
     fun startOf(day: CivilDate): Long =
         memScoped {
-            val st = alloc<SYSTEMTIME>()
-            st.wYear = day.year.toUShort()
-            st.wMonth = day.month.toUShort()
-            st.wDay = day.day.toUShort()
-            val localFt = alloc<FILETIME>()
-            SystemTimeToFileTime(st.ptr, localFt.ptr)
-            val utcFt =
-                if (name == "UTC") {
-                    localFt
-                } else {
-                    alloc<FILETIME>().also { LocalFileTimeToFileTime(localFt.ptr, it.ptr) }
-                }
-            val ticks = (utcFt.dwHighDateTime.toULong() shl HIGH_WORD_SHIFT) or utcFt.dwLowDateTime.toULong()
+            val local = alloc<SYSTEMTIME>()
+            platform.posix.memset(local.ptr, 0, sizeOf<SYSTEMTIME>().convert())
+            local.wYear = day.year.toUShort()
+            local.wMonth = day.month.toUShort()
+            local.wDay = day.day.toUShort()
+            val utc =
+                if (name == "UTC") local else alloc<SYSTEMTIME>().also { check(TzSpecificLocalTimeToSystemTime(null, local.ptr, it.ptr) != 0) }
+            val ft = alloc<FILETIME>()
+            check(SystemTimeToFileTime(utc.ptr, ft.ptr) != 0) { "invalid date $day" }
+            val ticks = (ft.dwHighDateTime.toULong() shl HIGH_WORD_SHIFT) or ft.dwLowDateTime.toULong()
             (ticks.toLong() - UNIX_EPOCH_FILETIME_TICKS).floorDiv(FILETIME_TICKS_PER_SECOND)
         }
+
+    /** The wall clock at [epoch]. The offset is the one in force then; `FileTimeToLocalFileTime` applies today's to every date. */
+    private fun MemScope.civil(epoch: Long): SYSTEMTIME {
+        val ticks = (epoch * FILETIME_TICKS_PER_SECOND + UNIX_EPOCH_FILETIME_TICKS).toULong()
+        val ft = alloc<FILETIME>()
+        ft.dwLowDateTime = (ticks and LOW_WORD_MASK).toUInt()
+        ft.dwHighDateTime = (ticks shr HIGH_WORD_SHIFT).toUInt()
+        val utc = alloc<SYSTEMTIME>()
+        check(FileTimeToSystemTime(ft.ptr, utc.ptr) != 0) { "invalid time $epoch" }
+        if (name == "UTC") return utc
+        return alloc<SYSTEMTIME>().also { check(SystemTimeToTzSpecificLocalTime(null, utc.ptr, it.ptr) != 0) }
+    }
 }
+
+private fun two(n: UShort): String = n.toString().padStart(2, '0')

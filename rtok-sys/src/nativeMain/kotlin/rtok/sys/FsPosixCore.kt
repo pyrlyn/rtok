@@ -5,6 +5,8 @@ package rtok.sys
 import kotlinx.cinterop.*
 import platform.posix.*
 
+internal actual val windowsPathSyntax: Boolean = false
+
 /** Rust `Path::join`: an absolute [rel] replaces [base]. */
 actual fun join(
     base: String,

@@ -11,7 +11,6 @@ import kotlin.native.concurrent.Worker
 private const val WATCH_BUF_BYTES = 64 * 1024
 private val WATCH_FILTER: UInt =
     (FILE_NOTIFY_CHANGE_FILE_NAME or FILE_NOTIFY_CHANGE_DIR_NAME or FILE_NOTIFY_CHANGE_LAST_WRITE or FILE_NOTIFY_CHANGE_CREATION or FILE_NOTIFY_CHANGE_SIZE).toUInt()
-private const val WATCH_STOP_WAIT_MS = 250u
 
 private class WindowsWatch(
     private val root: String,
@@ -36,7 +35,6 @@ private class WindowsWatch(
     override fun close() {
         stop.value = 1
         SetEvent(stopEvent)
-        CancelIoEx(dirHandle, null)
         worker.requestTermination(processScheduledJobs = false).result
         queue.end()
         CloseHandle(stopEvent)
@@ -51,32 +49,36 @@ private fun watchLoop(
     stop: AtomicInt,
     queue: FsEventQueue,
 ) = memScoped {
-    val buf = ByteArray(WATCH_BUF_BYTES)
     val ioEvent =
         CreateEventW(null, 1, 0, null) ?: run {
             queue.end()
             return@memScoped
         }
     try {
+        // Native memory: the kernel writes here until the read completes, and wants the buffer DWORD-aligned.
+        val buf = allocArray<DWORDVar>(WATCH_BUF_BYTES / sizeOf<DWORDVar>().toInt())
         val overlapped = alloc<OVERLAPPED>()
+        overlapped.hEvent = ioEvent
         val transferred = alloc<DWORDVar>()
         val handles = allocArray<HANDLEVar>(2)
-        handles[0] = ioEvent
-        handles[1] = stopEvent
+        handles[0] = stopEvent
+        handles[1] = ioEvent
         var active = true
         while (active && stop.value == 0) {
             ResetEvent(ioEvent)
-            overlapped.hEvent = ioEvent
-            val ok =
-                buf.usePinned { pinned ->
-                    ReadDirectoryChangesW(dirHandle, pinned.addressOf(0), buf.size.toUInt(), 1, WATCH_FILTER, null, overlapped.ptr, null)
+            active =
+                if (ReadDirectoryChangesW(dirHandle, buf, WATCH_BUF_BYTES.toUInt(), 1, WATCH_FILTER, null, overlapped.ptr, null) != 0) {
+                    // One read stays pending until it completes or the watch closes; it owns `overlapped` and `buf` until then.
+                    val completed = WaitForMultipleObjects(2u, handles, 0, INFINITE) == WAIT_OBJECT_0 + 1u
+                    if (!completed) CancelIoEx(dirHandle, overlapped.ptr)
+                    val ok = GetOverlappedResult(dirHandle, overlapped.ptr, transferred.ptr, 1) != 0
+                    val n = if (ok) transferred.value.toInt() else 0
+                    if (completed) queue.push(if (n == 0) FsEvent(emptyList(), rescan = true) else parseNotifyBuffer(root, buf.reinterpret(), n))
+                    completed && ok
+                } else {
+                    queue.push(FsEvent(emptyList(), rescan = true))
+                    false
                 }
-            if (ok == 0) {
-                queue.push(FsEvent(emptyList(), rescan = true))
-                active = false
-            } else {
-                active = awaitAndDispatchWatch(dirHandle, overlapped, transferred, handles, stop, queue, root, buf)
-            }
         }
     } finally {
         CloseHandle(ioEvent)
@@ -84,56 +86,21 @@ private fun watchLoop(
     }
 }
 
-private fun awaitAndDispatchWatch(
-    dirHandle: HANDLE,
-    overlapped: OVERLAPPED,
-    transferred: DWORDVar,
-    handles: CArrayPointer<HANDLEVar>,
-    stop: kotlin.concurrent.AtomicInt,
-    queue: FsEventQueue,
-    root: String,
-    buf: ByteArray,
-): Boolean {
-    val waited = WaitForMultipleObjects(2u, handles, 0, WATCH_STOP_WAIT_MS)
-    return when {
-        waited == WAIT_TIMEOUT.toUInt() -> {
-            true
-        }
-
-        waited != WAIT_OBJECT_0 || stop.value != 0 -> {
-            false
-        }
-
-        GetOverlappedResult(dirHandle, overlapped.ptr, transferred.ptr, 0) == 0 -> {
-            queue.push(FsEvent(emptyList(), rescan = true))
-            false
-        }
-
-        else -> {
-            val n = transferred.value.toInt()
-            queue.push(if (n == 0) FsEvent(emptyList(), rescan = true) else parseNotifyBuffer(root, buf, n))
-            true
-        }
-    }
-}
-
 private fun parseNotifyBuffer(
     root: String,
-    buf: ByteArray,
+    buf: CPointer<ByteVar>,
     size: Int,
 ): FsEvent {
     val paths = ArrayList<String>()
-    buf.usePinned { pin ->
-        var off = 0
-        while (off < size) {
-            val info = (pin.addressOf(off)).reinterpret<FILE_NOTIFY_INFORMATION>().pointed
-            val charCount = info.FileNameLength.toInt() / 2
-            val rel = CharArray(charCount) { info.FileName[it].toInt().toChar() }.concatToString()
-            paths += if (rel.isEmpty()) root else join(root, rel)
-            val next = info.NextEntryOffset.toInt()
-            if (next == 0) break
-            off += next
-        }
+    var off = 0
+    while (off < size) {
+        val info = (buf + off)!!.reinterpret<FILE_NOTIFY_INFORMATION>().pointed
+        val charCount = info.FileNameLength.toInt() / 2
+        val rel = CharArray(charCount) { info.FileName[it].toInt().toChar() }.concatToString()
+        paths += if (rel.isEmpty()) root else join(root, rel)
+        val next = info.NextEntryOffset.toInt()
+        if (next == 0) break
+        off += next
     }
     return FsEvent(paths, rescan = false)
 }

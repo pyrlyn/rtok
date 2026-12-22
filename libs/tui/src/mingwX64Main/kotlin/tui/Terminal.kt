@@ -123,7 +123,7 @@ class Terminal : AutoCloseable {
             val buf = ByteArray(READ_MAX)
             val got = alloc<DWORDVar>()
             when {
-                GetNumberOfConsoleInputEvents(ih, numEvents.ptr) == 0 || numEvents.value == 0u -> {
+                GetNumberOfConsoleInputEvents(ih, numEvents.ptr) == 0 || numEvents.value == 0u || !hasText(ih) -> {
                     null
                 }
 
@@ -138,6 +138,25 @@ class Terminal : AutoCloseable {
             }
         }
     }
+
+    /**
+     * Whether a queued event will give [ReadFile] a byte. Focus, mouse, resize, key-up and bare modifier events signal the
+     * handle too, and reading then would block until the next key; they are dropped instead.
+     */
+    private fun hasText(ih: HANDLE): Boolean =
+        memScoped {
+            val events = allocArray<INPUT_RECORD>(READ_MAX)
+            val got = alloc<DWORDVar>()
+            if (PeekConsoleInputW(ih, events, READ_MAX.toUInt(), got.ptr) == 0) return false
+            val text =
+                (0 until got.value.toInt()).any {
+                    val e = events[it]
+                    e.EventType.toInt() == KEY_EVENT && e.Event.KeyEvent.bKeyDown != 0 && e.Event.KeyEvent.uChar.UnicodeChar
+                        .toInt() != 0
+                }
+            if (!text) ReadConsoleInputW(ih, events, got.value, got.ptr)
+            text
+        }
 
     private fun writeRaw(text: String): Boolean {
         val oh = outHandle ?: return false

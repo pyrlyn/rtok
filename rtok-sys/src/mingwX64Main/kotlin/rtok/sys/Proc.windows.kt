@@ -6,6 +6,7 @@ import kotlinx.cinterop.*
 import platform.windows.*
 import rtok.sys.win32.WindowsProcess
 import rtok.sys.win32.captureWindows
+import rtok.sys.win32.windowsAbsolutePath
 
 /** What a finished child printed and how it ended. [exitCode] is null when terminated without an exit code. */
 class Captured(
@@ -42,7 +43,7 @@ class ProgressRunner(
     ) = apply { extraEnv[key] = value }
 
     fun runCapped(cap: Long): Pair<Captured, Long> {
-        val resolved = if ('\\' in program || '/' in program) program else resolveOnPath(program) ?: program
+        val resolved = resolveExecutable(program)
         val res =
             captureWindows(
                 executable = resolved,
@@ -57,17 +58,24 @@ class ProgressRunner(
     }
 }
 
+private val LAUNCHABLE = setOf(".COM", ".EXE", ".BAT", ".CMD")
+
 private fun resolveOnPath(program: String): String? {
     val pathVar = env("PATH") ?: return null
-    val exts = (env("PATHEXT") ?: ".EXE;.CMD;.BAT;.COM").split(';').filter { it.isNotEmpty() }
-    val hasExt = '.' in (fileName(program) ?: program)
+    val exts = (env("PATHEXT") ?: ".COM;.EXE;.BAT;.CMD").split(';').filter { it.uppercase() in LAUNCHABLE }
+    // An extensionless hit is not launchable: Node ships a shell script `npx` beside `npx.cmd`.
+    val names = if (exts.any { program.endsWith(it, ignoreCase = true) }) listOf(program) else exts.map { program + it }
     return pathVar
         .split(';')
+        .map { it.removeSurrounding("\"") }
         .filter { it.isNotEmpty() }
-        .firstNotNullOfOrNull { dir ->
-            val candidates = if (hasExt) listOf(join(dir, program)) else exts.map { join(dir, program + it) }
-            candidates.firstOrNull(::isFile)
-        }
+        .firstNotNullOfOrNull { dir -> names.map { join(dir, it) }.firstOrNull(::isFile) }
+}
+
+/** The absolute path `CreateProcessW` needs for [program]: a bare name is looked up on PATH, a path is made absolute. */
+internal fun resolveExecutable(program: String): String {
+    val found = if (program.any { it == '\\' || it == '/' || it == ':' }) program else resolveOnPath(program)
+    return windowsAbsolutePath(found ?: throw IoException(IoException.Kind.NotFound, "$program: not found on PATH"))
 }
 
 fun spawnDetached(
@@ -77,7 +85,7 @@ fun spawnDetached(
     stdin: ByteArray,
 ): Boolean =
     memScoped {
-        val resolved = if ('\\' in program || '/' in program) program else resolveOnPath(program) ?: return false
+        val resolved = runCatching { resolveExecutable(program) }.getOrNull() ?: return false
         val nullSa =
             alloc<SECURITY_ATTRIBUTES>().apply {
                 nLength = sizeOf<SECURITY_ATTRIBUTES>().toUInt()
@@ -101,6 +109,7 @@ fun spawnDetached(
                     stdin = readPipe.value!!,
                     outputs = listOf(nul, nul),
                     environment = extraEnv,
+                    background = true,
                 )
             }.getOrNull()
         CloseHandle(readPipe.value)

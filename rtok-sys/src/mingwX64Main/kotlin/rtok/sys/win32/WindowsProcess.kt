@@ -88,7 +88,10 @@ internal class WindowsProcess private constructor(
             }
         }
 
-        /** Only standard handles listed in STARTUPINFOEXW may be inherited by this child. */
+        /**
+         * Only standard handles listed in STARTUPINFOEXW may be inherited by this child. A [background] child gets its own
+         * hidden console and group, so closing our console or Ctrl+C there does not take it down.
+         */
         fun startRedirected(
             executable: String,
             arguments: List<String>,
@@ -96,10 +99,12 @@ internal class WindowsProcess private constructor(
             stdin: HANDLE,
             outputs: List<HANDLE>,
             environment: Map<String, String>,
+            background: Boolean = false,
         ): WindowsProcess {
             require(outputs.size == 2)
             val commandLine = validateLaunch(executable, arguments, workingDirectory)
             val env = windowsEnvironment(environment)
+            val backgroundFlags = if (background) CREATE_NO_WINDOW or CREATE_NEW_PROCESS_GROUP else 0
             return memScoped {
                 val startup = alloc<STARTUPINFOEXW>()
                 val bytes = sizeOf<STARTUPINFOEXW>().toInt()
@@ -120,7 +125,7 @@ internal class WindowsProcess private constructor(
                             null,
                             null,
                             1,
-                            (EXTENDED_STARTUPINFO_PRESENT or CREATE_UNICODE_ENVIRONMENT).toUInt(),
+                            (EXTENDED_STARTUPINFO_PRESENT or CREATE_UNICODE_ENVIRONMENT or backgroundFlags).toUInt(),
                             env?.let { wideBuffer(it) },
                             workingDirectory,
                             startup.StartupInfo.ptr,

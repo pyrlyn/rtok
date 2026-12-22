@@ -128,36 +128,28 @@ class StreamedChild private constructor(
             args: List<String>,
         ): StreamedChild =
             memScoped {
+                val executable = resolveExecutable(program)
                 val sa =
                     alloc<SECURITY_ATTRIBUTES>().apply {
                         nLength = sizeOf<SECURITY_ATTRIBUTES>().toUInt()
                         bInheritHandle = 1
                     }
-                val nul = CreateFileW("NUL", GENERIC_READ, WIN_SHARE_ALL, sa.ptr, OPEN_EXISTING.toUInt(), FILE_ATTRIBUTE_NORMAL.toUInt(), null)!!
-                val outR = alloc<HANDLEVar>()
-                val outW = alloc<HANDLEVar>()
-                val errR = alloc<HANDLEVar>()
-                val errW = alloc<HANDLEVar>()
-                CreatePipe(outR.ptr, outW.ptr, sa.ptr, 0u)
-                CreatePipe(errR.ptr, errW.ptr, sa.ptr, 0u)
-                SetHandleInformation(outR.value, HANDLE_FLAG_INHERIT.toUInt(), 0u)
-                SetHandleInformation(errR.value, HANDLE_FLAG_INHERIT.toUInt(), 0u)
-                val proc =
-                    try {
-                        WindowsProcess.startRedirected(
-                            executable = program,
-                            arguments = args,
-                            workingDirectory = null,
-                            stdin = nul,
-                            outputs = listOf(outW.value!!, errW.value!!),
-                            environment = emptyMap(),
-                        )
-                    } finally {
-                        CloseHandle(nul)
-                        CloseHandle(outW.value)
-                        CloseHandle(errW.value)
+                val ours = ArrayList<HANDLE>()
+                val childs = ArrayList<HANDLE>()
+                var child: StreamedChild? = null
+                try {
+                    val nul = openChildStream("NUL", GENERIC_READ, sa.ptr).also { childs += it }
+                    repeat(2) {
+                        val (read, write) = pipe(sa.ptr, childReads = false)
+                        ours += read
+                        childs += write
                     }
-                StreamedChild(proc, outR.value!!, errR.value!!)
+                    val proc = WindowsProcess.startRedirected(executable, args, null, nul, childs.drop(1), emptyMap())
+                    StreamedChild(proc, ours[0], ours[1]).also { child = it }
+                } finally {
+                    childs.forEach { CloseHandle(it) }
+                    if (child == null) ours.forEach { CloseHandle(it) }
+                }
             }
 
         fun spawnDaemon(
@@ -170,21 +162,21 @@ class StreamedChild private constructor(
                         nLength = sizeOf<SECURITY_ATTRIBUTES>().toUInt()
                         bInheritHandle = 1
                     }
-                val nulIn = CreateFileW("NUL", GENERIC_READ, WIN_SHARE_ALL, sa.ptr, OPEN_EXISTING.toUInt(), FILE_ATTRIBUTE_NORMAL.toUInt(), null) ?: return null
-                val nulOut =
-                    CreateFileW("NUL", GENERIC_WRITE.toUInt(), WIN_SHARE_ALL, sa.ptr, OPEN_EXISTING.toUInt(), FILE_ATTRIBUTE_NORMAL.toUInt(), null) ?: run {
-                        CloseHandle(nulIn)
-                        return null
-                    }
-                val proc =
-                    runCatching {
-                        WindowsProcess.startRedirected(program, args, null, nulIn, listOf(nulOut, nulOut), emptyMap())
-                    }.getOrNull()
-                CloseHandle(nulIn)
-                CloseHandle(nulOut)
-                val id = proc?.pid
-                proc?.close()
-                id
+                val nul = ArrayList<HANDLE>()
+                try {
+                    nul += openChildStream("NUL", GENERIC_READ, sa.ptr)
+                    nul += openChildStream("NUL", GENERIC_WRITE.toUInt(), sa.ptr)
+                    val outputs = listOf(nul[1], nul[1])
+                    WindowsProcess
+                        .startRedirected(resolveExecutable(program), args, null, nul[0], outputs, emptyMap(), background = true)
+                        .use { it.pid }
+                } catch (_: IllegalStateException) {
+                    null // CreateProcessW refused.
+                } catch (_: IoException) {
+                    null
+                } finally {
+                    nul.forEach { CloseHandle(it) }
+                }
             }
     }
 }

@@ -262,7 +262,8 @@ jobs:
         fi
         cp README.md CHANGELOG.md "$stage/"
         cp -R plugins skills "$stage/"
-        tar -C "$RUNNER_TEMP/stage" -czf "$RUNNER_TEMP/dist/$name.tar.gz" "$name"
+        # Relative names: GNU tar on Windows reads the colon of `D:\...` as a remote host.
+        (cd "$RUNNER_TEMP/stage" && tar -czf "../dist/$name.tar.gz" "$name")
         if [[ "$TARGET" == linuxX64 ]]; then
             sudo apt-get update
             sudo apt-get install --yes --no-install-recommends rpm cpio

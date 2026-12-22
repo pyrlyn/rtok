@@ -334,8 +334,8 @@ data class Config(
 
 /**
  * Atomic write (temp + rename), parent dirs created. A symlinked file (a dotfiles checkout) is written at its target:
- * renaming over the link would leave a plain file here and the old content there. A replaced file keeps its mode: the temp file is created with
- * the umask's, and a config the user made owner-only for its tokens would turn world-readable on every `config set`.
+ * renaming over the link would leave a plain file here and the old content there. A replaced file keeps its
+ * mode; a new one is owner-only, since a config can hold tokens. The body never sits in a file more open than that.
  */
 fun writeFile(
     path: String,
@@ -344,8 +344,10 @@ fun writeFile(
     val dest = if (entryKind(path) == EntryKind.Symlink) canonicalize(path) ?: path else path
     parent(dest)?.let { createDirAll(it) }
     val tmp = "$dest.tmp-${pid()}"
-    writePrivateFile(tmp, body.encodeToByteArray())
+    val mode = fileMode(dest)
     try {
+        writePrivateFile(tmp, body.encodeToByteArray())
+        mode?.let { setFileMode(tmp, it) }
         replaceFileAtomic(tmp, dest)
     } catch (_: Throwable) {
         runCatching { removeFile(tmp) }

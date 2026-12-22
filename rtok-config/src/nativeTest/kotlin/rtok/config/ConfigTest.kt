@@ -8,6 +8,9 @@ import rtok.hook.userHomeFrom
 import rtok.sys.*
 import kotlin.test.*
 
+private const val OWNER_ONLY_MODE = 0x180 // 0600
+private const val SHARED_MODE = 0x1a4 // 0644
+
 internal fun parse(s: String): Config = Fig(listOf(Layer("default", Config().toJson()), Layer("user", Toml.parse(s)))).extract()
 
 private fun parseFile(s: String): Config = decodeConfig(Toml.parse(s)) // Figment::from(Toml::string) — no defaults layer
@@ -150,6 +153,18 @@ class ConfigTest {
         assertFails { Config.init(home, false) }
         Config.init(home, true)
         assertEquals(DEFAULT_TOML, readToString(Config.pathFor(home)))
+        removeDirAll(home)
+    }
+
+    @Test fun writeFileKeepsAReplacedFilesModeAndCreatesANewOneOwnerOnly() {
+        val home = tmpDir("mode")
+        val path = "$home/shared.toml"
+        writeFile(path, "a = 1\n")
+        assertEquals(OWNER_ONLY_MODE, fileMode(path))
+        setFileMode(path, SHARED_MODE)
+        writeFile(path, "a = 2\n")
+        assertEquals(SHARED_MODE, fileMode(path))
+        assertEquals("a = 2\n", readToString(path))
         removeDirAll(home)
     }
 

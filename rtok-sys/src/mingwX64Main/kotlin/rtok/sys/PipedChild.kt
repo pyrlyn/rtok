@@ -5,6 +5,7 @@ package rtok.sys
 import kotlinx.cinterop.*
 import platform.windows.*
 import rtok.sys.win32.WindowsProcess
+import rtok.sys.win32.windowsAbsolutePath
 import rtok.sys.winfs.*
 import kotlin.time.TimeSource
 
@@ -42,28 +43,20 @@ class PipedChild private constructor(
         head = 0
     }
 
+    /** Writes what the child's pipe takes now. When it is full the child has to read, and may be waiting for us to read first. */
     private fun flush() {
         val h = inHandle ?: return
-        while (queue.isNotEmpty()) {
+        var wrote = 1
+        while (wrote > 0 && queue.isNotEmpty()) {
             val front = queue.first()
-            val len = front.size - head
-            val wrote =
-                memScoped {
-                    val put = alloc<DWORDVar>()
-                    val ok = front.usePinned { rtok_win_WriteFile(h, it.addressOf(head), len.toUInt(), put.ptr) }
-                    if (ok == 0) -1 else put.value.toInt()
-                }
-            if (wrote <= 0) {
-                closeInput()
-                return
-            }
-            head += wrote
+            wrote = offer(h, front, head)
+            head += maxOf(wrote, 0)
             if (head >= front.size) {
                 queue.removeFirst()
                 head = 0
             }
         }
-        if (closeWhenDrained && queue.isEmpty()) closeInput()
+        if (wrote < 0 || (closeWhenDrained && queue.isEmpty())) closeInput()
     }
 
     fun awaitReadable(fd: Int): Pair<Boolean, Boolean> {
@@ -189,57 +182,96 @@ class PipedChild private constructor(
             inheritStdout: Boolean = false,
         ): PipedChild =
             memScoped {
+                // Resolved before any handle exists, so an unknown command has nothing to leak.
+                val executable = resolveExecutable(program)
                 val sa =
                     alloc<SECURITY_ATTRIBUTES>().apply {
                         nLength = sizeOf<SECURITY_ATTRIBUTES>().toUInt()
                         bInheritHandle = 1
                     }
-                val inRead = alloc<HANDLEVar>()
-                val inWrite = alloc<HANDLEVar>()
-                if (CreatePipe(inRead.ptr, inWrite.ptr, sa.ptr, 0u) == 0) throw winIoError("CreatePipe stdin")
-                SetHandleInformation(inWrite.value, HANDLE_FLAG_INHERIT.toUInt(), 0u)
-                val outRead = alloc<HANDLEVar>()
-                val outWrite = alloc<HANDLEVar>()
-                if (!inheritStdout) {
-                    if (CreatePipe(outRead.ptr, outWrite.ptr, sa.ptr, 0u) == 0) {
-                        CloseHandle(inRead.value)
-                        CloseHandle(inWrite.value)
-                        throw winIoError("CreatePipe stdout")
-                    }
-                    SetHandleInformation(outRead.value, HANDLE_FLAG_INHERIT.toUInt(), 0u)
-                }
-                val stdOut = if (inheritStdout) GetStdHandle(STD_OUTPUT_HANDLE)!! else outWrite.value!!
-                val stdErr =
-                    when {
-                        inheritStderr -> {
+                val ours = ArrayList<HANDLE>()
+                val childs = ArrayList<HANDLE>()
+                var child: PipedChild? = null
+                try {
+                    val (inRead, inWrite) = pipe(sa.ptr, childReads = true)
+                    childs += inRead
+                    ours += inWrite
+                    val mode = alloc<DWORDVar>().apply { value = PIPE_NOWAIT.toUInt() }
+                    if (SetNamedPipeHandleState(inWrite, mode.ptr, null, null) == 0) throw winIoError("non-blocking stdin pipe", GetLastError())
+                    var outRead: HANDLE? = null
+                    val stdOut =
+                        if (inheritStdout) {
+                            GetStdHandle(STD_OUTPUT_HANDLE)!!
+                        } else {
+                            val (read, write) = pipe(sa.ptr, childReads = false)
+                            childs += write
+                            ours += read
+                            outRead = read
+                            write
+                        }
+                    val stdErr =
+                        if (inheritStderr) {
                             GetStdHandle(STD_ERROR_HANDLE)!!
+                        } else {
+                            val disposition = if (stderrPath == null) OPEN_EXISTING else CREATE_ALWAYS
+                            openChildStream(stderrPath ?: "NUL", GENERIC_WRITE.toUInt(), sa.ptr, disposition.toUInt()).also { childs += it }
                         }
-
-                        stderrPath != null -> {
-                            rtok_win_CreateFileW(stderrPath, GENERIC_WRITE.toUInt(), WIN_SHARE_ALL, sa.ptr, CREATE_ALWAYS.toUInt(), FILE_ATTRIBUTE_NORMAL.toUInt())
-                                ?: throw winIoError("open stderr $stderrPath")
-                        }
-
-                        else -> {
-                            CreateFileW("NUL", GENERIC_WRITE.toUInt(), WIN_SHARE_ALL, sa.ptr, OPEN_EXISTING.toUInt(), FILE_ATTRIBUTE_NORMAL.toUInt(), null)!!
-                        }
-                    }
-                val proc =
-                    try {
+                    val proc =
                         WindowsProcess.startRedirected(
-                            executable = program,
+                            executable = executable,
                             arguments = args,
-                            workingDirectory = cwd,
-                            stdin = inRead.value!!,
+                            workingDirectory = cwd?.let(::windowsAbsolutePath),
+                            stdin = inRead,
                             outputs = listOf(stdOut, stdErr),
                             environment = extraEnv,
                         )
-                    } finally {
-                        CloseHandle(inRead.value)
-                        if (!inheritStdout) CloseHandle(outWrite.value)
-                        if (!inheritStderr) CloseHandle(stdErr)
-                    }
-                PipedChild(proc, inWrite.value, if (inheritStdout) null else outRead.value)
+                    PipedChild(proc, inWrite, outRead).also { child = it }
+                } finally {
+                    childs.forEach { CloseHandle(it) }
+                    if (child == null) ours.forEach { CloseHandle(it) }
+                }
             }
     }
+}
+
+private const val PIPE_BUFFER_BYTES = 64 * 1024
+private const val WRITE_CHUNK = 4 * 1024
+
+/** Bytes of [body] from [from] that the non-blocking pipe [h] took, 0 when it is full, -1 when it is broken. */
+private fun offer(
+    h: HANDLE,
+    body: ByteArray,
+    from: Int,
+): Int =
+    memScoped {
+        // Such a pipe takes nothing at all when a write exceeds its free space, so offer small pieces.
+        val len = minOf(body.size - from, WRITE_CHUNK)
+        val put = alloc<DWORDVar>()
+        val ok = body.usePinned { rtok_win_WriteFile(h, it.addressOf(from), len.toUInt(), put.ptr) }
+        if (ok == 0) -1 else put.value.toInt()
+    }
+
+/** An anonymous pipe as (read, write) of which only the child's end is inheritable. */
+internal fun MemScope.pipe(
+    inheritable: LPSECURITY_ATTRIBUTES,
+    childReads: Boolean,
+): Pair<HANDLE, HANDLE> {
+    val read = alloc<HANDLEVar>()
+    val write = alloc<HANDLEVar>()
+    if (CreatePipe(read.ptr, write.ptr, inheritable, PIPE_BUFFER_BYTES.toUInt()) == 0) throw winIoError("CreatePipe", GetLastError())
+    val ends = read.value!! to write.value!!
+    SetHandleInformation(if (childReads) ends.second else ends.first, HANDLE_FLAG_INHERIT.toUInt(), 0u)
+    return ends
+}
+
+/** [path] opened as an inheritable standard stream of a child. */
+internal fun openChildStream(
+    path: String,
+    access: UInt,
+    inheritable: LPSECURITY_ATTRIBUTES,
+    disposition: UInt = OPEN_EXISTING.toUInt(),
+): HANDLE {
+    val h = rtok_win_CreateFileW(path, access, WIN_SHARE_ALL, inheritable, disposition, FILE_ATTRIBUTE_NORMAL.toUInt())
+    if (h == null || h == INVALID_HANDLE_VALUE) throw winIoError("open $path")
+    return h
 }
