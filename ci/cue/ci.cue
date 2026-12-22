@@ -146,7 +146,7 @@ workflows: ci: githubactions.#Workflow & {
 				{name: "Tessera terminal backend (macOS)", run: "mise exec -- ./gradlew -Prtok.tessera=true :tui:macosArm64Test :rtok:compileKotlinMacosArm64 --console=plain"},
 			]
 		}
-		// No mingwX64 product target yet. Run the isolated WinHTTP adapter and portable scripts.
+		// No mingwX64 product target yet. Run isolated Win32 process, WinHTTP and portable script tests.
 		windows: {
 			"runs-on":         runners.windows
 			needs:             ["linux"]
@@ -156,6 +156,11 @@ workflows: ci: githubactions.#Workflow & {
 				commonSteps.checkout,
 				commonSteps.packages,
 				commonSteps.mise,
+				{name: "Win32 child process (native)", shell: "powershell", run: #"""
+					$env:KOTLIN_VERSION = mise current kotlin
+					if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+					.\gradlew.bat -p scripts/ci/windows-process-smoke win32Smoke --console=plain
+					"""#},
 				{name: "WinHTTP loopback tests", shell: "pwsh", run: "mise exec -- ./gradlew.bat --project-prop 'rtok.httpWindows=true' :http-ktor:mingwX64Test --console=plain"},
 				{name: "Script tests", shell: "bash", run: "mise run test-scripts"},
 				{name: "Windows installer (PowerShell 5.1)", shell: "powershell", run: "./scripts/test-windows-installer.ps1"},
