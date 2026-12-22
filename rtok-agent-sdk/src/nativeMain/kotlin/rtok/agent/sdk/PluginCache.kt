@@ -6,29 +6,25 @@
 
 package rtok.agent.sdk
 
-import platform.posix.LOCK_EX
-import platform.posix.LOCK_UN
-import platform.posix.O_CREAT
-import platform.posix.O_RDWR
-import platform.posix.close
-import platform.posix.open
-import platform.posix.rename
 import rtok.sys.IoException
 import rtok.sys.ProgressRunner
 import rtok.sys.Sha256
 import rtok.sys.createDirAll
 import rtok.sys.exists
-import rtok.sys.fileLock
 import rtok.sys.fileMode
 import rtok.sys.isDir
 import rtok.sys.isFile
+import rtok.sys.isWindowsHost
 import rtok.sys.join
 import rtok.sys.listDir
+import rtok.sys.lockExclusive
 import rtok.sys.pid
 import rtok.sys.readBytes
 import rtok.sys.readToString
+import rtok.sys.releaseLock
 import rtok.sys.removeDirAll
 import rtok.sys.removeFile
+import rtok.sys.replaceFileAtomic
 import rtok.sys.writeString
 import kotlin.random.Random
 
@@ -123,17 +119,11 @@ class PluginCache(
     ) {
         createDirAll(locks)
         val path = join(locks, "$hash.lock")
-        val fd = open(path, O_CREAT or O_RDWR, LOCK_FILE_MODE)
-        if (fd < 0) throw IoException(IoException.Kind.Other, "cannot open $path")
+        val fd = lockExclusive(path)
         try {
-            if (fileLock(fd, LOCK_EX) != 0) throw IoException(IoException.Kind.Other, "cannot lock $path")
-            try {
-                body()
-            } finally {
-                fileLock(fd, LOCK_UN)
-            }
+            body()
         } finally {
-            close(fd)
+            releaseLock(fd)
         }
     }
 
@@ -141,7 +131,7 @@ class PluginCache(
         from: String,
         to: String,
     ) {
-        if (rename(from, to) != 0) throw IoException(IoException.Kind.Other, "rename $from → $to failed")
+        replaceFileAtomic(from, to)
     }
 
     private fun tar(
@@ -157,8 +147,8 @@ class PluginCache(
     }
 
     companion object {
-        /** The system tar (bsdtar on macOS, GNU tar on Linux); no extra dependency. */
-        private const val TAR = "/usr/bin/tar"
+        /** The system tar (bsdtar on macOS and Windows 10+, GNU tar on Linux); no extra dependency. */
+        private val TAR = if (isWindowsHost()) "tar.exe" else "/usr/bin/tar"
 
         /** The cache every rtok process shares: `<rtokHome>/cache/plugins` (`$RTOK_HOME`, default `~/.rtok`). */
         fun under(rtokHome: String) = PluginCache(join(join(rtokHome, "cache"), "plugins"))
@@ -166,9 +156,6 @@ class PluginCache(
         private const val HEX_RADIX = 16
 
         private const val TAR_OUTPUT_CAP = 64L * 1024
-
-        /** rw-r--r-- */
-        private const val LOCK_FILE_MODE = 0x1a4
 
         /** Any of the x bits (0111). */
         private const val EXEC_BITS = 0x49

@@ -22,6 +22,7 @@ import rtok.sys.readBytes
 import rtok.sys.readLink
 import rtok.sys.removeDirAll
 import rtok.sys.removeFile
+import rtok.sys.replaceFileAtomic
 import rtok.sys.symlink
 import rtok.sys.writeBytes
 
@@ -236,9 +237,11 @@ private fun installPlugin(
         runCatching { unlinkAt(tmp) }
         throw e
     }
-    if (platform.posix.rename(tmp, dest) != 0) {
+    try {
+        replaceFileAtomic(tmp, dest)
+    } catch (e: IoException) {
         runCatching { unlinkAt(tmp) }
-        throw IoException(IoException.Kind.Other, "$dest: rename failed")
+        throw e
     }
 }
 

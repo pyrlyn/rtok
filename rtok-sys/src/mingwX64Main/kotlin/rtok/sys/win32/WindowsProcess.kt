@@ -13,6 +13,8 @@ private const val DRIVE_PATH_PREFIX_LENGTH = 3
 internal class WindowsProcess private constructor(
     private var handle: HANDLE?,
 ) : AutoCloseable {
+    val pid: Int get() = GetProcessId(checkNotNull(handle) { "Process handle is closed" }).toInt()
+
     /** Null means the child is still running after the bounded wait. Exit code is a full Win32 DWORD. */
     fun waitFor(timeoutMillis: Int): UInt? {
         require(timeoutMillis >= 0)

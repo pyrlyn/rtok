@@ -47,7 +47,7 @@ val genMigrations by tasks.registering {
         f.writeText(sb.toString())
     }
 }
-val windowsStore = providers.gradleProperty("rtok.storeWindows").orNull == "true"
+val windowsStore = providers.gradleProperty("rtok.storeWindows").orNull == "true" || providers.gradleProperty("rtok.windowsExe").orNull == "true"
 configure<KotlinMultiplatformExtension> {
     if (windowsStore) mingwX64()
     targets.withType<KotlinNativeTarget>().configureEach {

@@ -5,11 +5,6 @@
 
 package rtok.agent.sdk
 
-import kotlinx.cinterop.*
-import platform.posix.S_IFMT
-import platform.posix.S_IFREG
-import platform.posix.lstat
-import platform.posix.stat
 import rtok.sys.*
 import kotlin.random.Random
 import kotlin.time.Clock
@@ -101,11 +96,7 @@ private fun generations(
 }
 
 /** `DirEntry::file_type().is_file()`: a regular file, symlinks not followed. */
-private fun isRegular(p: String): Boolean =
-    memScoped {
-        val st = alloc<stat>()
-        lstat(p, st.ptr) == 0 && (st.st_mode.toInt() and S_IFMT) == S_IFREG
-    }
+private fun isRegular(p: String): Boolean = entryKind(p) == EntryKind.File
 
 /** `<ts>` or `<ts>-<n>` as a sortable pair. */
 internal fun generation(suffix: String): Pair<ULong, ULong>? {
@@ -135,10 +126,10 @@ internal fun backupAt(
     // An exclusive create reserves the slot, so two installs in the same second never share one generation.
     while (!reserve(bak)) bak = slot(++n)
     try {
-        // Owner-only before the body lands: a 0600 host file must not sit readable by others until the chmod below.
-        setMode(bak, OWNER_ONLY)
+        // Owner-only before the body lands: a 0600 host file must not sit readable by others until setFileMode below.
+        restrictPrivateFile(bak)
         writeBytes(bak, body)
-        fileMode(path)?.let { setMode(bak, it) }
+        fileMode(path)?.let { setFileMode(bak, it) }
     } catch (e: IoException) {
         runCatching { removeFile(bak) }
         throw e
@@ -155,17 +146,6 @@ private fun reserve(slot: String): Boolean =
         if (!exists(slot)) throw e
         false
     }
-
-private fun Int.convertMode(): platform.posix.mode_t = convert()
-
-private fun setMode(
-    path: String,
-    mode: Int,
-) {
-    if (platform.posix.chmod(path, mode.convertMode()) != 0) {
-        throw IoException(IoException.Kind.Other, "$path: chmod failed")
-    }
-}
 
 /** Write [body] to [path] when [apply] writes for [report]: backup first if asked, then an atomic replace. */
 fun write(
@@ -193,21 +173,19 @@ fun writeAtomic(
     try {
         // A file that replaces an existing one is owner-only until it gets that file's mode: written at the umask
         // default, the body of a 0600 host file would be readable by others for that long.
-        if (mode != null) {
-            createNewBytes(tmp, ByteArray(0))
-            setMode(tmp, OWNER_ONLY)
-        }
-        writeBytes(tmp, bytes)
-        mode?.let { setMode(tmp, it) }
+        val privateDest = mode != null || (exists(dest) && isOwnerOnly(dest))
+        if (privateDest) writePrivateFile(tmp, bytes) else writeBytes(tmp, bytes)
+        mode?.let { setFileMode(tmp, it) }
     } catch (e: IoException) {
         runCatching { removeFile(tmp) }
         throw e
     }
-    if (platform.posix.rename(tmp, dest) != 0) {
+    try {
+        replaceFileAtomic(tmp, dest)
+    } catch (e: IoException) {
         runCatching { removeFile(tmp) }
-        throw IoException(IoException.Kind.Other, "$dest: rename failed")
+        throw e
     }
 }
 
 private const val TMP_RADIX = 16
-private const val OWNER_ONLY = 0x180 // 0o600

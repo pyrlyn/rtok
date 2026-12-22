@@ -33,11 +33,6 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.io.readByteArray
-import platform.posix.SIGINT
-import platform.posix.SIGPIPE
-import platform.posix.SIGTERM
-import platform.posix.SIG_IGN
-import platform.posix.signal
 import rtok.http.server.BindException
 import rtok.http.server.BodySink
 import rtok.http.server.HttpServer
@@ -252,15 +247,7 @@ private class KtorWsSocket(
     }
 }
 
-/** Set by SIGINT/SIGTERM; only an atomic store happens inside the handler. */
-private val stopSignal = AtomicInt(0)
+/** Set by stop signals (SIGINT/SIGTERM on POSIX, console ctrl events on Windows); only an atomic store happens inside the handler. */
+internal val stopSignal = AtomicInt(0)
 
-@OptIn(ExperimentalForeignApi::class)
-private fun installStopSignals() {
-    stopSignal.value = 0
-    val handler = staticCFunction<Int, Unit> { stopSignal.value = 1 }
-    signal(SIGINT, handler)
-    signal(SIGTERM, handler)
-    // A client that hangs up mid-response must fail that write, not end the server for every other client.
-    signal(SIGPIPE, SIG_IGN)
-}
+internal expect fun installStopSignals()

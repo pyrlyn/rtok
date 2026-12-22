@@ -8,7 +8,6 @@ import kotlinx.cinterop.toKString
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import kotlinx.serialization.json.*
-import platform.posix.getenv
 import rtok.hook.expandWith
 import rtok.hook.homeDirFrom
 import rtok.hook.userHomeFrom
@@ -33,7 +32,7 @@ data class LoadNote(
 )
 
 /** The environment variable [k], or null. */
-fun envVar(k: String): String? = getenv(k)?.toKString()
+fun envVar(k: String): String? = rtok.sys.env(k)
 
 /** The whole rtok configuration, one section per area; see docs/config.md. */
 @Serializable
@@ -345,13 +344,11 @@ fun writeFile(
     val dest = if (entryKind(path) == EntryKind.Symlink) canonicalize(path) ?: path else path
     parent(dest)?.let { createDirAll(it) }
     val tmp = "$dest.tmp-${pid()}"
-    val mode = fileMode(dest)
-    // Narrowed while still empty, so the body never sits in a file more open than the one it replaces.
-    writeString(tmp, "")
-    mode?.let { platform.posix.chmod(tmp, it.convert()) }
-    writeString(tmp, body)
-    if (platform.posix.rename(tmp, dest) != 0) {
-        platform.posix.unlink(tmp)
+    writePrivateFile(tmp, body.encodeToByteArray())
+    try {
+        replaceFileAtomic(tmp, dest)
+    } catch (_: Throwable) {
+        runCatching { removeFile(tmp) }
         throw ConfigException("cannot write $path")
     }
 }
