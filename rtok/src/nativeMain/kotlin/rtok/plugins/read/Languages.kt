@@ -65,6 +65,9 @@ object Languages {
     /** True when [grammar] (a suffix or grammar key from `[plugins.graph.extensions]`) has tags in this build. */
     fun hasTags(key: String?): Boolean = grammarName(key) in tagged
 
+    /** References the upstream query leaves out: without them called code has no callers and is listed as dead. */
+    private val missingRefs = mapOf("c" to C_REF, "swift" to SWIFT_REF, "php" to PHP_REF)
+
     /** Tags and locals query sources rtok compiles for [grammarName]. */
     fun queries(grammarName: String): Pair<String, String>? {
         val g = treeSitter.grammar(grammarName) ?: return null
@@ -77,7 +80,7 @@ object Languages {
             "python" -> upstream + PYTHON_IMPORT to ""
             "dart" -> upstream + DART_IMPORT to locals
             "go" -> upstream + GO_IMPORT to ""
-            "c", "java", "swift", "php" -> upstream to ""
+            "c", "java", "swift", "php" -> upstream + missingRefs[grammarName].orEmpty() to ""
             "ruby" -> upstream to locals
             "kotlin" -> KOTLIN_TAGS to ""
             "c_sharp" -> CSHARP_TAGS to ""
@@ -172,14 +175,59 @@ internal const val KOTLIN_TAGS = """
 (class_declaration name: (identifier) @name) @definition.class
 (object_declaration name: (identifier) @name) @definition.class
 (function_declaration name: (identifier) @name) @definition.function
+(call_expression . (identifier) @name) @reference.call
+(call_expression . (navigation_expression (identifier) @name .)) @reference.call
+(navigation_expression . (identifier) @name
+    (#match? @name "^[A-Z]")) @reference.class
+(infix_expression . (_) . (identifier) @name) @reference.call
+(callable_reference (identifier) @name .) @reference.call
+(user_type (identifier) @name) @reference.type
 """
 
-/** tree-sitter-c-sharp gates its tags query behind a build flag in Rust; same patterns here. */
+/** The upstream C query has definitions only. */
+internal const val C_REF = """
+(call_expression function: (identifier) @name) @reference.call
+(call_expression function: (field_expression field: (field_identifier) @name)) @reference.call
+"""
+
+/** The upstream Swift query has definitions only. */
+internal const val SWIFT_REF = """
+(call_expression . (simple_identifier) @name) @reference.call
+(call_expression . (navigation_expression suffix: (navigation_suffix suffix: (simple_identifier) @name))) @reference.call
+(navigation_expression target: (simple_identifier) @name
+    (#match? @name "^[A-Z]")) @reference.class
+(user_type (type_identifier) @name) @reference.type
+"""
+
+/** The upstream PHP query sees only qualified names; plain calls, `new` and type names are `name` nodes. */
+internal const val PHP_REF = """
+(function_call_expression function: (name) @name) @reference.call
+(nullsafe_member_call_expression name: (name) @name) @reference.call
+(object_creation_expression (name) @name) @reference.class
+(scoped_call_expression scope: (name) @name) @reference.class
+(base_clause (name) @name) @reference.class
+(named_type (name) @name) @reference.type
+"""
+
+/** The definitions of the upstream C# query, and calls and type names, which upstream covers only in part. */
 internal const val CSHARP_TAGS = """
 (class_declaration name: (identifier) @name) @definition.class
 (interface_declaration name: (identifier) @name) @definition.interface
 (method_declaration name: (identifier) @name) @definition.method
 (namespace_declaration name: (identifier) @name) @definition.module
+(invocation_expression function: (identifier) @name) @reference.call
+(invocation_expression function: (generic_name (identifier) @name)) @reference.call
+(invocation_expression function: (member_access_expression name: (identifier) @name)) @reference.call
+(invocation_expression function: (member_access_expression name: (generic_name (identifier) @name))) @reference.call
+(member_binding_expression name: (identifier) @name) @reference.call
+(member_access_expression expression: (identifier) @name
+    (#match? @name "^[A-Z]")) @reference.class
+(object_creation_expression type: (identifier) @name) @reference.class
+(object_creation_expression type: (generic_name (identifier) @name)) @reference.class
+(base_list (identifier) @name) @reference.class
+(variable_declaration type: (identifier) @name) @reference.type
+(parameter type: (identifier) @name) @reference.type
+(type_argument_list (identifier) @name) @reference.type
 """
 
 /** T52.5 / T663: type positions, path segments and calls inside macro token trees. */

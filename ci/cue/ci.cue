@@ -73,7 +73,7 @@ commonSteps: {
 	// Rust (wasm demo guest for the WASM plugin tests) comes from this pin too, not a separate action.
 	mise: {
 		uses: actionPins.mise.ref
-		with: steps.#With & {version: "2026.12.5"}
+		with: steps.#With & {version: "2026.12.8"}
 	}
 	konanCache: steps.#Cache & {
 		with: {
