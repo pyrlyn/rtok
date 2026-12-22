@@ -14,6 +14,7 @@ cmake = "4.5.1"                   # native C builds (tree-sitter grammars, zstd)
 ninja = "1.13.2"
 tree-sitter = "0.27.3"            # tree-sitter CLI: regenerates grammar parser.c where needed
 cue = "0.18.0"                    # CUE CLI: ci/cue -> .github/workflows/ci.yml (mise run ci:gen)
+conan = "2.33.0"                  # builds static FTS5 sqlite3 for pyrlyn.kit:db-native on Windows (mingwX64)
 
 # Smart runs (scripts/smart.py): FULL or AFFECTED, decided from the git diff; see AGENTS.md.
 [tasks.test-smart]

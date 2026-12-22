@@ -45,7 +45,9 @@ wire, humantime, globset, strict JSON, the Zstd interface and native decoder,
 and the tree-sitter interface. Windows CI runs those opt-in `mingwX64Test`
 suites (plus `compileKotlinMingwX64` for `:zstd` and `:treesitter`) after the
 Win32 smoke build; this is still not the full `:rtok` (`rtok.exe`) dependency
-graph.
+graph. Adding `-Prtok.storeWindows=true` (alongside `-Prtok.sysWindows=true` and
+`-Prtok.windowsLibraries=true`) enables `:rtok-store:mingwX64Test` backed by
+`pyrlyn.kit:db-native` (static FTS5-enabled SQLite built via Conan).
 
 ## How it works
 Two test styles live side by side in every module, configured once in the root `build.gradle.kts`

@@ -35,12 +35,16 @@ One file per store area, as extension functions on `Store` (`Agents.kt`, `Messag
 
 The SQLite binding is an adapter: the store talks only to `db.Db` / `Row` (`pyrlyn.kit:db` from
 pyrlyn-kit). The CLI and test suites call `installStoreDatabaseDriver()` in `:rtok-store`.
-The existing macOS/Linux targets keep `pyrlyn.kit:db-room`; the Windows target selects
-`pyrlyn.kit:db-native` from the same pinned composite, with statically linked FTS5-enabled SQLite.
+The existing macOS/Linux targets keep `pyrlyn.kit:db-room`; the opt-in Windows target
+(`-Prtok.storeWindows=true`) selects `pyrlyn.kit:db-native` from the same pinned composite, with
+statically linked FTS5-enabled SQLite built via Conan (`conan = "2.33.0"` in `mise.toml`).
 The driver selection does not change the files, SQL, PRAGMAs, or migration sequence.
 The Room adapter splits scripts into statements while keeping trigger bodies, quotes and comments whole;
-the Windows adapter runs SQLite scripts through SQLite's C API. The Windows CLI and store still need
-native acceptance of migrations, FTS5, WAL and reopening an existing database before release.
+the Windows adapter runs SQLite scripts through SQLite's C API. On Windows, private directories,
+database/WAL/SHM files, and archived bodies use protected owner-only DACLs (`advapi32` SDDL),
+and atomic archive replacement uses `MoveFileExW` with a POSIX-semantics `SetFileInformationByHandle`
+fallback. Full `rtok.exe` CLI packaging is not yet enabled; `:rtok-store:mingwX64Test` verifies
+the Windows store suite itself on CI.
 
 `NoteFiles.kt` uses SQLDelight 2.4.1 generated queries from
 `rtok-store/src/commonMain/sqldelight/rtok/store/queries/NoteFiles.sq` through

@@ -38,7 +38,12 @@ configure<KotlinMultiplatformExtension> {
     }
 
     targets.withType<KotlinNativeTarget>().configureEach {
-        if (konanTarget.family == Family.MINGW) return@configureEach
+        if (konanTarget.family == Family.MINGW) {
+            compilations.getByName("main").cinterops.maybeCreate("win_fs").apply {
+                definitionFile.set(project.file("src/nativeInterop/cinterop/win_fs.def"))
+            }
+            return@configureEach
+        }
         val target = this
         val cap = target.name.replaceFirstChar(Char::uppercase)
         val libDir = layout.buildDirectory.dir("native/${target.name}")

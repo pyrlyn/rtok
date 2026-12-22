@@ -47,7 +47,9 @@ val genMigrations by tasks.registering {
         f.writeText(sb.toString())
     }
 }
+val windowsStore = providers.gradleProperty("rtok.storeWindows").orNull == "true"
 configure<KotlinMultiplatformExtension> {
+    if (windowsStore) mingwX64()
     targets.withType<KotlinNativeTarget>().configureEach {
         val windows = konanTarget == KonanTarget.MINGW_X64
         compilations.named("main") {
@@ -56,6 +58,11 @@ configure<KotlinMultiplatformExtension> {
                 dependencies {
                     implementation(if (windows) "pyrlyn.kit:db-native" else "pyrlyn.kit:db-room")
                 }
+            }
+        }
+        compilations.named("test") {
+            defaultSourceSet.apply {
+                if (!windows) kotlin.srcDir("src/roomTest/kotlin")
             }
         }
     }

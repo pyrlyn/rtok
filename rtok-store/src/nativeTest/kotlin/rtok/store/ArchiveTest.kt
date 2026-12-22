@@ -1,16 +1,11 @@
 package rtok.store
 
 import db.*
-import kotlinx.cinterop.toKString
-import platform.posix.getenv
-import platform.posix.link
-import platform.posix.unlink
 import rtok.sys.*
 import kotlin.test.*
 import kotlin.time.TimeSource
 
 /** Port of tests_archive.rs. */
-@OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
 class ArchiveTest {
     private fun b(s: String) = s.encodeToByteArray()
 
@@ -65,7 +60,7 @@ class ArchiveTest {
     @Test fun archiveSummariesAreStoredOncePerVersionAndPurgedWithTheArchive() {
         val dir = tmpDir("t385")
         val (s, arch) = seedOneSpilledCall(dir)
-        val id = arch.substringAfterLast('/')
+        val id = fileName(arch)!!
         assertNull(s.archiveSummary(id, "v1"))
         assertTrue(s.putArchiveSummary(id, "v1", "first"))
         assertFalse(s.putArchiveSummary(id, "v1", "second"))
@@ -145,7 +140,7 @@ class ArchiveTest {
         val s1 = Store.open("$dir/rtok.db")
         val body = b("same-bytes")
         val sha = s1.putArchive("a", body, dir)
-        unlink("$dir/$sha")
+        removeFile("$dir/$sha")
         val s2 = Store.openWith("$dir/rtok.db", LockWait(0, 1, 0))
         val raw = rawDb("$dir/rtok.db")
         raw.exec("BEGIN IMMEDIATE")
@@ -408,7 +403,7 @@ class ArchiveTest {
         val cols: List<Pair<String, String>>,
     )
 
-    private fun fixture(name: String) = readToString("${getenv("RTOK_FIXTURES")!!.toKString()}/$name")
+    private fun fixture(name: String) = readToString("${env("RTOK_FIXTURES")!!}/$name")
 
     private fun schemaTables(): List<SchemaTable> {
         val lines = fixture("schema.rs").lines().map { it.trim() }.iterator()
@@ -529,7 +524,7 @@ class ArchiveTest {
         val dir = tmpDir("t324-atomic")
         val sha = hexSha256(b("complete body"))
         writeString("$dir/$sha", "trunc")
-        link("$dir/$sha", "$dir/reader-view")
+        createHardLink("$dir/$sha", "$dir/reader-view")
         val (path, created) = writeArchiveFile(dir, sha, b("complete body"))
         assertFalse(created)
         assertEquals("complete body", readToString(path))

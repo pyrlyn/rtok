@@ -32,7 +32,7 @@ fun readLink(p: String): String? =
     }
 
 /** `os::unix::fs::symlink(target, link)`. */
-fun symlink(
+actual fun symlink(
     target: String,
     link: String,
 ) {

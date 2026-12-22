@@ -71,7 +71,7 @@ class StoreTest {
                 .start()
         val release =
             w.execute(kotlin.native.concurrent.TransferMode.SAFE, { holder }) { h ->
-                platform.posix.usleep(1_200_000u)
+                sleepMillis(1_200)
                 h.exec("COMMIT")
                 h.close()
             }
