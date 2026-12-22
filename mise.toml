@@ -2,7 +2,7 @@
 # Kotlin libraries and klibs stay in Gradle (Maven Central); the build system is Gradle.
 # Keep `gradle` in step with gradle/wrapper/gradle-wrapper.properties.
 
-min_version = "2026.11.14"
+min_version = "2026.12.8"
 
 [tools]
 java = "temurin-25.0.5+8.0.LTS"   # JDK for Gradle and the Kotlin daemon
