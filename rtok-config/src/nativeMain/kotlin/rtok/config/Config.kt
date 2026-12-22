@@ -334,21 +334,23 @@ data class Config(
 }
 
 /**
- * Atomic write (temp + rename), parent dirs created. A replaced file keeps its mode: the temp file is created with
+ * Atomic write (temp + rename), parent dirs created. A symlinked file (a dotfiles checkout) is written at its target:
+ * renaming over the link would leave a plain file here and the old content there. A replaced file keeps its mode: the temp file is created with
  * the umask's, and a config the user made owner-only for its tokens would turn world-readable on every `config set`.
  */
 fun writeFile(
     path: String,
     body: String,
 ) {
-    parent(path)?.let { createDirAll(it) }
-    val tmp = "$path.tmp-${pid()}"
-    val mode = fileMode(path)
+    val dest = if (entryKind(path) == EntryKind.Symlink) canonicalize(path) ?: path else path
+    parent(dest)?.let { createDirAll(it) }
+    val tmp = "$dest.tmp-${pid()}"
+    val mode = fileMode(dest)
     // Narrowed while still empty, so the body never sits in a file more open than the one it replaces.
     writeString(tmp, "")
     mode?.let { platform.posix.chmod(tmp, it.convert()) }
     writeString(tmp, body)
-    if (platform.posix.rename(tmp, path) != 0) {
+    if (platform.posix.rename(tmp, dest) != 0) {
         platform.posix.unlink(tmp)
         throw ConfigException("cannot write $path")
     }

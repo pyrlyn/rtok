@@ -14,7 +14,6 @@ internal class WindowsCapture(
     val dropped: Long,
 )
 
-
 private const val CAPTURE_CHUNK = 64 * 1024
 private const val AFTER_EXIT_MILLIS = 200
 private const val REAP_MILLIS = 5_000
@@ -35,7 +34,8 @@ internal fun captureWindows(
     require(timeoutMillis == null || timeoutMillis >= 0)
     return ChildStreams().use { streams ->
         streams.open(stdinFile)
-        WindowsProcess.startRedirected(executable, arguments, workingDirectory, streams.inputHandle, streams.childOutputs, environment)
+        WindowsProcess
+            .startRedirected(executable, arguments, workingDirectory, streams.inputHandle, streams.childOutputs, environment)
             .use { child ->
                 streams.closeChildHandles()
                 collectOutput(child, streams.parentOutputs, cap, timeoutMillis)
@@ -52,34 +52,37 @@ private class ChildStreams : AutoCloseable {
     val childOutputs: List<HANDLE> get() = writers
     val parentOutputs: List<OutputPipe> get() = readers.map(::OutputPipe)
 
-    fun open(path: String?) = memScoped {
-        val attributes = alloc<SECURITY_ATTRIBUTES>()
-        attributes.nLength = sizeOf<SECURITY_ATTRIBUTES>().toUInt()
-        attributes.lpSecurityDescriptor = null
-        attributes.bInheritHandle = 1
-        repeat(2) { openPipe(attributes.ptr) }
-        val handle = CreateFileW(
-            path ?: "NUL",
-            GENERIC_READ,
-            (FILE_SHARE_READ or FILE_SHARE_WRITE).toUInt(),
-            attributes.ptr,
-            OPEN_EXISTING.toUInt(),
-            FILE_ATTRIBUTE_NORMAL.toUInt(),
-            null,
-        )
-        if (handle == null || handle == INVALID_HANDLE_VALUE) win32Failure("CreateFileW(stdin)")
-        input = handle
-    }
+    fun open(path: String?) =
+        memScoped {
+            val attributes = alloc<SECURITY_ATTRIBUTES>()
+            attributes.nLength = sizeOf<SECURITY_ATTRIBUTES>().toUInt()
+            attributes.lpSecurityDescriptor = null
+            attributes.bInheritHandle = 1
+            repeat(2) { openPipe(attributes.ptr) }
+            val handle =
+                CreateFileW(
+                    path ?: "NUL",
+                    GENERIC_READ,
+                    (FILE_SHARE_READ or FILE_SHARE_WRITE).toUInt(),
+                    attributes.ptr,
+                    OPEN_EXISTING.toUInt(),
+                    FILE_ATTRIBUTE_NORMAL.toUInt(),
+                    null,
+                )
+            if (handle == null || handle == INVALID_HANDLE_VALUE) win32Failure("CreateFileW(stdin)")
+            input = handle
+        }
 
-    private fun openPipe(attributes: CPointer<SECURITY_ATTRIBUTES>) = memScoped {
-        val read = alloc<CPointerVarOf<HANDLE>>()
-        val write = alloc<CPointerVarOf<HANDLE>>()
-        if (CreatePipe(read.ptr, write.ptr, attributes, 0u) == 0) win32Failure("CreatePipe")
-        val parent = checkNotNull(read.value)
-        readers.add(parent)
-        writers.add(checkNotNull(write.value))
-        if (SetHandleInformation(parent, HANDLE_FLAG_INHERIT.toUInt(), 0u) == 0) win32Failure("SetHandleInformation")
-    }
+    private fun openPipe(attributes: CPointer<SECURITY_ATTRIBUTES>) =
+        memScoped {
+            val read = alloc<CPointerVarOf<HANDLE>>()
+            val write = alloc<CPointerVarOf<HANDLE>>()
+            if (CreatePipe(read.ptr, write.ptr, attributes, 0u) == 0) win32Failure("CreatePipe")
+            val parent = checkNotNull(read.value)
+            readers.add(parent)
+            writers.add(checkNotNull(write.value))
+            if (SetHandleInformation(parent, HANDLE_FLAG_INHERIT.toUInt(), 0u) == 0) win32Failure("SetHandleInformation")
+        }
 
     fun closeChildHandles() {
         writers.forEach { CloseHandle(it) }
@@ -123,12 +126,15 @@ private fun collectOutput(
                     child.terminate()
                     child.waitFor(REAP_MILLIS)
                 }
-            }
+            }.getOrNull()
         }
     }
 }
 
-private class OutputCollector(private val pipes: List<OutputPipe>, private var budget: Int) {
+private class OutputCollector(
+    private val pipes: List<OutputPipe>,
+    private var budget: Int,
+) {
     private var dropped = 0L
 
     fun pump(): Int {
@@ -153,39 +159,42 @@ private class OutputCollector(private val pipes: List<OutputPipe>, private var b
     fun result(code: UInt) = WindowsCapture(pipes[0].bytes(), pipes[1].bytes(), code, dropped)
 }
 
-private class OutputPipe(private val handle: HANDLE) {
+private class OutputPipe(
+    private val handle: HANDLE,
+) {
     var open = true
         private set
     private val chunks = mutableListOf<ByteArray>()
     private val buffer = ByteArray(CAPTURE_CHUNK)
 
-    fun take(budget: Int): Int = memScoped {
-        if (!open) return 0
-        val available = alloc<DWORDVar>()
-        if (PeekNamedPipe(handle, null, 0u, null, available.ptr, null) == 0) {
-            val error = GetLastError()
-            if (error == ERROR_BROKEN_PIPE.toUInt() || error == ERROR_PIPE_NOT_CONNECTED.toUInt()) {
-                open = false
-                return 0
+    fun take(budget: Int): Int =
+        memScoped {
+            if (!open) return 0
+            val available = alloc<DWORDVar>()
+            if (PeekNamedPipe(handle, null, 0u, null, available.ptr, null) == 0) {
+                val error = GetLastError()
+                if (error == ERROR_BROKEN_PIPE.toUInt() || error == ERROR_PIPE_NOT_CONNECTED.toUInt()) {
+                    open = false
+                    return 0
+                }
+                error("PeekNamedPipe failed with Win32 error $error")
             }
-            error("PeekNamedPipe failed with Win32 error $error")
-        }
-        val requested = minOf(available.value, buffer.size.toUInt())
-        if (requested == 0u) return 0
-        val read = alloc<DWORDVar>()
-        if (buffer.usePinned { ReadFile(handle, it.addressOf(0), requested, read.ptr, null) } == 0) {
-            val error = GetLastError()
-            if (error == ERROR_BROKEN_PIPE.toUInt() || error == ERROR_PIPE_NOT_CONNECTED.toUInt()) {
-                open = false
-                return 0
+            val requested = minOf(available.value, buffer.size.toUInt())
+            if (requested == 0u) return 0
+            val read = alloc<DWORDVar>()
+            if (buffer.usePinned { ReadFile(handle, it.addressOf(0), requested, read.ptr, null) } == 0) {
+                val error = GetLastError()
+                if (error == ERROR_BROKEN_PIPE.toUInt() || error == ERROR_PIPE_NOT_CONNECTED.toUInt()) {
+                    open = false
+                    return 0
+                }
+                error("ReadFile failed with Win32 error $error")
             }
-            error("ReadFile failed with Win32 error $error")
+            val n = read.value.toInt()
+            val keep = minOf(n, budget)
+            if (keep > 0) chunks.add(buffer.copyOf(keep))
+            n
         }
-        val n = read.value.toInt()
-        val keep = minOf(n, budget)
-        if (keep > 0) chunks.add(buffer.copyOf(keep))
-        n
-    }
 
     fun bytes(): ByteArray {
         val result = ByteArray(chunks.sumOf { it.size })

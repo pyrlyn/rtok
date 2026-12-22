@@ -34,11 +34,16 @@ import kotlin.concurrent.Volatile
 import kotlin.time.TimeSource
 import io.ktor.client.HttpClient as Ktor
 
-/** The platform engine (Darwin / Curl). */
+/** Platform engine: Darwin on Apple, Curl on Linux, WinHttp on Windows. */
 internal expect fun platformEngine(): HttpClientEngine
 
 /** Whether the platform engine applies [HttpSettings.socketTimeoutMs] on its own. */
 internal expect val engineEnforcesSocketTimeout: Boolean
+
+internal expect fun isPlatformReadTimeout(
+    engine: HttpClientEngine,
+    error: Exception,
+): Boolean
 
 class KtorHttp(
     settings: HttpSettings,
@@ -220,6 +225,9 @@ class KtorHttp(
         } catch (e: HttpException) {
             throw e
         } catch (e: Exception) {
+            if (isPlatformReadTimeout(engine, e)) {
+                throw HttpException(HttpException.Kind.SocketTimeout, "socket timeout: ${req.url}", e)
+            }
             throw HttpException(HttpException.Kind.Io, "${req.url}: ${e.message}", e)
         }
 

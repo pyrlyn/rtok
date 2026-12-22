@@ -43,7 +43,7 @@ fun buildZstdFor(target: KotlinNativeTarget): TaskProvider<Exec> {
         workingDir(projectDir)
         val cc = CrossCc.forTarget(target.konanTarget.name)
         val flags = listOf("-DZSTD_DISABLE_ASM", "-DZSTD_MULTITHREAD=0", "-DZSTD_LEGACY_SUPPORT=0", "-Ibuild/vendor/lib", "-Ibuild/vendor/lib/common")
-        val o = out.asFile.path
+        val o = out.asFile.invariantSeparatorsPath
         commandLine(
             "sh",
             "-c",
