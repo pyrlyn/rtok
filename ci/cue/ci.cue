@@ -7,10 +7,10 @@ import (
 	"github.com/pyrlyn/ci/steps"
 )
 
-// Runners. macos-15 is Apple Silicon; Intel macOS is not supported.
+// Runners. macos-26 is Apple Silicon; Intel macOS is not supported.
 runners: {
 	linux:   "ubuntu-latest"
-	macos:   "macos-15"
+	macos:   "macos-26"
 	windows: "windows-latest"
 }
 
