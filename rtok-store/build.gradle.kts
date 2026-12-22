@@ -38,7 +38,7 @@ val genMigrations by tasks.registering {
                 .replace("\n", "\\n")
                 .replace("\r", "\\r")
         val sb = StringBuilder("// GENERATED from migrations/ — do not edit.\npackage rtok.store\n\n")
-        dirs.forEachIndexed { i, d -> sb.append("private const val M$i: String = \"${esc(File(d, "up.sql").readText())}\"\n") }
+        dirs.forEachIndexed { i, d -> sb.append("private const val M$i: String = \"${esc(File(d, "up.sql").readText().replace("\r\n", "\n"))}\"\n") }
         sb.append("\ninternal val EMBEDDED_MIGRATIONS: List<Pair<String, String>> = listOf(\n")
         dirs.forEachIndexed { i, d -> sb.append("    \"${d.name}\" to M$i,\n") }
         sb.append(")\n")
@@ -85,3 +85,6 @@ val storeFixtures =
         .dir("src/nativeTest/fixtures")
         .asFile.absolutePath
 tasks.withType<org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeTest>().configureEach { environment("RTOK_FIXTURES", storeFixtures) }
+tasks.withType<org.gradle.api.tasks.testing.AbstractTestTask>().matching { it.name == "mingwX64Test" }.configureEach {
+    testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+}
