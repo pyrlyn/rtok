@@ -1,5 +1,6 @@
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
+import org.jetbrains.kotlin.konan.target.KonanTarget
 
 plugins { id("app.cash.sqldelight") version "2.4.1" }
 
@@ -47,6 +48,17 @@ val genMigrations by tasks.registering {
     }
 }
 configure<KotlinMultiplatformExtension> {
+    targets.withType<KotlinNativeTarget>().configureEach {
+        val windows = konanTarget == KonanTarget.MINGW_X64
+        compilations.named("main") {
+            defaultSourceSet.apply {
+                if (!windows) kotlin.srcDir("src/roomMain/kotlin")
+                dependencies {
+                    implementation(if (windows) "pyrlyn.kit:db-native" else "pyrlyn.kit:db-room")
+                }
+            }
+        }
+    }
     sourceSets.commonMain {
         kotlin.srcDir(genMigrations.map { genDir.get() })
         dependencies {
@@ -60,8 +72,7 @@ configure<KotlinMultiplatformExtension> {
 }
 // schema.rs + schema_snapshot.txt copied from the Rust crate: the drift test checks the Kotlin-migrated
 // database against the same golden files, so both builds keep one on-disk schema.
-// Tests run on the same adapter the app installs; store code itself sees only rtok.db.
-configure<KotlinMultiplatformExtension> { sourceSets.commonTest.dependencies { implementation("pyrlyn.kit:db-room") } }
+// Tests install the same platform adapter as the CLI; store queries only use db.Db.
 val storeFixtures =
     layout.projectDirectory
         .dir("src/nativeTest/fixtures")
