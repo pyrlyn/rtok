@@ -40,6 +40,8 @@ internal expect fun platformEngine(): HttpClientEngine
 /** Whether the platform engine applies [HttpSettings.socketTimeoutMs] on its own. */
 internal expect val engineEnforcesSocketTimeout: Boolean
 
+internal expect fun isPlatformReadTimeout(engine: HttpClientEngine, error: Exception): Boolean
+
 class KtorHttp(
     settings: HttpSettings,
     /** A caller-supplied engine is taken over and closed by [close]: Ktor's `manageEngine=false` never closes it. */
@@ -220,6 +222,9 @@ class KtorHttp(
         } catch (e: HttpException) {
             throw e
         } catch (e: Exception) {
+            if (isPlatformReadTimeout(engine, e)) {
+                throw HttpException(HttpException.Kind.SocketTimeout, "socket timeout: ${req.url}", e)
+            }
             throw HttpException(HttpException.Kind.Io, "${req.url}: ${e.message}", e)
         }
 

@@ -24,6 +24,7 @@ import rtok.http.StreamedResponse
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
@@ -93,6 +94,19 @@ class WinHttpLoopbackTest {
                 }
             }
         }
+
+    @Test
+    fun restrictsNativeTimeoutCodeToBodyReadFailures() {
+        val code = "Error 12002 (0x80072ee2)"
+        assertTrue(hasWinHttpReadTimeoutCode("Failed to query data length: Localized timeout. $code"))
+        assertTrue(hasWinHttpReadTimeoutCode("Failed to read response data: Localized timeout. $code"))
+        assertFalse(hasWinHttpReadTimeoutCode("Failed to send request: Timeout. $code"))
+        assertFalse(hasWinHttpReadTimeoutCode("Failed to query data length: $code. Error 12030 (0x80072efe)"))
+        assertFalse(hasWinHttpReadTimeoutCode("Failed to query data length: Timeout. $code trailing"))
+        assertTrue(hasWinHttpReadTimeoutCode("Failed to read response data: Перевищено час очікування. $code"))
+        assertFalse(hasWinHttpReadTimeoutCode("Failed to read response data: Timeout. Error 12002 (0x80072efe)"))
+        assertFalse(hasWinHttpReadTimeoutCode(null))
+    }
 
     @Test
     fun mapsSyntheticConnectTimeout() =
