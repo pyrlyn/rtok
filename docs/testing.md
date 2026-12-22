@@ -42,12 +42,17 @@ not enable a Windows executable in `:rtok`. For Windows x64 C-library work,
 defaults remain unchanged. Enable the first group of portable libraries' MinGW
 variants with `-Prtok.windowsLibraries=true`: plugin SDK, shaping, provider
 wire, humantime, globset, strict JSON, the Zstd interface and native decoder,
-and the tree-sitter interface. Windows CI runs those opt-in `mingwX64Test`
-suites (plus `compileKotlinMingwX64` for `:zstd` and `:treesitter`) after the
-Win32 smoke build; this is still not the full `:rtok` (`rtok.exe`) dependency
-graph. Adding `-Prtok.storeWindows=true` (alongside `-Prtok.sysWindows=true` and
+and the tree-sitter interface. Windows CI runs those opt-in `mingwX64Test` suites (plus `compileKotlinMingwX64`
+for `:zstd` and `:treesitter`) after the Win32 smoke build. Adding
+`-Prtok.storeWindows=true` (alongside `-Prtok.sysWindows=true` and
 `-Prtok.windowsLibraries=true`) enables `:rtok-store:mingwX64Test` backed by
-`pyrlyn.kit:db-native` (static FTS5-enabled SQLite built via Conan).
+`pyrlyn.kit:db-native` (static FTS5-enabled SQLite built via Conan). Passing
+`-Prtok.windowsExe=true` enables the full `mingwX64` dependency graph and builds
+`:rtok:linkDebugExecutableMingwX64` (`rtok.exe`). Windows CI then runs
+`scripts/ci/verify-windows-exe.ps1` against that built `rtok.exe` to verify PE
+headers, `--version`, `--help`, isolated CLI/SQLite persistence, MCP stdio
+`initialize`/`tools/list`, and PowerShell 5.1 installer install/update/checksum
+rejection using an archive built from the CI executable.
 
 ## How it works
 Two test styles live side by side in every module, configured once in the root `build.gradle.kts`

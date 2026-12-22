@@ -14,7 +14,7 @@ class MiseInstallContractTest(unittest.TestCase):
         with (ROOT / "docs/mise-install.toml").open("rb") as source:
             tool = tomllib.load(source)["tools"]["github:pyrlyn/rtok"]
         self.assertEqual("latest", tool["version"])
-        targets = {"macos-arm64": "macosArm64", "linux-x64": "linuxX64"}
+        targets = {"macos-arm64": "macosArm64", "linux-x64": "linuxX64", "windows-x64": "mingwX64"}
         workflow = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
         matrix = set(re.findall(r"(?m)^ +target: '([^']+)'$", workflow))
         self.assertEqual(set(targets.values()), matrix)
