@@ -146,11 +146,11 @@ jobs:
       name: 'Apply release bump'
       run: 'git apply "$RUNNER_TEMP/bump/bump.patch"'
     - id: 'step-4'
-      uses: jdx/mise-action@6be3c7ed4c21d4f76b208d351d95aac273ebb76d # v5.2.4
+      uses: 'jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd'
       with:
-        version: '2026.12.5'
+        version: '2026.12.8'
     - id: 'step-5'
-      uses: 'gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb'
+      uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       with:
         cache-read-only: 'true'
     - id: 'step-6'
@@ -213,11 +213,11 @@ jobs:
       name: 'Apply release bump'
       run: 'git apply "$RUNNER_TEMP/bump/bump.patch"'
     - id: 'step-4'
-      uses: jdx/mise-action@6be3c7ed4c21d4f76b208d351d95aac273ebb76d # v5.2.4
+      uses: 'jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd'
       with:
-        version: '2026.12.5'
+        version: '2026.12.8'
     - id: 'step-5'
-      uses: 'gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb'
+      uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       with:
         cache-read-only: 'true'
     - id: 'step-6'

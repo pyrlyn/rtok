@@ -61,7 +61,7 @@ fun JobBuilder<*>.setUp() {
     )
     uses(action = downloadArtifact(bumpArtifact))
     run(name = "Apply release bump", command = "git apply $bumpPatch")
-    uses(action = pinned("jdx", "mise-action", "6be3c7ed4c21d4f76b208d351d95aac273ebb76d", mapOf("version" to "2026.12.5"))) // v5.2.4
+    uses(action = pinned("jdx", "mise-action", "ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd", mapOf("version" to "2026.12.8"))) // v5.6.1
     uses(action = pinned("gradle", "actions/setup-gradle", "e8fca55a592a1b6a1217db26eec54c8faaf5aceb", mapOf("cache-read-only" to "true"))) // v6.5.0
     uses(
         action =

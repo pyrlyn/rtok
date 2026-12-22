@@ -8,7 +8,7 @@ set -euo pipefail
 annotate_pins() {
   local yaml="$1"
   local pin_file="$root/scripts/ci/.annotate-pins.json"
-  (cd "$shared_dir" && cue export ./steps -e '#Actions' --out json) > "$pin_file"
+  (cd "$cue_dir" && cue export . -e actionPins --out json) > "$pin_file"
   python3 "$root/scripts/ci/annotate-action-pins.py" "$pin_file" "$yaml"
   rm -f "$pin_file"
 }
