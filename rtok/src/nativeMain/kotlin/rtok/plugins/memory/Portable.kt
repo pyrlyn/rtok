@@ -130,11 +130,12 @@ object Import {
                     .noteBodies()
                     .map(::sha)
                     .toHashSet()
-            val keys =
-                cx.store
-                    .listNotes(null, true)
-                    .map { Triple(it.project, it.kind, it.title) }
-                    .toHashSet()
+            val local = cx.store.listExportNotes(null)
+            val keys = local.associateTo(HashMap()) { Triple(it.project, it.kind, it.title) to it.id }
+            val bodies = local.associateTo(HashMap()) { sha(it.body) to it.id }
+            // The exporting store's ids, as the ids those notes have here: `superseded_by` is written in the former.
+            val ids = HashMap<Int?, Int?>()
+            val links = ArrayList<Pair<Int, Int?>>()
             var ins = 0u
             var skip = 0u
             var bad = 0u
@@ -155,19 +156,28 @@ object Import {
                 val h = sha(body)
                 val key = Triple(row.project, row.kind, title)
                 if (h in seen || key in keys) {
+                    ids[row.id] = keys[key] ?: bodies[h]
                     skip++
                     continue
                 }
-                val stored = dryRun || cx.store.insertPortableNoteIfAbsent(PortableNote(row.project, row.kind, title, body, row.id, row.ts, row.retired, row.supersededBy, row.pinned)) != null
-                if (stored) {
+                val stored = if (dryRun) DRY_ID else cx.store.insertPortableNoteIfAbsent(PortableNote(row.project, row.kind, title, body, row.id, row.ts, row.retired, row.supersededBy, row.pinned))
+                if (stored != null) {
                     seen += h
-                    keys += key
+                    keys[key] = stored
+                    bodies[h] = stored
+                    ids[row.id] = stored
+                    links += stored to row.supersededBy
                     ins++
                 } else {
                     skip++
                 }
             }
+            // After the loop: a note is replaced by a later one, whose id here is not known when its own line is read.
+            val moved = links.filter { (_, by) -> by != null && ids[by] != by }
+            if (!dryRun) moved.forEach { (id, by) -> cx.store.setNoteSupersededBy(id, ids[by]) }
             Report(ins, skip, bad)
         }
     }
+
+    private const val DRY_ID = 0
 }

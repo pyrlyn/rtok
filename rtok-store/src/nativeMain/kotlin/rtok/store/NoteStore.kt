@@ -45,23 +45,37 @@ fun Store.insertNoteIfAbsent(
         it.queryOne("INSERT OR IGNORE INTO notes (project, kind, title, body) VALUES (?, ?, ?, ?) RETURNING id", project, kind, title, body) { r -> r.int(0) }
     }
 
-/** An imported note keeps its id, ts, retired, superseded_by and pinned when the export had them. */
+/**
+ * An imported note keeps its id, ts, retired, superseded_by and pinned when the export had them. Ids are per store, so
+ * one another note already holds here gives way to a fresh one: null means only that `(project, kind, title)` exists.
+ */
 fun Store.insertPortableNoteIfAbsent(n: PortableNote): Int? {
     val portable = n.id != null || n.ts != null || n.retired != null || n.supersededBy != null || (n.pinned ?: 0) != 0
     if (!portable) return insertNoteIfAbsent(n.project, n.kind, n.title, n.body)
     val cols = ArrayList<String>()
     val vals = ArrayList<Any?>()
-    n.id?.let {
-        cols += "id"
-        vals += it
-    }
     n.ts?.let {
         cols += "ts"
         vals += it
     }
     cols += listOf("project", "kind", "title", "body", "retired", "superseded_by", "pinned")
     vals.addAll(listOf(n.project, n.kind, n.title, n.body, n.retired, n.supersededBy, n.pinned ?: 0))
-    return conn { it.queryOne("INSERT OR IGNORE INTO notes (${cols.joinToString(", ")}) VALUES (${inList(cols.size)}) RETURNING id", *vals.toTypedArray()) { r -> r.int(0) } }
+
+    fun insert(
+        db: Db,
+        c: List<String>,
+        v: List<Any?>,
+    ): Int? = db.queryOne("INSERT OR IGNORE INTO notes (${c.joinToString(", ")}) VALUES (${inList(c.size)}) RETURNING id", *v.toTypedArray()) { r -> r.int(0) }
+    return conn { db -> n.id?.let { insert(db, cols + "id", vals + it) } ?: insert(db, cols, vals) }
+}
+
+/** Point the retired note [id] at the note that replaced it, or at none. */
+fun Store.setNoteSupersededBy(
+    id: Int,
+    supersededBy: Int?,
+) = conn {
+    it.execute("UPDATE notes SET superseded_by = ? WHERE id = ?", supersededBy, id)
+    Unit
 }
 
 /** Insert or replace the body of `(project, kind, title)`; `(id, existed)`. A changed body keeps its old version. */

@@ -51,6 +51,14 @@ class SyncTest {
         assertFalse(Sync.hasBlock(got))
     }
 
+    @Test fun syncAndRemoveGiveBackTheSameFile() {
+        val block = Sync.render(listOf(1 to "x"), 10_000u, ::est)
+        for (file in listOf("# mine\n", "# mine\n\n", "")) {
+            assertEquals(file, Sync.splice(Sync.splice(file, block), null))
+        }
+        assertEquals("pre\npost\n", Sync.splice("pre\n$block\npost\n", null))
+    }
+
     @Test fun vfsBudgetTrimsFromTheEnd() {
         val b = Sync.render(NOTES, 65u, ::est)
         assertTrue("3 pinned-high" in b)

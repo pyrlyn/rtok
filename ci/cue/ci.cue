@@ -63,7 +63,7 @@ commonSteps: {
 	// Installs every tool in mise.toml (JDK, Kotlin, Gradle, Python, Rust, CMake, Ninja, tree-sitter, CUE),
 	// so CI and developers build with the same versions; mise-action caches the installs.
 	// Rust (wasm demo guest for the WASM plugin tests) comes from this pin too, not a separate action.
-	mise: steps.#MiseInstall & {with: version: "2026.12.5"}
+	mise: steps.#MiseInstall & {with: version: "2026.12.8"}
 	konanCache: steps.#Cache & {
 		with: {
 			path:           "~/.konan"
@@ -147,6 +147,25 @@ workflows: ci: githubactions.#Workflow & {
 				commonSteps.mise,
 				{name: "WinHTTP loopback tests", shell: "pwsh", run: "mise exec -- ./gradlew.bat --project-prop 'rtok.httpWindows=true' :http-ktor:mingwX64Test --console=plain"},
 				{name: "Script tests", shell: "bash", run: "mise run test-scripts"},
+				{name: "Windows installer (PowerShell 5.1)", shell: "powershell", run: "./scripts/test-windows-installer.ps1"},
+				{name: "Windows installer (CMD launcher)", shell: "cmd", run: #"""
+					@echo off
+					setlocal
+					call scripts\install-windows.bat -?
+					if errorlevel 1 exit /b 1
+					set "fixture=%RUNNER_TEMP%\RTOK installer smoke"
+					mkdir "%fixture%"
+					if errorlevel 1 exit /b 1
+					copy /y "scripts\install-windows.bat" "%fixture%\install-windows.bat" >nul
+					if errorlevel 1 exit /b 1
+					>"%fixture%\install-windows.ps1" echo param^([switch]$AddToPath^)
+					>>"%fixture%\install-windows.ps1" echo if ^($AddToPath^) { exit 23 }
+					>>"%fixture%\install-windows.ps1" echo exit 31
+					call "%fixture%\install-windows.bat" -AddToPath
+					if not "%ERRORLEVEL%"=="23" exit /b 1
+					echo PASS Windows CMD launcher forwarded the argument and returned 23
+					exit /b 0
+					"""#},
 			]
 		}
 		gate: {
