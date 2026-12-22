@@ -52,6 +52,14 @@ _konanCacheKey: "konan-${{ runner.os }}-"
 
 // Action pins and the step shapes come from the shared module github.com/pyrlyn/ci (package steps);
 // what each step does here (which repo, which cache key) is rtok's own.
+// Keep the local mise-action pin until the shared module publishes v5.6.1.
+actionPins: {
+	for name, pin in steps.#Actions if name != "mise" {
+		"\(name)": pin
+	}
+	mise: steps.#Pin & {repo: "jdx/mise-action", sha: "ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd", tag: "v5.6.1"}
+}
+
 commonSteps: {
 	checkout: steps.#Checkout
 	packages: steps.#Checkout & {
@@ -63,7 +71,10 @@ commonSteps: {
 	// Installs every tool in mise.toml (JDK, Kotlin, Gradle, Python, Rust, CMake, Ninja, tree-sitter, CUE),
 	// so CI and developers build with the same versions; mise-action caches the installs.
 	// Rust (wasm demo guest for the WASM plugin tests) comes from this pin too, not a separate action.
-	mise: steps.#MiseInstall & {with: version: "2026.12.8"}
+	mise: {
+		uses: actionPins.mise.ref
+		with: steps.#With & {version: "2026.12.8"}
+	}
 	konanCache: steps.#Cache & {
 		with: {
 			path:           "~/.konan"
