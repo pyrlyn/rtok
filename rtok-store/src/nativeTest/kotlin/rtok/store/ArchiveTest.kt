@@ -492,7 +492,7 @@ class ArchiveTest {
                 if (!(tyOk && pkOk && nnOk)) out += "${t.name}.$name: schema.rs `$ty` pk=$wantPk vs live `${c[1]}` notnull=${c[2]} pk=${c[3]}"
             }
         }
-        val want = fixture("schema_snapshot.txt")
+        val want = fixture("schema_snapshot.txt").replace("\r\n", "\n")
         if (live != want) out += "sqlite_master drifted from schema_snapshot.txt\n--- want\n$want--- live\n$live"
         return out
     }
