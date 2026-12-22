@@ -4,10 +4,46 @@
 // and linked via cinterop `staticLibraries` (docs/experiments/binary-split.md).
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
+import org.jetbrains.kotlin.konan.target.Family
 
 val cDir = layout.projectDirectory.dir("src/nativeInterop/c")
+val windowsSys = providers.gradleProperty("rtok.sysWindows").orNull == "true"
 configure<KotlinMultiplatformExtension> {
+    if (windowsSys) {
+        mingwX64()
+        applyDefaultHierarchyTemplate()
+        // The existing OS files implement POSIX. Create an explicit boundary for the
+        // Windows target without changing the existing macOS/Linux source on default builds.
+        val nativeMain = sourceSets.getByName("nativeMain")
+        val nativeTest = sourceSets.getByName("nativeTest")
+        val posixSystemMain =
+            sourceSets.create("posixSystemMain") {
+                dependsOn(nativeMain)
+                kotlin.srcDir("src/nativeMain/kotlin")
+            }
+        val posixSystemTest =
+            sourceSets.create("posixSystemTest") {
+                dependsOn(nativeTest)
+                kotlin.srcDir("src/nativeTest/kotlin")
+            }
+        nativeMain.kotlin.setSrcDirs(emptyList<String>())
+        nativeTest.kotlin.setSrcDirs(emptyList<String>())
+        // The intermediate source sets own the POSIX expect/actual declarations.
+        sourceSets
+            .matching { it.name == "macosMain" || it.name == "linuxMain" }
+            .configureEach { dependsOn(posixSystemMain) }
+        sourceSets
+            .matching { it.name == "macosTest" || it.name == "linuxTest" }
+            .configureEach { dependsOn(posixSystemTest) }
+    }
+
     targets.withType<KotlinNativeTarget>().configureEach {
+        if (konanTarget.family == Family.MINGW) {
+            compilations.getByName("main").cinterops.maybeCreate("win_fs").apply {
+                definitionFile.set(project.file("src/nativeInterop/cinterop/win_fs.def"))
+            }
+            return@configureEach
+        }
         val target = this
         val cap = target.name.replaceFirstChar(Char::uppercase)
         val libDir = layout.buildDirectory.dir("native/${target.name}")

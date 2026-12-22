@@ -1,0 +1,292 @@
+package = rtok.sys.winfs
+linkerOpts = -ladvapi32
+---
+// Header-only Win32 filesystem and ACL wrappers capturing GetLastError() immediately in C,
+// before Kotlin/Native GC safepoints can overwrite the thread's last-error slot.
+#ifndef UNICODE
+#define UNICODE
+#endif
+#ifndef _UNICODE
+#define _UNICODE
+#endif
+#ifndef _WIN32_WINNT
+#define _WIN32_WINNT 0x0601
+#endif
+#include <windows.h>
+#include <sddl.h>
+#include <aclapi.h>
+#include <stddef.h>
+
+static __thread DWORD rtok_win_err;
+
+static inline DWORD rtok_win_last_error(void) { return rtok_win_err; }
+
+#define RTOK_WIN_KEEP(call) do { __typeof__(call) r_ = (call); rtok_win_err = GetLastError(); return r_; } while (0)
+
+static inline HANDLE rtok_win_CreateFileW(
+    LPCWSTR name,
+    DWORD access,
+    DWORD share,
+    LPSECURITY_ATTRIBUTES sa,
+    DWORD disposition,
+    DWORD flags
+) {
+    RTOK_WIN_KEEP(CreateFileW(name, access, share, sa, disposition, flags, NULL));
+}
+
+static inline BOOL rtok_win_CreateDirectoryW(LPCWSTR name, LPSECURITY_ATTRIBUTES sa) {
+    RTOK_WIN_KEEP(CreateDirectoryW(name, sa));
+}
+
+static inline BOOL rtok_win_DeleteFileW(LPCWSTR name) { RTOK_WIN_KEEP(DeleteFileW(name)); }
+static inline BOOL rtok_win_RemoveDirectoryW(LPCWSTR name) { RTOK_WIN_KEEP(RemoveDirectoryW(name)); }
+static inline DWORD rtok_win_GetFileAttributesW(LPCWSTR name) { RTOK_WIN_KEEP(GetFileAttributesW(name)); }
+static inline BOOL rtok_win_SetFileAttributesW(LPCWSTR name, DWORD attrs) { RTOK_WIN_KEEP(SetFileAttributesW(name, attrs)); }
+static inline BOOL rtok_win_ReadFile(HANDLE h, LPVOID buf, DWORD size, LPDWORD got) {
+    RTOK_WIN_KEEP(ReadFile(h, buf, size, got, NULL));
+}
+static inline BOOL rtok_win_WriteFile(HANDLE h, LPCVOID buf, DWORD size, LPDWORD put) {
+    RTOK_WIN_KEEP(WriteFile(h, buf, size, put, NULL));
+}
+static inline BOOL rtok_win_FlushFileBuffers(HANDLE h) { RTOK_WIN_KEEP(FlushFileBuffers(h)); }
+static inline BOOL rtok_win_MoveFileExW(LPCWSTR from, LPCWSTR to, DWORD flags) {
+    RTOK_WIN_KEEP(MoveFileExW(from, to, flags));
+}
+static inline BOOL rtok_win_CreateHardLinkW(LPCWSTR link, LPCWSTR target) {
+    RTOK_WIN_KEEP(CreateHardLinkW(link, target, NULL));
+}
+static inline BOOLEAN rtok_win_CreateSymbolicLinkW(LPCWSTR link, LPCWSTR target, DWORD flags) {
+    RTOK_WIN_KEEP(CreateSymbolicLinkW(link, target, flags));
+}
+static inline HANDLE rtok_win_FindFirstFileW(LPCWSTR pattern, LPWIN32_FIND_DATAW found) {
+    RTOK_WIN_KEEP(FindFirstFileW(pattern, found));
+}
+static inline BOOL rtok_win_FindNextFileW(HANDLE find, LPWIN32_FIND_DATAW found) {
+    RTOK_WIN_KEEP(FindNextFileW(find, found));
+}
+static inline BOOL rtok_win_GetFileInformationByHandle(HANDLE h, LPBY_HANDLE_FILE_INFORMATION info) {
+    RTOK_WIN_KEEP(GetFileInformationByHandle(h, info));
+}
+static inline DWORD rtok_win_GetFinalPathNameByHandleW(HANDLE h, LPWSTR buf, DWORD size) {
+    RTOK_WIN_KEEP(GetFinalPathNameByHandleW(h, buf, size, 0));
+}
+static inline DWORD rtok_win_GetFullPathNameW(LPCWSTR name, DWORD size, LPWSTR buf) {
+    RTOK_WIN_KEEP(GetFullPathNameW(name, size, buf, NULL));
+}
+static inline DWORD rtok_win_GetEnvironmentVariableW(LPCWSTR name, LPWSTR buf, DWORD size) {
+    RTOK_WIN_KEEP(GetEnvironmentVariableW(name, buf, size));
+}
+static inline DWORD rtok_win_GetTempPathW(DWORD size, LPWSTR buf) {
+    RTOK_WIN_KEEP(GetTempPathW(size, buf));
+}
+static inline DWORD rtok_win_GetFileType(HANDLE h) {
+    RTOK_WIN_KEEP(GetFileType(h));
+}
+
+// POSIX-semantics rename fallback when MoveFileExW returns ERROR_ACCESS_DENIED because another process has `to` open.
+#ifndef FILE_RENAME_FLAG_REPLACE_IF_EXISTS
+#define FILE_RENAME_FLAG_REPLACE_IF_EXISTS 0x1
+#endif
+#ifndef FILE_RENAME_FLAG_POSIX_SEMANTICS
+#define FILE_RENAME_FLAG_POSIX_SEMANTICS 0x2
+#endif
+#define RTOK_FILE_RENAME_INFO_EX ((FILE_INFO_BY_HANDLE_CLASS) 22)
+
+static inline BOOL rtok_win_rename_posix(LPCWSTR from, LPCWSTR to) {
+    DWORD full = GetFullPathNameW(to, 0, NULL, NULL);
+    if (full == 0) { rtok_win_err = GetLastError(); return FALSE; }
+    DWORD name = (full - 1) * sizeof(WCHAR);
+    DWORD size = (DWORD) offsetof(FILE_RENAME_INFO, FileName) + name + sizeof(WCHAR);
+    FILE_RENAME_INFO* info = (FILE_RENAME_INFO*) HeapAlloc(GetProcessHeap(), HEAP_ZERO_MEMORY, size);
+    if (info == NULL) { rtok_win_err = ERROR_NOT_ENOUGH_MEMORY; return FALSE; }
+    BOOL ok = FALSE;
+    if (GetFullPathNameW(to, full, info->FileName, NULL) == full - 1) {
+        *(DWORD*) info = FILE_RENAME_FLAG_REPLACE_IF_EXISTS | FILE_RENAME_FLAG_POSIX_SEMANTICS;
+        info->FileNameLength = name;
+        HANDLE h = CreateFileW(
+            from,
+            DELETE,
+            FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+            NULL,
+            OPEN_EXISTING,
+            FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_BACKUP_SEMANTICS,
+            NULL
+        );
+        if (h != INVALID_HANDLE_VALUE) {
+            ok = SetFileInformationByHandle(h, RTOK_FILE_RENAME_INFO_EX, info, size);
+            rtok_win_err = GetLastError();
+            CloseHandle(h);
+        } else {
+            rtok_win_err = GetLastError();
+        }
+    } else {
+        rtok_win_err = GetLastError();
+    }
+    HeapFree(GetProcessHeap(), 0, info);
+    return ok;
+}
+
+// Builds a heap-allocated current-user SID. Caller frees with HeapFree(GetProcessHeap(), 0, sid).
+static inline PSID rtok_win_current_user_sid(void) {
+    HANDLE token = NULL;
+    if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &token)) {
+        rtok_win_err = GetLastError();
+        return NULL;
+    }
+    DWORD needed = 0;
+    GetTokenInformation(token, TokenUser, NULL, 0, &needed);
+    if (needed == 0) {
+        rtok_win_err = GetLastError();
+        CloseHandle(token);
+        return NULL;
+    }
+    TOKEN_USER* user = (TOKEN_USER*) HeapAlloc(GetProcessHeap(), 0, needed);
+    if (user == NULL) {
+        rtok_win_err = ERROR_NOT_ENOUGH_MEMORY;
+        CloseHandle(token);
+        return NULL;
+    }
+    PSID copy = NULL;
+    if (GetTokenInformation(token, TokenUser, user, needed, &needed)) {
+        DWORD sidLen = GetLengthSid(user->User.Sid);
+        copy = (PSID) HeapAlloc(GetProcessHeap(), 0, sidLen);
+        if (copy == NULL) {
+            rtok_win_err = ERROR_NOT_ENOUGH_MEMORY;
+        } else if (!CopySid(sidLen, copy, user->User.Sid)) {
+            rtok_win_err = GetLastError();
+            HeapFree(GetProcessHeap(), 0, copy);
+            copy = NULL;
+        }
+    } else {
+        rtok_win_err = GetLastError();
+    }
+    HeapFree(GetProcessHeap(), 0, user);
+    CloseHandle(token);
+    return copy;
+}
+
+// Builds a protected owner-only security descriptor via SDDL (caller frees with LocalFree).
+// inheritForDir != 0 uses "D:P(A;OICI;FA;;;<sid>)", otherwise "D:P(A;;FA;;;<sid>)".
+static inline PSECURITY_DESCRIPTOR rtok_win_owner_only_sd(int inheritForDir) {
+    PSID sid = rtok_win_current_user_sid();
+    if (sid == NULL) return NULL;
+    LPWSTR sidStr = NULL;
+    if (!ConvertSidToStringSidW(sid, &sidStr)) {
+        rtok_win_err = GetLastError();
+        HeapFree(GetProcessHeap(), 0, sid);
+        return NULL;
+    }
+    HeapFree(GetProcessHeap(), 0, sid);
+    const WCHAR* prefix = inheritForDir ? L"D:P(A;OICI;FA;;;" : L"D:P(A;;FA;;;";
+    size_t pLen = wcslen(prefix);
+    size_t sLen = wcslen(sidStr);
+    size_t total = (pLen + sLen + 2) * sizeof(WCHAR);
+    LPWSTR sddl = (LPWSTR) HeapAlloc(GetProcessHeap(), 0, total);
+    if (sddl == NULL) {
+        rtok_win_err = ERROR_NOT_ENOUGH_MEMORY;
+        LocalFree(sidStr);
+        return NULL;
+    }
+    memcpy(sddl, prefix, pLen * sizeof(WCHAR));
+    memcpy(sddl + pLen, sidStr, sLen * sizeof(WCHAR));
+    sddl[pLen + sLen] = L')';
+    sddl[pLen + sLen + 1] = L'\0';
+    LocalFree(sidStr);
+    PSECURITY_DESCRIPTOR sd = NULL;
+    if (!ConvertStringSecurityDescriptorToSecurityDescriptorW(sddl, SDDL_REVISION_1, &sd, NULL)) {
+        rtok_win_err = GetLastError();
+        HeapFree(GetProcessHeap(), 0, sddl);
+        return NULL;
+    }
+    HeapFree(GetProcessHeap(), 0, sddl);
+    return sd;
+}
+
+// Applies an arbitrary SDDL DACL (with protected flag if requested in SDDL) to `path`. Returns 0 on success or Win32 error code.
+static inline DWORD rtok_win_apply_sddl(LPCWSTR path, LPCWSTR sddl) {
+    PSECURITY_DESCRIPTOR sd = NULL;
+    if (!ConvertStringSecurityDescriptorToSecurityDescriptorW(sddl, SDDL_REVISION_1, &sd, NULL)) {
+        return GetLastError();
+    }
+    BOOL present = FALSE;
+    BOOL defaulted = FALSE;
+    PACL dacl = NULL;
+    DWORD err = ERROR_SUCCESS;
+    SECURITY_DESCRIPTOR_CONTROL ctrl = 0;
+    DWORD rev = 0;
+    if (!GetSecurityDescriptorControl(sd, &ctrl, &rev) || !GetSecurityDescriptorDacl(sd, &present, &dacl, &defaulted) || !present || dacl == NULL) {
+        err = GetLastError();
+        if (err == ERROR_SUCCESS) err = ERROR_INVALID_SECURITY_DESCR;
+    } else {
+        SECURITY_INFORMATION info = DACL_SECURITY_INFORMATION | ((ctrl & SE_DACL_PROTECTED) ? PROTECTED_DACL_SECURITY_INFORMATION : UNPROTECTED_DACL_SECURITY_INFORMATION);
+        err = SetNamedSecurityInfoW((LPWSTR) path, SE_FILE_OBJECT, info, NULL, NULL, dacl, NULL);
+    }
+    LocalFree(sd);
+    rtok_win_err = err;
+    return err;
+}
+
+// Sets protected owner-only DACL on `path` (directory or regular file; caller already checks reparse point).
+static inline DWORD rtok_win_set_owner_only(LPCWSTR path, int inheritForDir) {
+    PSECURITY_DESCRIPTOR sd = rtok_win_owner_only_sd(inheritForDir);
+    if (sd == NULL) return rtok_win_err ? rtok_win_err : ERROR_ACCESS_DENIED;
+    BOOL present = FALSE;
+    BOOL defaulted = FALSE;
+    PACL dacl = NULL;
+    DWORD err = ERROR_SUCCESS;
+    if (!GetSecurityDescriptorDacl(sd, &present, &dacl, &defaulted) || !present || dacl == NULL) {
+        err = GetLastError();
+        if (err == ERROR_SUCCESS) err = ERROR_INVALID_SECURITY_DESCR;
+    } else {
+        err = SetNamedSecurityInfoW(
+            (LPWSTR) path,
+            SE_FILE_OBJECT,
+            DACL_SECURITY_INFORMATION | PROTECTED_DACL_SECURITY_INFORMATION,
+            NULL,
+            NULL,
+            dacl,
+            NULL
+        );
+    }
+    LocalFree(sd);
+    rtok_win_err = err;
+    return err;
+}
+
+// Returns 1 if `path` has a protected DACL with exactly one ACCESS_ALLOWED ACE for the current user SID granting FILE_ALL_ACCESS;
+// returns 0 if accessible to anyone else / unprotected; returns -1 on OS error (error saved in rtok_win_err).
+static inline int rtok_win_is_owner_only(LPCWSTR path) {
+    PSECURITY_DESCRIPTOR sd = NULL;
+    PACL dacl = NULL;
+    DWORD err = GetNamedSecurityInfoW((LPWSTR) path, SE_FILE_OBJECT, DACL_SECURITY_INFORMATION, NULL, NULL, &dacl, NULL, &sd);
+    if (err != ERROR_SUCCESS) {
+        rtok_win_err = err;
+        return -1;
+    }
+    int result = 0;
+    SECURITY_DESCRIPTOR_CONTROL ctrl = 0;
+    DWORD rev = 0;
+    if (GetSecurityDescriptorControl(sd, &ctrl, &rev) && (ctrl & SE_DACL_PROTECTED) && dacl != NULL) {
+        ACL_SIZE_INFORMATION info;
+        if (GetAclInformation(dacl, &info, sizeof(info), AclSizeInformation) && info.AceCount == 1) {
+            LPVOID acePtr = NULL;
+            if (GetAce(dacl, 0, &acePtr)) {
+                ACE_HEADER* header = (ACE_HEADER*) acePtr;
+                if (header->AceType == ACCESS_ALLOWED_ACE_TYPE) {
+                    ACCESS_ALLOWED_ACE* allow = (ACCESS_ALLOWED_ACE*) acePtr;
+                    PSID me = rtok_win_current_user_sid();
+                    if (me != NULL) {
+                        if (EqualSid((PSID) &allow->SidStart, me) && (allow->Mask & FILE_ALL_ACCESS) == FILE_ALL_ACCESS) {
+                            result = 1;
+                        }
+                        HeapFree(GetProcessHeap(), 0, me);
+                    } else {
+                        result = -1;
+                    }
+                }
+            }
+        }
+    }
+    LocalFree(sd);
+    return result;
+}

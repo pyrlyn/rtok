@@ -2,7 +2,6 @@
 package rtok.store
 
 import db.*
-import platform.posix.unlink
 import rtok.sys.*
 import rtok.sys.isUnwalkableRoot
 
@@ -99,7 +98,7 @@ fun Store.purgeCallsOlderThan(days: Long): Int {
                 db.execute("DELETE FROM calls WHERE ts < ?", cutoff) to doomed.map { it.second }
             }
         }
-    for (p in paths) unlink(p)
+    for (p in paths) runCatching { removeFile(p) }
     return n
 }
 

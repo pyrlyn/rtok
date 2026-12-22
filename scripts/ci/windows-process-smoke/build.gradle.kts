@@ -14,6 +14,7 @@ val rtokSys = rootDir.resolve("../../../rtok-sys/src")
 kotlin.sourceSets.named("mingwX64Main") {
     kotlin.srcDir(rtokSys.resolve("commonMain/kotlin/rtok/sys/win32"))
     kotlin.srcDir(rtokSys.resolve("mingwX64Main/kotlin/rtok/sys/win32"))
+    kotlin.exclude("WindowsPath.kt")
 }
 
 tasks.register<Exec>("win32Smoke") {
