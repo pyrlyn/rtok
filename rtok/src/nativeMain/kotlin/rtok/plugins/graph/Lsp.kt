@@ -235,7 +235,7 @@ object Lsp : LspBackend {
         while (true) {
             pickDef(s.request("workspace/symbol", query(name)), name, s.root)?.let { return it }
             if (deadline.hasPassedNow()) return null
-            platform.posix.usleep((POLL_MS * 1000).toUInt())
+            rtok.sys.sleepMillis(POLL_MS)
         }
     }
 
@@ -597,7 +597,7 @@ object Lsp : LspBackend {
                     if (text.isNotEmpty()) Tally.hit(root, "", listOf(path))
                     return@with finish(cx, "outline", t0, text.trimEnd().toString())
                 }
-                platform.posix.usleep((POLL_MS * 1000).toUInt())
+                rtok.sys.sleepMillis(POLL_MS)
             }
             @Suppress("UNREACHABLE_CODE")
             ""

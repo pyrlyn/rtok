@@ -245,7 +245,7 @@ private fun <T> withMessages(
 ): T = Store.open(cfg.core.dbPath).use { s -> agentCall { body(s, AgentMessages(s, ::envVar, ::currentDir)) } }
 
 @OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
-private fun envVar(k: String) = platform.posix.getenv(k)?.toKString()
+private fun envVar(k: String) = rtok.sys.env(k)
 
 private fun currentDir() = runCatching { rtok.sys.cwd() }.getOrNull()
 

@@ -18,6 +18,9 @@ import rtok.http.HttpRequest
 import rtok.http.HttpResponse
 import rtok.store.TaskId
 import rtok.sys.ProgressRunner
+import rtok.sys.env
+import rtok.sys.sleepMillis
+import rtok.sys.unixNow
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
@@ -95,7 +98,7 @@ fun token(
     cli: List<String>,
 ): String =
     try {
-        tokenWith({ platform.posix.getenv(it)?.toKString() }, vars, cli)
+        tokenWith(::env, vars, cli)
     } catch (e: TaskException) {
         val how = if (cli.isEmpty()) "set ${vars.joinToString(" or ")}" else "set ${vars.joinToString(" or ")} or run `${cli.joinToString(" ")}`"
         bail("$adapter: no token; $how (${e.message})")
@@ -137,7 +140,7 @@ class RemoteHttp(
     private val client: HttpClient,
     private val headers: List<Pair<String, String>>,
     private val gap: Duration,
-    private val now: () -> Long = { platform.posix.time(null) },
+    private val now: () -> Long = { unixNow() },
 ) : AutoCloseable {
     val base = base.trimEnd('/')
     private var lastWrite: TimeMark? = null
@@ -212,7 +215,7 @@ class RemoteHttp(
 }
 
 private fun sleep(d: Duration) {
-    if (d.isPositive()) platform.posix.usleep(d.inWholeMicroseconds.coerceAtMost(UInt.MAX_VALUE.toLong()).toUInt())
+    if (d.isPositive()) sleepMillis(d.inWholeMilliseconds.coerceAtLeast(1L))
 }
 
 /** `%`-encode a query value (RFC 3986 unreserved kept). */

@@ -24,13 +24,14 @@ import rtok.sys.createDirAll
 import rtok.sys.exists
 import rtok.sys.readToString
 import rtok.sys.removeFile
+import rtok.sys.sleepMillis
 import rtok.sys.tryLockExclusive
 import kotlin.time.Duration
 import kotlin.time.TimeSource
 import pyrlyn.taskboard.Task as LibTask
 import pyrlyn.taskboard.TaskId as LibId
 
-private const val LOCK_POLL_US = 5_000u
+private const val LOCK_POLL_MS = 5L
 
 /**
  * A [Store] over [adapter], with the engine's state in [stateDir] (under the main checkout's `.rtok/taskboard/`), so a
@@ -52,7 +53,7 @@ internal class AdapterStore(
         var fd = tryLockExclusive("$stateDir/.lock")
         while (fd == null) {
             if (start.elapsedNow() >= timeout) throw BoardException(BoardError.Busy())
-            platform.posix.usleep(LOCK_POLL_US)
+            sleepMillis(LOCK_POLL_MS)
             fd = tryLockExclusive("$stateDir/.lock")
         }
         return DiskGuard(fd).use {

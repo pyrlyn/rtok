@@ -16,6 +16,6 @@ val TUI =
     ) { inv ->
         val tick = inv.value("tick-secs")?.let { it.toULongOrNull() ?: throw CliFailure("invalid value '$it' for '--tick-secs <TICK_SECS>'") }
         val cfg = Config.loadWith(inv.configFile, Layers.tuiFlags(inv.value("tab"), tick))
-        rtok.tui.checkTty(platform.posix.isatty(0) == 1, platform.posix.isatty(1) == 1)?.let { throw CliFailure(it) }
+        rtok.tui.checkTty(rtok.sys.isTty(0), rtok.sys.isTty(1))?.let { throw CliFailure(it) }
         rtok.tui.run(cfg)
     }

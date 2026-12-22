@@ -2,14 +2,10 @@
 // plugin state, `describe`/`grouped`/`texts`, `reach` and the answer `notice`. The checker loop is HealthCheck.kt.
 package rtok.plugins.graph
 
-import kotlinx.cinterop.*
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
-import platform.posix.localtime_r
-import platform.posix.time_tVar
-import platform.posix.tm
 import rtok.plugin.Runtime
 import rtok.plugin.sdk.Ctx
 import rtok.store.Project
@@ -17,6 +13,7 @@ import rtok.store.Store
 import rtok.store.projectByRoot
 import rtok.store.projectLinks
 import rtok.store.projects
+import rtok.sys.Zone
 
 @Serializable
 enum class AlertKind(
@@ -82,14 +79,9 @@ object Alerts {
             .sortedWith(compareBy<Alert> { it.kind }.thenBy { it.root })
     }
 
-    @OptIn(ExperimentalForeignApi::class)
-    fun hhmm(ts: Long): String =
-        memScoped {
-            val t = alloc<time_tVar>()
-            t.value = ts
-            val out = alloc<tm>()
-            if (localtime_r(t.ptr, out.ptr) == null) "?" else "${out.tm_hour.toString().padStart(2, '0')}:${out.tm_min.toString().padStart(2, '0')}"
-        }
+    fun hhmm(ts: Long): String = Zone.system().hms(ts).take(HHMM_LEN)
+
+    private const val HHMM_LEN = 5
 
     /** One line per kind: projects hit by the same problem at once read as one line. */
     fun describe(
