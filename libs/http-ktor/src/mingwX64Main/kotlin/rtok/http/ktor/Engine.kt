@@ -9,8 +9,10 @@ internal actual fun platformEngine(): HttpClientEngine = WinHttp.create()
 /** WinHttp passes the socket timeout to WinHttpSetTimeouts as the native receive timeout. */
 internal actual val engineEnforcesSocketTimeout: Boolean = true
 
-internal actual fun isPlatformReadTimeout(engine: HttpClientEngine, error: Exception): Boolean =
-    engine.config is WinHttpClientEngineConfig && hasWinHttpReadTimeoutCode(error.message)
+internal actual fun isPlatformReadTimeout(
+    engine: HttpClientEngine,
+    error: Exception,
+): Boolean = engine.config is WinHttpClientEngineConfig && hasWinHttpReadTimeoutCode(error.message)
 
 // Ktor 3.6.0's internal WinHttpExceptions.kt formats the captured WinHTTP code into the message;
 // the native body channel may lose its original exception type. Match the engine's invariant

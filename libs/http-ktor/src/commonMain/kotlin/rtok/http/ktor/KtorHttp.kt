@@ -40,7 +40,10 @@ internal expect fun platformEngine(): HttpClientEngine
 /** Whether the platform engine applies [HttpSettings.socketTimeoutMs] on its own. */
 internal expect val engineEnforcesSocketTimeout: Boolean
 
-internal expect fun isPlatformReadTimeout(engine: HttpClientEngine, error: Exception): Boolean
+internal expect fun isPlatformReadTimeout(
+    engine: HttpClientEngine,
+    error: Exception,
+): Boolean
 
 class KtorHttp(
     settings: HttpSettings,
