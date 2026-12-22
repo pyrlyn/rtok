@@ -8,32 +8,17 @@ val libDir = layout.buildDirectory.dir("zstd")
 val fetchZstd by tasks.registering(Exec::class) {
     description = "Downloads the pinned zstd release (zstd.json) into build/vendor and checks its sha256."
     inputs.file("zstd.json")
+    inputs.file("fetch_zstd.py")
     outputs.dir(vendor)
     workingDir(projectDir)
-    commandLine(
-        "python3",
-        "-c",
-        """
-import hashlib, io, json, os, tarfile, urllib.request
-pin = json.load(open("zstd.json"))
-data = urllib.request.urlopen(pin["url"]).read()
-got = hashlib.sha256(data).hexdigest()
-assert got == pin["sha256"], "zstd tarball sha256 " + got
-out = "build/vendor"
-with tarfile.open(fileobj=io.BytesIO(data)) as t:
-    for m in t.getmembers():
-        parts = m.name.split("/", 1)
-        if len(parts) == 2 and parts[1].startswith("lib/") and m.isfile():
-            m.name = parts[1]
-            t.extract(m, out, filter="data")
-        """.trimIndent(),
-    )
+    commandLine("python3", "fetch_zstd.py")
 }
 
 /** Compiles librtok_zstd.a for one Kotlin/Native target with that target's C toolchain (buildSrc CrossCc). */
 fun buildZstdFor(target: KotlinNativeTarget): TaskProvider<Exec> {
     val cap = target.name.replaceFirstChar(Char::uppercase)
     val out = libDir.get().dir(target.name)
+    val script = layout.buildDirectory.file("zstd-build-${target.name}.sh")
     return tasks.register<Exec>("buildZstd$cap") {
         description = "Compiles librtok_zstd.a (zstd decoder + rtok_zstd.c) for ${target.name}."
         dependsOn(fetchZstd)
@@ -44,9 +29,7 @@ fun buildZstdFor(target: KotlinNativeTarget): TaskProvider<Exec> {
         val cc = CrossCc.forTarget(target.konanTarget.name)
         val flags = listOf("-DZSTD_DISABLE_ASM", "-DZSTD_MULTITHREAD=0", "-DZSTD_LEGACY_SUPPORT=0", "-Ibuild/vendor/lib", "-Ibuild/vendor/lib/common")
         val o = out.asFile.invariantSeparatorsPath
-        commandLine(
-            "sh",
-            "-c",
+        val body =
             """
             set -e
             rm -rf '$o'; mkdir -p '$o'
@@ -54,8 +37,15 @@ fun buildZstdFor(target: KotlinNativeTarget): TaskProvider<Exec> {
               ${cc.command(flags)} -c "${'$'}f" -o "$o/${'$'}(basename "${'$'}f" .c).o"
             done
             ${cc.archive("$o/librtok_zstd.a", "'$o'/*.o")}
-            """.trimIndent(),
-        )
+            """.trimIndent() + "\n"
+        doFirst {
+            script.get().asFile.apply {
+                parentFile.mkdirs()
+                writeText(body)
+            }
+        }
+        // Pass a script file rather than `sh -c`: Windows CreateProcessW strips nested quotes from inline arguments.
+        commandLine("sh", script.get().asFile.invariantSeparatorsPath)
     }
 }
 configure<KotlinMultiplatformExtension> {
@@ -70,7 +60,7 @@ configure<KotlinMultiplatformExtension> {
                 libDir
                     .get()
                     .dir(target)
-                    .asFile.absolutePath,
+                    .asFile.invariantSeparatorsPath,
             )
         }
         // The static library is embedded in the cinterop klib, so it is an input of the cinterop task.
