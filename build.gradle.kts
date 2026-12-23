@@ -73,3 +73,10 @@ plugins.withType<org.jetbrains.kotlin.gradle.targets.js.yarn.YarnPlugin> {
         lockFileDirectory = layout.buildDirectory.dir("kotlin-js-store").get().asFile
     }
 }
+
+// These tasks each run `yarn --mutex network`. On Windows, when two of them start together, one yarn can exit 0
+// without doing anything, and the build then fails on the missing build/wasm/yarn.lock. So run them one at a time.
+val yarnTasks = listOf("kotlinWasmToolingSetup", "kotlinNpmInstall", "kotlinWasmNpmInstall")
+yarnTasks.forEachIndexed { i, name ->
+    tasks.named { it == name }.configureEach { mustRunAfter(tasks.named { it in yarnTasks.take(i) }) }
+}
