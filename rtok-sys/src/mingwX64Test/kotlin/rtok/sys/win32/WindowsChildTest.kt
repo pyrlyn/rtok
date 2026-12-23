@@ -34,6 +34,18 @@ class WindowsChildTest {
         assertFailsWith<IoException> { PipedChild.spawn("rtok-no-such-command", emptyList()) }
     }
 
+    /** The command `rtok run` builds: a group with quotes and a redirection. */
+    @Test fun cmdRunsAGroupWithQuotesAndARedirection() {
+        val child = PipedChild.spawn("cmd", listOf("/D", "/C", "(echo \"a b\" && cd /d \"C:\\Windows\" && cd) 2>&1"))
+        try {
+            val out = child.readAll().decodeToString()
+            assertEquals("\"a b\" \r\nC:\\Windows\r\n", out)
+            assertEquals(0, child.waitExit())
+        } finally {
+            child.kill()
+        }
+    }
+
     @Test fun aChildThatWritesWhileWeWriteDoesNotDeadlock() {
         val child = PipedChild.spawn("findstr", listOf("x"))
         try {

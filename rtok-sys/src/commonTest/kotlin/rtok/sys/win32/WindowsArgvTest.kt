@@ -22,6 +22,16 @@ class WindowsArgvTest {
         )
     }
 
+    /** cmd.exe reads its command itself: C-style quoting would make it look for a program named `(echo a) 2>&1`. */
+    @Test
+    fun cmdGetsItsCommandAsWritten() {
+        assertEquals(
+            "\"C:\\Windows\\System32\\cmd.exe\" /D /s /c \"(echo \"a b\") 2>&1\"",
+            windowsProcessCommandLine("C:\\Windows\\System32\\cmd.exe", listOf("/D", "/C", "(echo \"a b\") 2>&1")),
+        )
+        assertFailsWith<IllegalArgumentException> { windowsProcessCommandLine("cmd.exe", listOf("/c", "a\u0000b")) }
+    }
+
     @Test
     fun batchFilesRefuseWhatCmdWouldInterpret() {
         for (bad in listOf("a\"&calc", "%PATH%", "a\nb")) {
