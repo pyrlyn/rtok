@@ -101,7 +101,7 @@ try {
     Assert-True ($cfgVal.ExitCode -eq 0 -and $cfgVal.Stdout -match '^ok ') "rtok.exe config validate succeeded: '$($cfgVal.Stdout.Trim())' (stderr: $($cfgVal.Stderr.Trim()))"
 
     $runRes = Invoke-Exe -File $fullExe -Arguments @('run', '--', 'echo', 'rtok-win-ok')
-    Assert-True ($runRes.ExitCode -eq 0 -and $runRes.Stdout -match 'rtok-win-ok') "rtok.exe run executed child process (exit $($runRes.ExitCode), stderr: $($runRes.Stderr.Trim()))"
+    Assert-True ($runRes.ExitCode -eq 0 -and $runRes.Stdout -match 'rtok-win-ok') "rtok.exe run executed child process (exit $($runRes.ExitCode), stdout: $($runRes.Stdout.Trim()), stderr: $($runRes.Stderr.Trim()))"
 
     $dbFiles = @(Get-ChildItem -LiteralPath $homeDir -Recurse -Filter '*.db' -File -ErrorAction SilentlyContinue)
     Assert-True ($dbFiles.Count -ge 1) "SQLite DB file created under RTOK_HOME ($($dbFiles.Name -join ', '))"
@@ -171,7 +171,7 @@ try {
     ) -join "`n") + "`n"
     $mcp = Invoke-Exe -File $fullExe -Arguments @('mcp') -StdinText $mcpInput -TimeoutMs 30000
     Assert-True ($mcp.ExitCode -eq 0) "rtok.exe mcp exited cleanly on EOF (exit $($mcp.ExitCode), stderr: $($mcp.Stderr.Trim()))"
-    Assert-True ($mcp.Stdout -match '"id":1' -and $mcp.Stdout -match '"protocolVersion"') "rtok.exe mcp answered initialize"
+    Assert-True ($mcp.Stdout -match '"id":1' -and $mcp.Stdout -match '"protocolVersion"') "rtok.exe mcp answered initialize (stdout starts: $($mcp.Stdout.Substring(0, [Math]::Min(300, $mcp.Stdout.Length))))"
     Assert-True ($mcp.Stdout -match '"id":2' -and $mcp.Stdout -match '"tools"') "rtok.exe mcp answered tools/list"
 
     # 6. E2E installer test using a real archive packed from the CI-built rtok.exe.
