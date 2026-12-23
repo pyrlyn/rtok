@@ -37,7 +37,7 @@ object Origin {
         }
 
     @OptIn(ExperimentalForeignApi::class)
-    fun of(path: String): String = ofWith(path, platform.posix.getenv("CODEX_HOME")?.toKString())
+    fun of(path: String): String = ofWith(path, rtok.sys.env("CODEX_HOME"))
 
     /** [codexHome] is `$CODEX_HOME`, which moves Codex's pool away from `~/.codex`. */
     fun ofWith(

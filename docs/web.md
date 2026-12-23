@@ -33,8 +33,9 @@ whole-screen app every key.
 
 - Pasted text goes into the open text field (a filter, a path, a revision) as one line. Outside a field it
   does nothing, so a paste cannot run shortcuts.
-- `Ctrl+Z` suspends to the shell and `fg` resumes. `NO_COLOR` turns colors off.
-- Targets are macOS and Linux. Tessera has no Windows target.
+- `Ctrl+Z` suspends to the shell and `fg` resumes (macOS and Linux). `NO_COLOR` turns colors off.
+- It runs on macOS, Linux and Windows 10 1809 or later. CI starts `rtok.exe tui` in a pseudoconsole
+  (`scripts/ci/tui-windows-smoke.py`).
 
 Tessera is built from source at the commit CI pins (`tesseraRepo` in `ci/cue/ci.cue`); see
 [shared builds](Build.md#shared-builds) for how the checkout is found.

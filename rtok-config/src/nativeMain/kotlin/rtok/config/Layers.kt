@@ -553,8 +553,4 @@ object Dotenv {
         }
 }
 
-fun isFile(path: String): Boolean =
-    memScoped {
-        val st = alloc<platform.posix.stat>()
-        platform.posix.stat(path, st.ptr) == 0 && (st.st_mode.toInt() and platform.posix.S_IFMT) == platform.posix.S_IFREG
-    }
+fun isFile(path: String): Boolean = rtok.sys.isFile(path)

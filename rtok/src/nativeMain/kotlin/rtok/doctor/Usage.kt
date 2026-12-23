@@ -13,7 +13,7 @@ internal object Usage {
     private const val SKILL_WINDOW_SECS = 30L * 86_400
 
     @OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
-    private fun now(): Long = platform.posix.time(null)
+    private fun now(): Long = rtok.sys.unixNow()
 
     private fun transcripts(
         cfg: Config,

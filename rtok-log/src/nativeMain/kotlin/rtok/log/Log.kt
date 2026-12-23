@@ -1,19 +1,21 @@
-// Port of crates/rtok-log/src/lib.rs — append-only file log with size rotation.
-// Line format and rotation layout (`app.log`, `app.log.1`…, `app.log.rotate.lock`,
-// `errors.log`) are identical to Rust rtok so both binaries can share a log dir.
-@file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
-
 package rtok.log
 
-import kotlinx.cinterop.*
-import platform.posix.*
+import rtok.sys.appendPrivateString
+import rtok.sys.createDirAll
+import rtok.sys.exists
+import rtok.sys.fileLen
+import rtok.sys.releaseLock
+import rtok.sys.removeFile
+import rtok.sys.replaceFileAtomic
+import rtok.sys.tryLockPrivateExclusive
+import rtok.sys.unixNow
+import rtok.sys.writeBytes
 
 private const val SECS_PER_DAY = 86_400L
 private const val UNIX_TO_CIVIL_DAYS = 719_468L
 private const val DAYS_PER_ERA = 146_097L
 private val LEVELS = listOf("error", "warn", "info", "debug")
 
-/** One rotating log file. */
 data class FileLog(
     val path: String,
     val maxBytes: Long,
@@ -21,9 +23,8 @@ data class FileLog(
     val level: String,
 )
 
-fun now(): Long = time(null)
+fun now(): Long = unixNow()
 
-/** True when [level] is at or above the [floor]; unknown levels rank as `error`. */
 fun enabled(
     floor: String,
     level: String,
@@ -33,7 +34,6 @@ private fun rank(level: String) = LEVELS.indexOfFirst { it.equals(level, ignoreC
 
 private fun p2(n: Long) = n.toString().padStart(2, '0')
 
-/** `YYYY-MM-DD HH:MM:SS` UTC for unix seconds (civil-from-days). */
 fun stamp(secs: Long): String {
     val days = secs / SECS_PER_DAY
     val rem = secs % SECS_PER_DAY
@@ -61,7 +61,6 @@ private object Math {
     ) = a.mod(b)
 }
 
-/** One log line; no field can start a second line. */
 fun line(
     secs: Long,
     level: String,
@@ -73,7 +72,10 @@ fun line(
     return "${stamp(secs)} ${flat(level)} ${flat(source)}/${flat(name)}: ${flat(message)}"
 }
 
-fun errorPath(logPath: String): String = logPath.substringBeforeLast('/', "").let { if (it.isEmpty() && !logPath.startsWith("/")) "errors.log" else "$it/errors.log" }
+fun errorPath(logPath: String): String {
+    val sep = maxOf(logPath.lastIndexOf('/'), logPath.lastIndexOf('\\'))
+    return if (sep < 0) "errors.log" else "${logPath.substring(0, sep)}/errors.log"
+}
 
 fun append(
     log: FileLog,
@@ -83,7 +85,6 @@ fun append(
     message: String,
 ) = appendSplit(log, null, level, source, name, message)
 
-/** Writes to the main log when [level] passes its floor, and copies `error` lines to [errors]. */
 fun appendSplit(
     main: FileLog,
     errors: String?,
@@ -101,7 +102,8 @@ fun appendSplit(
 
 class LogIoException(
     msg: String,
-) : Exception(msg)
+    cause: Throwable? = null,
+) : Exception(msg, cause)
 
 fun writeLine(
     log: FileLog,
@@ -110,12 +112,10 @@ fun writeLine(
     parentOf(log.path)?.let { mkdirs(it) }
     val bytes = (text + "\n").encodeToByteArray()
     if (over(log, bytes.size.toLong())) runCatching { rotateIfOver(log, bytes.size.toLong()) }
-    val fd = open(log.path, O_WRONLY or O_CREAT or O_APPEND, 0x180) // 0o600
-    if (fd < 0) throw LogIoException("open ${log.path}: errno $errno")
     try {
-        bytes.usePinned { p -> if (write(fd, p.addressOf(0), bytes.size.convert()) < 0) throw LogIoException("write: errno $errno") }
-    } finally {
-        close(fd)
+        appendPrivateString(log.path, text + "\n")
+    } catch (e: rtok.sys.IoException) {
+        throw LogIoException("write ${log.path}: ${e.message}", e)
     }
 }
 
@@ -124,11 +124,7 @@ fun rotatedPath(
     i: Int,
 ) = "$path.$i"
 
-internal fun fileSize(path: String): Long =
-    memScoped {
-        val st = alloc<stat>()
-        if (stat(path, st.ptr) != 0) -1L else st.st_size
-    }
+internal fun fileSize(path: String): Long = fileLen(path) ?: -1L
 
 private fun over(
     log: FileLog,
@@ -138,35 +134,16 @@ private fun over(
     return len > 0 && len + incoming > log.maxBytes
 }
 
-/** Rotates under a non-blocking `flock` so concurrent writers rotate at most once. */
 internal fun rotateIfOver(
     log: FileLog,
     incoming: Long,
 ) {
-    val fd = openRotateLock(log.path)
+    val lockFd = tryLockPrivateExclusive("${log.path}.rotate.lock") ?: throw LogIoException("rotation lock busy")
     try {
-        if (fileLock(fd, LOCK_EX or LOCK_NB) != 0) throw LogIoException("rotation lock busy")
         if (over(log, incoming)) rotate(log.path, log.files)
     } finally {
-        close(fd)
+        releaseLock(lockFd)
     }
-}
-
-/** Owner-only lock file; refuses symlinks (O_NOFOLLOW) and non-regular files (FIFOs). */
-internal fun openRotateLock(path: String): Int {
-    val name = "$path.rotate.lock"
-    val fd = open(name, O_CREAT or O_WRONLY or O_NOFOLLOW or O_NONBLOCK, 0x180)
-    if (fd < 0) throw LogIoException("open lock: errno $errno")
-    val regular =
-        memScoped {
-            val st = alloc<stat>()
-            fstat(fd, st.ptr) == 0 && (st.st_mode.toInt() and S_IFMT) == S_IFREG
-        }
-    if (!regular) {
-        close(fd)
-        throw LogIoException("rotation lock is not a regular file")
-    }
-    return fd
 }
 
 private fun rotate(
@@ -174,22 +151,21 @@ private fun rotate(
     files: Int,
 ) {
     if (files == 0) {
-        val fd = open(path, O_WRONLY or O_TRUNC)
-        if (fd >= 0) close(fd)
+        writeBytes(path, ByteArray(0))
         return
     }
-    unlink(rotatedPath(path, files))
-    for (i in files - 1 downTo 1) rename(rotatedPath(path, i), rotatedPath(path, i + 1))
-    if (rename(path, rotatedPath(path, 1)) != 0) throw LogIoException("rename: errno $errno")
-}
-
-internal fun parentOf(path: String): String? = path.substringBeforeLast('/', "").ifEmpty { null }
-
-internal fun mkdirs(dir: String) {
-    if (dir.isEmpty()) return
-    var cur = if (dir.startsWith("/")) "" else "."
-    for (part in dir.split('/').filter { it.isNotEmpty() }) {
-        cur += "/$part"
-        mkdir(cur, 0x1ed.convert())
+    runCatching { removeFile(rotatedPath(path, files)) }
+    for (i in files - 1 downTo 1) {
+        val from = rotatedPath(path, i)
+        if (exists(from)) runCatching { replaceFileAtomic(from, rotatedPath(path, i + 1)) }
+    }
+    try {
+        replaceFileAtomic(path, rotatedPath(path, 1))
+    } catch (e: rtok.sys.IoException) {
+        throw LogIoException("rename: ${e.message}", e)
     }
 }
+
+internal fun parentOf(path: String): String? = rtok.sys.parent(path)
+
+internal fun mkdirs(dir: String) = runCatching { createDirAll(dir) }.let { Unit }

@@ -62,7 +62,7 @@ fun JobBuilder<*>.setUp() {
     uses(
         action =
             checkout(
-                mapOf("repository" to "pyrlyn/tessera", "ref" to "e1af8e55ecefdc5ae2434e22244107cbb98fd4c8", "path" to "tessera", "persist-credentials" to "false"),
+                mapOf("repository" to "pyrlyn/tessera", "ref" to "97147471ab455f5dad08554b5e63b2baf3e0f555", "path" to "tessera", "persist-credentials" to "false"),
             ),
     )
     uses(action = downloadArtifact(bumpArtifact))
@@ -272,6 +272,12 @@ workflow(
                                                 "gradle-flags" to "-Prtok.allTargets=true -x ktlintCheck -x detekt",
                                                 "prepare" to konanBootstrap,
                                             ),
+                                            mapOf(
+                                                "os" to "windows-latest",
+                                                "target" to "mingwX64",
+                                                "task" to ":rtok:linkReleaseExecutableMingwX64",
+                                                "gradle-flags" to "-Prtok.windowsExe=true -x ktlintCheck -x detekt",
+                                            ),
                                         ),
                                 ),
                         ),
@@ -284,7 +290,11 @@ workflow(
                 command =
                     $$"""
                     set -euo pipefail
-                    bin="rtok/build/bin/$TARGET/releaseExecutable/rtok.kexe"
+                    if [[ "$TARGET" == mingwX64 ]]; then
+                      bin="rtok/build/bin/$TARGET/releaseExecutable/rtok.exe"
+                    else
+                      bin="rtok/build/bin/$TARGET/releaseExecutable/rtok.kexe"
+                    fi
                     out="$("$bin" --version)"
                     echo "$out"
                     [[ "$out" == "rtok ${TAG#v}" ]] || { echo "::error::expected exact version rtok ${TAG#v}"; exit 1; }
@@ -297,10 +307,15 @@ workflow(
                     set -euo pipefail
                     name="rtok-$TAG-$TARGET"
                     stage="$RUNNER_TEMP/stage/$name"; mkdir -p "$stage" "$RUNNER_TEMP/dist"
-                    cp "rtok/build/bin/$TARGET/releaseExecutable/rtok.kexe" "$stage/rtok"
+                    if [[ "$TARGET" == mingwX64 ]]; then
+                      cp "rtok/build/bin/$TARGET/releaseExecutable/rtok.exe" "$stage/rtok.exe"
+                    else
+                      cp "rtok/build/bin/$TARGET/releaseExecutable/rtok.kexe" "$stage/rtok"
+                    fi
                     cp README.md CHANGELOG.md "$stage/"
                     cp -R plugins skills "$stage/"
-                    tar -C "$RUNNER_TEMP/stage" -czf "$RUNNER_TEMP/dist/$name.tar.gz" "$name"
+                    # Relative names: GNU tar on Windows reads the colon of `D:\...` as a remote host.
+                    (cd "$RUNNER_TEMP/stage" && tar -czf "../dist/$name.tar.gz" "$name")
                     if [[ "$TARGET" == linuxX64 ]]; then
                         sudo apt-get update
                         sudo apt-get install --yes --no-install-recommends rpm cpio

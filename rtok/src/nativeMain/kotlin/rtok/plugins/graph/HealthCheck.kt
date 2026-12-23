@@ -2,7 +2,6 @@
 // load, recovered, persist), `scope_of` and the `run` loop of a hosting process.
 package rtok.plugins.graph
 
-import platform.posix.usleep
 import rtok.plugin.Runtime
 import rtok.plugin.sdk.Ctx
 import rtok.store.Project
@@ -198,8 +197,10 @@ class Health(
             while (stop.value == 0) {
                 val round = TimeSource.Monotonic.markNow()
                 runCatching { h.tick(rt, scopeOf(rt, start), probe, Capability.now()) }
-                while (round.elapsedNow().inWholeMilliseconds < everyMs && stop.value == 0) usleep(minOf(10_000L, everyMs * 1000).toUInt())
+                while (round.elapsedNow().inWholeMilliseconds < everyMs && stop.value == 0) rtok.sys.sleepMillis(minOf(TICK_CAP_MS, everyMs))
             }
         }
+
+        private const val TICK_CAP_MS = 10L
     }
 }

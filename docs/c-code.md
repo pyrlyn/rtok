@@ -50,7 +50,11 @@ directly. Cost: the spawn code is written twice. Times and free space are trivia
 
 ### `rtok-sys/src/nativeInterop/cinterop/win_fs.def` (Windows `mingwX64` only, header-only)
 
-Inline Win32 filesystem, SDDL/DACL (`advapi32`), and POSIX-semantics rename fallback wrappers capturing `GetLastError()` immediately in C (so Kotlin/Native GC safepoints cannot overwrite the thread's last-error slot). Includes `sddl.h` and `aclapi.h`, which are not part of Kotlin/Native's `platform.windows` binding.
+Inline Win32 filesystem, SDDL/DACL (`advapi32`), POSIX-semantics rename fallback, locking, reparse-point, process, and shell wrappers capturing `GetLastError()` immediately in C (so Kotlin/Native GC safepoints cannot overwrite the thread's last-error slot). Includes `sddl.h`, `aclapi.h`, `shellapi.h`, and `tlhelp32.h`, which are not all exposed by Kotlin/Native's `platform.windows` binding:
+
+- Filesystem/ACL/rename: `rtok_win_CreateFileW`, `CreateDirectoryW`, `DeleteFileW`, `RemoveDirectoryW`, `GetFileAttributesW`, `SetFileAttributesW`, `ReadFile`, `WriteFile`, `FlushFileBuffers`, `MoveFileExW`, `rename_posix`, `CreateHardLinkW`, `CreateSymbolicLinkW`, `FindFirstFileW`, `FindNextFileW`, `GetFileInformationByHandle`, `GetFinalPathNameByHandleW`, `GetFullPathNameW`, `GetEnvironmentVariableW`, `GetTempPathW`, `GetFileType`, `current_user_sid`, `owner_only_sd`, `apply_sddl`, `set_owner_only`, `is_owner_only`.
+- Locks/metadata/paths: `rtok_win_LockFileEx`, `UnlockFileEx`, `DeviceIoControl`, `SetFileTime`, `GetDiskFreeSpaceExW`, `GetCurrentDirectoryW`, `SetCurrentDirectoryW`, `GetModuleFileNameW`.
+- Processes/trash: `rtok_win_OpenProcess`, `GetExitCodeProcess`, `TerminateProcess`, `move_to_trash` (`SHFileOperationW`), `parent_pid` (`CreateToolhelp32Snapshot`).
 
 ### `libs/zstd-native/src/nativeInterop/c/rtok_zstd.c` / `.h`
 

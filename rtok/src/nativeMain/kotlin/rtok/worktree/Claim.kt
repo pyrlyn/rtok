@@ -140,7 +140,7 @@ object Claim {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    private fun env(k: String): String? = platform.posix.getenv(k)?.toKString()
+    private fun env(k: String): String? = rtok.sys.env(k)
 
     /**
      * The calling agent: `--agent <prefix>` (must resolve), else `RTOK_AGENT_ID` (T283; an id the store does not know is

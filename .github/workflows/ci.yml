@@ -56,7 +56,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: pyrlyn/tessera
-          ref: e1af8e55ecefdc5ae2434e22244107cbb98fd4c8
+          ref: 97147471ab455f5dad08554b5e63b2baf3e0f555
           path: tessera
       - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
         with:
@@ -93,7 +93,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: pyrlyn/tessera
-          ref: e1af8e55ecefdc5ae2434e22244107cbb98fd4c8
+          ref: 97147471ab455f5dad08554b5e63b2baf3e0f555
           path: tessera
       - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
         with:
@@ -118,7 +118,7 @@ jobs:
       KOTLIN_WEBGL_DIR: ${{ github.workspace }}/packages/pyrlyn-webgl
       KOTLIN_KIT_DIR: ${{ github.workspace }}/packages/pyrlyn-kit
       KOTLIN_TASKBOARD_DIR: ${{ github.workspace }}/packages/pyrlyn-taskboard
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -129,11 +129,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: pyrlyn/tessera
-          ref: e1af8e55ecefdc5ae2434e22244107cbb98fd4c8
+          ref: 97147471ab455f5dad08554b5e63b2baf3e0f555
           path: tessera
       - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
         with:
           version: 2026.12.8
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('mise.toml', 'scripts/ci/konan-bootstrap/**') }}
+          restore-keys: konan-${{ runner.os }}-
       - name: Win32 child process (native)
         shell: powershell
         run: |-
@@ -149,6 +154,15 @@ jobs:
       - name: WinHTTP loopback tests
         shell: pwsh
         run: mise exec -- ./gradlew.bat --project-prop 'rtok.httpWindows=true' :http-ktor:mingwX64Test --console=plain
+      - name: Build native Windows rtok.exe
+        shell: pwsh
+        run: mise exec -- ./gradlew.bat --project-prop 'rtok.windowsExe=true' :tui:mingwX64Test :rtok:linkDebugExecutableMingwX64 -x ktlintCheck -x detekt --console=plain
+      - name: Run rtok.exe tui in a pseudoconsole
+        shell: pwsh
+        run: python scripts/ci/tui-windows-smoke.py rtok/build/bin/mingwX64/debugExecutable/rtok.exe
+      - name: Verify native Windows rtok.exe and E2E installers
+        shell: powershell
+        run: ./scripts/ci/verify-windows-exe.ps1 -ExePath rtok/build/bin/mingwX64/debugExecutable/rtok.exe
       - name: Script tests
         shell: bash
         run: mise run test-scripts

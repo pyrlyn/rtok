@@ -2,7 +2,7 @@
 val ktor = "3.6.0"
 configure<org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension> {
     // Opt in only to this adapter and :http until the app's other native modules support Windows.
-    if (providers.gradleProperty("rtok.httpWindows").orNull == "true") mingwX64()
+    if (providers.gradleProperty("rtok.httpWindows").orNull == "true" || providers.gradleProperty("rtok.windowsExe").orNull == "true") mingwX64()
     sourceSets.commonMain.dependencies {
         api(project(":http"))
         implementation("io.ktor:ktor-client-core:$ktor")

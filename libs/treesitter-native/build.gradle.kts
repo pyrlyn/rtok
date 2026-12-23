@@ -19,8 +19,14 @@ val fetchGrammars by tasks.registering(Exec::class) {
 fun buildGrammarsFor(target: KotlinNativeTarget): TaskProvider<Exec> {
     val cap = target.name.replaceFirstChar(Char::uppercase)
     val out = cmakeDir.get().dir(target.name).asFile
+    val outPath = out.invariantSeparatorsPath
     val cc = CrossCc.forTarget(target.konanTarget.name)
-    val cmake = listOf("cmake", "-S", ".", "-B", "'${out.path}'", "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release", "-DRTOK_TS_COVERAGE=${if (cCoverage) "ON" else "OFF"}") + cc.cmakeArgs()
+    val cmake = listOf("cmake", "-S", ".", "-B", "'$outPath'", "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release", "-DRTOK_TS_COVERAGE=${if (cCoverage) "ON" else "OFF"}") + cc.cmakeArgs()
+    val script =
+        layout.buildDirectory
+            .file("ts-build-${target.name}.sh")
+            .get()
+            .asFile
     return tasks.register<Exec>("buildGrammars$cap") {
         description = "Builds librtok_ts.a (runtime + grammars + grammar table) for ${target.name} with CMake/Ninja."
         dependsOn(fetchGrammars)
@@ -30,10 +36,15 @@ fun buildGrammarsFor(target: KotlinNativeTarget): TaskProvider<Exec> {
         outputs.dir(out)
         workingDir(projectDir)
         inputs.property("coverage", cCoverage)
-        commandLine("sh", "-c", cmake.joinToString(" ") + " >/dev/null && cmake --build '${out.path}'")
+        doFirst {
+            script.parentFile.mkdirs()
+            script.writeText(cmake.joinToString(" ") + " >/dev/null && cmake --build '$outPath'\n")
+        }
+        commandLine("sh", script.invariantSeparatorsPath)
     }
 }
 configure<KotlinMultiplatformExtension> {
+    if (providers.gradleProperty("rtok.windowsExe").orNull == "true") mingwX64()
     sourceSets.commonMain.dependencies { api(project(":treesitter")) }
     targets.withType<KotlinNativeTarget>().configureEach {
         val target = name

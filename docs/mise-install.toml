@@ -3,3 +3,4 @@
 version = "latest" # pin an exact release for reproducible installs
 platforms.macos-arm64.asset_pattern = "rtok-v{{ version }}-macosArm64.tar.gz"
 platforms.linux-x64.asset_pattern = "rtok-v{{ version }}-linuxX64.tar.gz"
+platforms.windows-x64.asset_pattern = "rtok-v{{ version }}-mingwX64.tar.gz"

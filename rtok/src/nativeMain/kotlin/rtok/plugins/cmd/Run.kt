@@ -241,7 +241,7 @@ fun emitFiltered(
 ) = emitFilteredTo(cfg, argv, body, exit, agent, ::writeStdout)
 
 private fun writeStdout(b: ByteArray) {
-    if (b.isNotEmpty()) b.usePinned { platform.posix.fwrite(it.addressOf(0), 1u, b.size.convert(), platform.posix.stdout) }
+    rtok.sys.writeStdout(b)
 }
 
 private val NL = '\n'.code.toByte()

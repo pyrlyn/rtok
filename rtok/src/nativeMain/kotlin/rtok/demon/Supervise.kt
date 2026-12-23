@@ -16,7 +16,7 @@ import kotlin.time.TimeSource
 @OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
 fun Lifecycle.supervise(service: Service) {
     // Long-lived: a write to a pipe or socket whose reader went away must fail, not end the supervision.
-    platform.posix.signal(platform.posix.SIGPIPE, platform.posix.SIG_IGN)
+    rtok.sys.ignoreSigpipe()
     createDirAll(store.dir)
     val lock = store.claimPatiently(service) ?: return
     lock.use {
