@@ -19,7 +19,7 @@ class MiseInstallContractTest(unittest.TestCase):
         matrix = set(re.findall(r"(?m)^ +target: '([^']+)'$", workflow))
         self.assertEqual(set(targets.values()), matrix)
         self.assertIn('name="rtok-$TAG-$TARGET"', workflow)
-        self.assertIn('"$RUNNER_TEMP/dist/$name.tar.gz"', workflow)
+        self.assertIn('(cd "$RUNNER_TEMP/stage" && tar -czf "../dist/$name.tar.gz" "$name")', workflow)
         self.assertEqual(set(tool["platforms"]), set(targets))
         for platform, target in targets.items():
             with self.subTest(platform=platform):
