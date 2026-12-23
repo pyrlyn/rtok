@@ -10,9 +10,16 @@ import io.ktor.network.sockets.openWriteChannel
 import io.ktor.utils.io.writeStringUtf8
 import io.ktor.websocket.Frame
 import io.ktor.websocket.readText
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import rtok.http.HttpRequest
 import rtok.http.HttpSettings
@@ -22,98 +29,117 @@ import rtok.http.server.ServerResponse
 import rtok.http.server.WsHandler
 import rtok.http.server.WsSocket
 import kotlin.concurrent.AtomicInt
-import kotlin.concurrent.AtomicReference
-import kotlin.native.concurrent.FutureState
-import kotlin.native.concurrent.ObsoleteWorkersApi
-import kotlin.native.concurrent.TransferMode
-import kotlin.native.concurrent.Worker
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 private const val STALL_WAIT_MS = 5_000L
 
-@OptIn(ObsoleteWorkersApi::class)
-class KtorHttpServerTest {
-    @Test fun servesTheHandlersAnswerAndStops() {
-        val bound = AtomicReference<String?>(null)
+// Kotlin/Native runBlocking may publish completion before its cross-worker wakeup is queued.
+// Keep the server on a managed dispatcher instead of terminating a disposable Worker after each test.
+private fun <T> withServer(
+    serve: (stop: () -> Boolean, onBound: (String) -> Unit) -> Unit,
+    body: suspend (String, Job) -> T,
+): T =
+    runBlocking {
+        val bound = CompletableDeferred<String>()
         val stop = AtomicInt(0)
-        val worker = Worker.start(name = "http-server-test")
-        val done =
-            worker.execute(TransferMode.SAFE, { Triple(bound, stop, Unit) }) { (b, s, _) ->
-                KtorHttpServer.serveBlocking(
-                    "127.0.0.1",
-                    0,
-                    { req -> ServerResponse(201, listOf("Content-Type" to "text/plain", "X-Echo" to req.method), req.body + req.path.encodeToByteArray()) },
-                    maxBody = 8,
-                    stop = { s.value != 0 },
-                    onBound = { b.value = it },
-                )
+        val server = launch(Dispatchers.IO) { serve({ stop.value != 0 }, { bound.complete(it) }) }
+        try {
+            body(withTimeout(STALL_WAIT_MS) { bound.await() }, server)
+        } finally {
+            stop.value = 1
+            withContext(NonCancellable) { server.join() }
+        }
+    }
+
+class KtorHttpServerTest {
+    @Test fun fixtureStopsAfterBodyFailure() {
+        val stopped = AtomicInt(0)
+        val failure =
+            assertFailsWith<IllegalStateException> {
+                withServer({ stop, bound ->
+                    try {
+                        KtorHttpServer.serveBlocking("127.0.0.1", 0, { ServerResponse(200) }, stop = stop, onBound = bound)
+                    } finally {
+                        stopped.value = 1
+                    }
+                }) { host, _ ->
+                    KtorHttp(HttpSettings()).use { assertEquals(200, it.post(HttpRequest("http://$host/x")).status) }
+                    error("fixture body failed")
+                }
             }
-        while (bound.value == null) platform.posix.usleep(10_000u)
-        KtorHttp(HttpSettings()).use { client ->
-            runBlocking {
-                val ok = client.post(HttpRequest("http://${bound.value}/x", body = "hi".encodeToByteArray()))
+        assertEquals("fixture body failed", failure.message)
+        assertEquals(1, stopped.value, "server must have stopped before the test returns")
+    }
+
+    @Test fun fixturePropagatesServerFailureBeforeBind() {
+        val failure =
+            assertFailsWith<IllegalStateException> {
+                withServer({ _, _ -> error("fixture startup failed") }) { _, _ -> error("body must not run before binding") }
+            }
+        assertEquals("fixture startup failed", failure.message)
+    }
+
+    @Test fun servesTheHandlersAnswerAndStops() {
+        withServer({ stop, bound ->
+            KtorHttpServer.serveBlocking(
+                "127.0.0.1",
+                0,
+                { req -> ServerResponse(201, listOf("Content-Type" to "text/plain", "X-Echo" to req.method), req.body + req.path.encodeToByteArray()) },
+                maxBody = 8,
+                stop = stop,
+                onBound = bound,
+            )
+        }) { host, _ ->
+            KtorHttp(HttpSettings()).use { client ->
+                val ok = client.post(HttpRequest("http://$host/x", body = "hi".encodeToByteArray()))
                 assertEquals(201, ok.status)
                 assertEquals("hi/x", ok.text())
-                assertEquals(413, client.post(HttpRequest("http://${bound.value}/x", body = ByteArray(9))).status)
+                assertEquals(413, client.post(HttpRequest("http://$host/x", body = ByteArray(9))).status)
             }
         }
-        stop.value = 1
-        done.result
-        worker.requestTermination().result
     }
 
     @Test fun aClientStalledMidBodyDoesNotHoldUpOthers() {
-        val bound = AtomicReference<String?>(null)
-        val stop = AtomicInt(0)
-        val worker = Worker.start(name = "stalled-body-test")
-        val done =
-            worker.execute(TransferMode.SAFE, { bound to stop }) { (b, s) ->
-                KtorHttpServer.serveBlocking("127.0.0.1", 0, { ServerResponse(200) }, stop = { s.value != 0 }, onBound = { b.value = it })
-            }
-        while (bound.value == null) platform.posix.usleep(10_000u)
-        val (host, port) = bound.value!!.split(':').let { it[0] to it[1].toInt() }
-        val selector = SelectorManager(Dispatchers.Default)
-        try {
-            runBlocking {
+        withServer({ stop, bound ->
+            KtorHttpServer.serveBlocking("127.0.0.1", 0, { ServerResponse(200) }, stop = stop, onBound = bound)
+        }) { address, _ ->
+            val (host, port) = address.split(':').let { it[0] to it[1].toInt() }
+            val selector = SelectorManager(Dispatchers.Default)
+            try {
                 val stalled = aSocket(selector).tcp().connect(host, port)
-                stalled.openWriteChannel(autoFlush = true).writeStringUtf8("POST /slow HTTP/1.1\r\nHost: x\r\nContent-Length: 5\r\n\r\nh")
-                val other = withTimeoutOrNull(STALL_WAIT_MS) { KtorHttp(HttpSettings()).use { it.post(HttpRequest("http://${bound.value}/x")).status } }
-                stalled.close()
-                assertEquals(200, other, "a request waited on a body that never came")
+                try {
+                    stalled.openWriteChannel(autoFlush = true).writeStringUtf8("POST /slow HTTP/1.1\r\nHost: x\r\nContent-Length: 5\r\n\r\nh")
+                    val other = withTimeoutOrNull(STALL_WAIT_MS) { KtorHttp(HttpSettings()).use { it.post(HttpRequest("http://$address/x")).status } }
+                    assertEquals(200, other, "a request waited on a body that never came")
+                } finally {
+                    stalled.close()
+                }
+            } finally {
+                selector.close()
             }
-        } finally {
-            selector.close()
-            stop.value = 1
-            done.result
-            worker.requestTermination().result
         }
     }
 
     // Ktor's hook stops the server without telling `stop`: `rtok web` used to outlive its listener this way.
     @Test fun sigtermEndsTheWait() {
-        val bound = AtomicReference<String?>(null)
-        val stop = AtomicInt(0)
-        val worker = Worker.start(name = "sigterm-server-test")
-        val done =
-            worker.execute(TransferMode.SAFE, { bound to stop }) { (b, s) ->
-                KtorHttpServer.serveBlocking("127.0.0.1", 0, { ServerResponse(200) }, stop = { s.value != 0 }, onBound = { b.value = it })
-            }
-        while (bound.value == null) platform.posix.usleep(10_000u)
-        platform.posix.raise(platform.posix.SIGTERM)
-        repeat(500) { if (done.state == FutureState.SCHEDULED) platform.posix.usleep(10_000u) }
-        val ended = done.state == FutureState.COMPUTED
-        // A regression has to fail the test, not hang it.
-        stop.value = 1
-        done.result
-        worker.requestTermination().result
-        assertTrue(ended, "serveBlocking still waits after SIGTERM")
+        withServer({ stop, bound ->
+            KtorHttpServer.serveBlocking("127.0.0.1", 0, { ServerResponse(200) }, stop = stop, onBound = bound)
+        }) { _, server ->
+            platform.posix.raise(platform.posix.SIGTERM)
+            val ended =
+                withTimeoutOrNull(STALL_WAIT_MS) {
+                    server.join()
+                    true
+                } == true
+            // The fixture requests shutdown in finally even when the signal did not stop it.
+            assertTrue(ended, "serveBlocking still waits after SIGTERM")
+        }
     }
 
     @Test fun websocketRoutesAreAdmittedThenEcho() {
-        val bound = AtomicReference<String?>(null)
-        val stop = AtomicInt(0)
         val echo =
             object : WsHandler {
                 override fun admit(req: ServerRequest) = if (req.query == "ok=1") null else 401
@@ -122,59 +148,41 @@ class KtorHttpServerTest {
                     while (true) socket.send("echo:" + (socket.receive() ?: break))
                 }
             }
-        val worker = Worker.start(name = "ws-server-test")
-        val done =
-            worker.execute(TransferMode.SAFE, { Triple(bound, stop, echo) }) { (b, s, e) ->
-                KtorHttpServer.serveBlocking(
-                    "127.0.0.1",
-                    0,
-                    { ServerResponse(200) },
-                    stop = { s.value != 0 },
-                    onBound = { b.value = it },
-                    websockets = mapOf("/ws" to e),
-                )
+        withServer({ stop, bound ->
+            KtorHttpServer.serveBlocking(
+                "127.0.0.1",
+                0,
+                { ServerResponse(200) },
+                stop = stop,
+                onBound = bound,
+                websockets = mapOf("/ws" to echo),
+            )
+        }) { host, _ ->
+            val client = HttpClient(CIO) { install(WebSockets) }
+            try {
+                client.webSocket("ws://$host/ws?ok=1") {
+                    send(Frame.Text("hi"))
+                    assertEquals("echo:hi", (incoming.receive() as Frame.Text).readText())
+                }
+                val refused = runCatching { client.webSocket("ws://$host/ws") { incoming.receive() } }
+                assertEquals(true, refused.isFailure)
+            } finally {
+                client.close()
             }
-        while (bound.value == null) platform.posix.usleep(10_000u)
-        val client = HttpClient(CIO) { install(WebSockets) }
-        runBlocking {
-            client.webSocket("ws://${bound.value}/ws?ok=1") {
-                send(Frame.Text("hi"))
-                assertEquals("echo:hi", (incoming.receive() as Frame.Text).readText())
-            }
-            val refused = runCatching { client.webSocket("ws://${bound.value}/ws") { incoming.receive() } }
-            assertEquals(true, refused.isFailure)
+            KtorHttp(HttpSettings()).use { c -> assertEquals(200, c.post(HttpRequest("http://$host/x")).status) }
         }
-        client.close()
-        KtorHttp(HttpSettings()).use { c -> runBlocking { assertEquals(200, c.post(HttpRequest("http://${bound.value}/x")).status) } }
-        stop.value = 1
-        done.result
-        worker.requestTermination().result
     }
 }
 
 /** The additive streaming APIs: concurrent handler, chunked body, streaming client without redirects. */
-@OptIn(ObsoleteWorkersApi::class)
 class KtorStreamingTest {
     private fun <T> serving(
         handler: rtok.http.server.StreamingHandler,
         body: suspend (String) -> T,
-    ): T {
-        val bound = AtomicReference<String?>(null)
-        val stop = AtomicInt(0)
-        val worker = Worker.start(name = "stream-server-test")
-        val done =
-            worker.execute(TransferMode.SAFE, { Triple(bound, stop, handler) }) { (b, s, h) ->
-                KtorHttpServer.serveStreaming("127.0.0.1", 0, h, maxBody = 8, stop = { s.value != 0 }, onBound = { b.value = it })
-            }
-        while (bound.value == null) platform.posix.usleep(10_000u)
-        try {
-            return runBlocking { body(bound.value!!) }
-        } finally {
-            stop.value = 1
-            done.result
-            worker.requestTermination().result
-        }
-    }
+    ): T =
+        withServer({ stop, bound ->
+            KtorHttpServer.serveStreaming("127.0.0.1", 0, handler, maxBody = 8, stop = stop, onBound = bound)
+        }) { host, _ -> body(host) }
 
     @Test fun chunksArriveInOrderAndCallsOverlap() {
         val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
