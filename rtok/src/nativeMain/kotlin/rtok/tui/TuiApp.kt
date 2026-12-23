@@ -6,6 +6,8 @@ package rtok.tui
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import rtok.web.ProjectRequest
+import tessera.core.graphemes
+import tessera.terminal.KeyEvent
 import tui.Key
 
 /** model::pages(): every tab with the snapshot field it renders (the web UI's sidebar is the same list). */
@@ -199,13 +201,28 @@ class TuiApp(
     }
 
     /** app.rs `key`: Ctrl+C / q / Esc quit, ←/→ (Tab, Shift+Tab) wrap, 1..9 jump, `?` help, `r` re-read, rows move. */
-    fun key(k: Key): Effect {
-        if (k == Key.Ctrl('c')) return Effect.QUIT
+    fun key(k: KeyEvent): Effect {
+        if (k == Key.ctrl("c")) return Effect.QUIT
         return (if (page == "graph") graph(k) else null) ?: pageKey(k)
     }
 
+    /** Whether typed text now goes into a field of the current tab. */
+    private val takesText: Boolean
+        get() =
+            when (page) {
+                "graph" -> compare.takesText || exporter.takesText
+                "config" -> configFilter.typing
+                "calls" -> expand?.filter?.typing == true
+                else -> false
+            }
+
+    /** Pasted text goes into the open text field only, as one line: anywhere else its letters would run commands. */
+    fun paste(text: String) {
+        if (takesText) text.graphemes().filter { g -> g.none { it.isISOControl() } }.forEach { key(Key.char(it)) }
+    }
+
     @Suppress("CyclomaticComplexMethod")
-    private fun pageKey(k: Key): Effect {
+    private fun pageKey(k: KeyEvent): Effect {
         val pageKeyed =
             when (page) {
                 "calls" -> {
@@ -215,7 +232,7 @@ class TuiApp(
                 // app.rs `sessions_key`: `l` toggles live-only, Enter the detail pane when rows exist.
                 "sessions" -> {
                     when {
-                        k == Key.Char("l") -> true.also { liveOnly = !liveOnly }
+                        k == Key.char("l") -> true.also { liveOnly = !liveOnly }
                         k == Key.Enter && rows() > 0 -> true.also { sessionsDetail = !sessionsDetail }
                         else -> false
                     }
@@ -227,7 +244,7 @@ class TuiApp(
 
                 // app.rs `skills_key`: `n` toggles never-invoked only.
                 "skills" -> {
-                    (k == Key.Char("n")).also { if (it) neverOnly = !neverOnly }
+                    (k == Key.char("n")).also { if (it) neverOnly = !neverOnly }
                 }
 
                 else -> {
@@ -241,7 +258,7 @@ class TuiApp(
      * app.rs `graph_key` (T476): a confirmed plan is written through the web page's function, then the model is
      * re-read so the table shows what the registry now holds. Null when the key is not the registry's.
      */
-    private fun graph(k: Key): Effect? {
+    private fun graph(k: KeyEvent): Effect? {
         // Without writes (the tests of navigation) only the live calls pane has keys.
         val a = actions ?: return if (live.key(k)) Effect.NONE else null
         val rows = projectEntries(snapshot)
@@ -249,7 +266,7 @@ class TuiApp(
         val typing = compare.typing || exporter.typing
         // Typing goes to the field first; `?` and `r` are the shell's otherwise, then the panel, then the registry.
         return when {
-            !typing && (k == Key.Char("?") || k == Key.Char("r")) -> null
+            !typing && (k == Key.char("?") || k == Key.char("r")) -> null
             panelKey(k, target, a) -> Effect.NONE
             else -> registry(k, a, rows)
         }
@@ -257,7 +274,7 @@ class TuiApp(
 
     /** One panel is open at a time, so a key goes to the export form or to compare, never both. */
     private fun panelKey(
-        k: Key,
+        k: KeyEvent,
         target: Pair<Int, String>?,
         a: TuiActions,
     ): Boolean =
@@ -268,7 +285,7 @@ class TuiApp(
         }
 
     private fun registry(
-        k: Key,
+        k: KeyEvent,
         a: TuiActions,
         rows: List<rtok.plugins.graph.ProjectRow>,
     ): Effect? =
@@ -311,12 +328,12 @@ class TuiApp(
         }
 
     /** app.rs `calls_key` with the pane keys: `e` opens / closes, Esc closes, the pane takes `/` and ↑/↓. */
-    private fun calls(k: Key): Boolean =
+    private fun calls(k: KeyEvent): Boolean =
         when {
             expand?.key(k) == true -> true
-            expand != null && (k == Key.Esc || k == Key.Char("e")) -> true.also { expand = null }
-            k == Key.Char("e") -> true.also { openExpand() }
-            (k == Key.Enter || k == Key.Char("z")) && rows() > 0 -> true.also { callsDetail = !callsDetail }
+            expand != null && (k == Key.Esc || k == Key.char("e")) -> true.also { expand = null }
+            k == Key.char("e") -> true.also { openExpand() }
+            (k == Key.Enter || k == Key.char("z")) && rows() > 0 -> true.also { callsDetail = !callsDetail }
             else -> false
         }
 
@@ -327,7 +344,7 @@ class TuiApp(
         actions?.expand(ref)?.let { expand = ExpandPane(ref, it) }
     }
 
-    private fun rest(k: Key): Effect {
+    private fun rest(k: KeyEvent): Effect {
         val a = actions
         val keyed =
             when {
@@ -343,13 +360,13 @@ class TuiApp(
     }
 
     /** app.rs `plugins_key`: ↑/↓ clear the status line; Space/Enter toggle the row under the cursor. */
-    private fun plugins(k: Key): Effect? {
+    private fun plugins(k: KeyEvent): Effect? {
         if (k == Key.Up || k == Key.Down) pluginStatus = ""
         val row = (snapshot["plugins"] as? JsonArray)?.getOrNull(cursor) as? JsonObject
         val id = row?.s("id")
         val a = actions
         return when {
-            k != Key.Char(" ") && k != Key.Enter -> {
+            k != Key.char(" ") && k != Key.Enter -> {
                 null
             }
 
@@ -365,13 +382,13 @@ class TuiApp(
         }
     }
 
-    private fun global(k: Key): Effect =
+    private fun global(k: KeyEvent): Effect =
         when {
-            k == Key.Ctrl('c') || k == Key.Char("q") || k == Key.Esc -> {
+            k == Key.ctrl("c") || k == Key.char("q") || k == Key.Esc -> {
                 Effect.QUIT
             }
 
-            k == Key.Char("r") -> {
+            k == Key.char("r") -> {
                 Effect.REFRESH
             }
 
@@ -381,9 +398,9 @@ class TuiApp(
             }
         }
 
-    private fun nav(k: Key) {
+    private fun nav(k: KeyEvent) {
         when (k) {
-            Key.Char("?") -> {
+            Key.char("?") -> {
                 help = !help
             }
 
@@ -395,11 +412,11 @@ class TuiApp(
                 select(tab + 1)
             }
 
-            Key.Up, Key.Char("k") -> {
+            Key.Up, Key.char("k") -> {
                 move(-1)
             }
 
-            Key.Down, Key.Char("j") -> {
+            Key.Down, Key.char("j") -> {
                 move(1)
             }
 
@@ -419,15 +436,12 @@ class TuiApp(
                 cursors[tab] = (rows() - 1).coerceAtLeast(0)
             }
 
-            is Key.Char -> {
-                k.c
-                    .toIntOrNull()
+            else -> {
+                k.char
+                    .takeIf { k.isPrintable }
+                    ?.toIntOrNull()
                     ?.takeIf { it in 1..MAX_DIGIT }
                     ?.let { select(it - 1) }
-            }
-
-            else -> {
-                Unit
             }
         }
     }

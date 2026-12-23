@@ -23,7 +23,6 @@ import rtok.sys.canonicalize
 import rtok.sys.createDirAll
 import rtok.sys.removeDirAll
 import rtok.sys.writeString
-import tui.Buffer
 import tui.Key
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -87,7 +86,7 @@ class TuiCompareTest {
     private fun type(
         a: TuiApp,
         text: String,
-    ) = text.forEach { assertTrue(a.key(Key.Char(it.toString())) != Effect.QUIT, "$it quit") }
+    ) = text.forEach { assertTrue(a.key(Key.char(it.toString())) != Effect.QUIT, "$it quit") }
 
     private fun compare(
         a: TuiApp,
@@ -101,7 +100,7 @@ class TuiCompareTest {
     private fun screen(
         a: TuiApp,
         cols: Int,
-    ) = Buffer(cols, 60).also { draw(it, a, { "00:00:00" }) }.lines().joinToString("\n")
+    ) = screenText(a, cols, 60)
 
     @Test fun theReportRendersWithMarksAndTheCliCounts() =
         fixture("report") { f ->
@@ -157,13 +156,13 @@ class TuiCompareTest {
         fixture("shown") { f ->
             edit(f.root)
             compare(f.app, "HEAD")
-            f.app.key(Key.Char("s"))
+            f.app.key(Key.char("s"))
             assertFalse("select p" in screen(f.app, 100).lines().dropLast(1).joinToString("\n"), "s would plan a select on the page behind the panel")
-            f.app.key(Key.Char("?"))
+            f.app.key(Key.char("?"))
             assertTrue(f.app.help)
-            f.app.key(Key.Char("?"))
+            f.app.key(Key.char("?"))
             listOf(Key.Down, Key.PageDown, Key.Home).forEach { f.app.key(it) }
-            assertEquals(Effect.QUIT, f.app.key(Key.Char("q")))
+            assertEquals(Effect.QUIT, f.app.key(Key.char("q")))
             f.app.key(Key.Right)
             assertTrue(f.app.page != "graph")
         }

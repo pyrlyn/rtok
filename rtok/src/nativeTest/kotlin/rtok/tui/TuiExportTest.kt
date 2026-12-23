@@ -29,7 +29,7 @@ import rtok.sys.readBytes
 import rtok.sys.readDir
 import rtok.sys.removeDirAll
 import rtok.sys.writeString
-import tui.Buffer
+import tessera.terminal.KeyEvent
 import tui.Key
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -69,18 +69,18 @@ class TuiExportTest {
 
     private fun press(
         a: TuiApp,
-        k: Key,
+        k: KeyEvent,
     ) = assertTrue(a.key(k) != Effect.QUIT, "$k quit")
 
     private fun type(
         a: TuiApp,
         text: String,
-    ) = text.forEach { press(a, Key.Char(it.toString())) }
+    ) = text.forEach { press(a, Key.char(it.toString())) }
 
     private fun screen(
         a: TuiApp,
         cols: Int = 100,
-    ) = Buffer(cols, 70).also { draw(it, a, { "00:00:00" }) }.lines().joinToString("\n")
+    ) = screenText(a, cols, 70)
 
     /** Opens the form, picks format, level and redact with Space, names the file and writes it. */
     private fun exportTo(
@@ -88,10 +88,10 @@ class TuiExportTest {
         steps: Triple<Int, Int, Int>,
         file: String,
     ) {
-        press(a, Key.Char("e"))
+        press(a, Key.char("e"))
         for ((n, up) in listOf(steps.first to 3, steps.second to 2, steps.third to 1)) {
             repeat(up) { press(a, Key.Up) }
-            repeat(n) { press(a, Key.Char(" ")) }
+            repeat(n) { press(a, Key.char(" ")) }
             repeat(up) { press(a, Key.Down) }
         }
         type(a, file)
@@ -118,7 +118,7 @@ class TuiExportTest {
             assertTrue("wrote" in screen(f.app), screen(f.app))
             assertEquals(blank(cliBytes(f.cfg, ExportFormat.Json, ExportLevel.Overview)), blank(readBytes("${f.base}/a.json")))
             // The result stays up; `e` opens the form again with the last choices.
-            press(f.app, Key.Char("e"))
+            press(f.app, Key.char("e"))
             press(f.app, Key.Esc)
             exportTo(f.app, Triple(1, 1, 0), "${f.base}/a.svg")
             val svg = readBytes("${f.base}/a.svg")
@@ -155,7 +155,7 @@ class TuiExportTest {
         fixture("typing") { f ->
             val page = screen(f.app, 260)
             assertTrue("e export" in page && "v view saved export" in page, page)
-            press(f.app, Key.Char("e"))
+            press(f.app, Key.char("e"))
             type(f.app, "r?qe3")
             assertTrue("r?qe3▏" in screen(f.app))
             assertFalse(f.app.help)
@@ -167,6 +167,17 @@ class TuiExportTest {
             assertTrue("e export" in screen(f.app, 260))
             assertEquals(listOf("p"), readDir(f.base).map { it.substringAfterLast('/') }, "only the project dir")
             assertEquals(Effect.QUIT, f.app.key(Key.Esc), "the shell's Esc is back")
+        }
+
+    @Test fun aPasteFillsTheFileNameAndLeavesTheChoicesAlone() =
+        fixture("paste") { f ->
+            press(f.app, Key.char("e"))
+            f.app.paste("my file.json\n")
+            assertTrue("my file.json▏" in screen(f.app), "a pasted newline does not write the file")
+            press(f.app, Key.Up)
+            val onChoice = screen(f.app)
+            f.app.paste("a b")
+            assertEquals(onChoice, screen(f.app))
         }
 
     @Test fun aFailedWriteIsALineNotACrash() =
@@ -181,7 +192,7 @@ class TuiExportTest {
             exportTo(f.app, Triple(0, 1, 0), file)
             val before = readBytes(file)
             val names = readDir(f.base).sorted()
-            press(f.app, Key.Char("v"))
+            press(f.app, Key.char("v"))
             type(f.app, "r?q3")
             assertTrue("r?q3▏" in screen(f.app))
             repeat(4) { press(f.app, Key.Backspace) }
@@ -192,7 +203,7 @@ class TuiExportTest {
             assertTrue(before.contentEquals(readBytes(file)), "the file is untouched")
             assertEquals(names, readDir(f.base).sorted(), "nothing was created")
             writeString("${f.base}/junk.json", "{}")
-            press(f.app, Key.Char("v"))
+            press(f.app, Key.char("v"))
             type(f.app, "${f.base}/junk.json")
             press(f.app, Key.Enter)
             assertTrue('✕' in screen(f.app), "a file that is not an export is refused")
@@ -200,9 +211,9 @@ class TuiExportTest {
 
     @Test fun noProjectRowMeansNoExportButASavedFileCanStillBeViewed() =
         fixture("none", register = false) { f ->
-            press(f.app, Key.Char("e"))
+            press(f.app, Key.char("e"))
             assertTrue("no project to export" in screen(f.app))
-            press(f.app, Key.Char("v"))
+            press(f.app, Key.char("v"))
             assertTrue("view the saved export" in screen(f.app))
         }
 }

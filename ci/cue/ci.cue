@@ -27,6 +27,7 @@ sharedRepo: {
 	path:       "packages"
 }
 
+// The terminal UI library `rtok tui` is built on. Pinned commit; release.main.kts pins the same one.
 tesseraRepo: {
 	repository: "pyrlyn/tessera"
 	ref:        "e1af8e55ecefdc5ae2434e22244107cbb98fd4c8"
@@ -134,7 +135,6 @@ workflows: ci: githubactions.#Workflow & {
 				for s in _setUp {s},
 				{name: "Prepare the Kotlin/Native toolchain", run: "mise run ci:konan-bootstrap"},
 				{name: "Linux tests", run: "mise run ci:test-linux"},
-				{name: "Tessera terminal backend (Linux)", run: "mise exec -- ./gradlew -Prtok.allTargets=true -Prtok.tessera=true :tui:linuxX64Test :rtok:compileKotlinLinuxX64 --console=plain"},
 			]
 		}
 		macos: #KotlinNativeJob & {
@@ -143,7 +143,6 @@ workflows: ci: githubactions.#Workflow & {
 			steps: [
 				for s in _setUp {s},
 				{name: "macOS tests and lint", run: "mise run ci:test-macos"},
-				{name: "Tessera terminal backend (macOS)", run: "mise exec -- ./gradlew -Prtok.tessera=true :tui:macosArm64Test :rtok:compileKotlinMacosArm64 --console=plain"},
 			]
 		}
 		// No mingwX64 product target yet. Run isolated Win32 process, WinHTTP and portable script tests.
@@ -155,6 +154,7 @@ workflows: ci: githubactions.#Workflow & {
 			steps: [
 				commonSteps.checkout,
 				commonSteps.packages,
+				commonSteps.tessera,
 				commonSteps.mise,
 				{name: "Win32 child process (native)", shell: "powershell", run: #"""
 					$env:KOTLIN_VERSION = mise current kotlin

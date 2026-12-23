@@ -70,8 +70,6 @@ jobs:
         run: mise run ci:konan-bootstrap
       - name: Linux tests
         run: mise run ci:test-linux
-      - name: Tessera terminal backend (Linux)
-        run: mise exec -- ./gradlew -Prtok.allTargets=true -Prtok.tessera=true :tui:linuxX64Test :rtok:compileKotlinLinuxX64 --console=plain
     timeout-minutes: 120
   macos:
     runs-on: macos-26
@@ -107,8 +105,6 @@ jobs:
           restore-keys: konan-${{ runner.os }}-
       - name: macOS tests and lint
         run: mise run ci:test-macos
-      - name: Tessera terminal backend (macOS)
-        run: mise exec -- ./gradlew -Prtok.tessera=true :tui:macosArm64Test :rtok:compileKotlinMacosArm64 --console=plain
     timeout-minutes: 120
   windows:
     runs-on: windows-latest
@@ -130,6 +126,11 @@ jobs:
           repository: pyrlyn/packages
           ref: cc286918bf40a71aa09dd5cfcf6497fc173d36de
           path: packages
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: pyrlyn/tessera
+          ref: e1af8e55ecefdc5ae2434e22244107cbb98fd4c8
+          path: tessera
       - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
         with:
           version: 2026.12.8
