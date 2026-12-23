@@ -39,7 +39,8 @@ class DashboardTest {
         run.ui.press("shift+tab", "?")
         assertEquals("overview", run.app.page)
         assertTrue(run.app.help)
-        assertEquals(screenText(run.app, COLS, ROWS).trimEnd(), run.ui.text.trimEnd())
+        val shown = run.ui.render()
+        assertEquals(screenText(run.app, COLS, ROWS), (0 until ROWS).joinToString("\n", transform = shown::row))
         assertFalse(run.ui.quitRequested)
     }
 
