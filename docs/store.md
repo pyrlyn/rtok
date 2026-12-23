@@ -43,8 +43,8 @@ The Room adapter splits scripts into statements while keeping trigger bodies, qu
 the Windows adapter runs SQLite scripts through SQLite's C API. On Windows, private directories,
 database/WAL/SHM files, and archived bodies use protected owner-only DACLs (`advapi32` SDDL),
 and atomic archive replacement uses `MoveFileExW` with a POSIX-semantics `SetFileInformationByHandle`
-fallback. Full `rtok.exe` CLI packaging is not yet enabled; `:rtok-store:mingwX64Test` verifies
-the Windows store suite itself on CI.
+fallback. `:rtok-store:mingwX64Test` verifies the Windows store suite directly on CI, and
+`-Prtok.windowsExe=true` links the same driver into the native Windows `rtok.exe` binary.
 
 `NoteFiles.kt` uses SQLDelight 2.4.1 generated queries from
 `rtok-store/src/commonMain/sqldelight/rtok/store/queries/NoteFiles.sq` through

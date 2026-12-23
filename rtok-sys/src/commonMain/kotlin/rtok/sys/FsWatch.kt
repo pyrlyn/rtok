@@ -1,6 +1,6 @@
-// The recursive file watcher `graph::watch` needs (the part of the `notify` crate rtok uses): FSEvents on macOS,
-// inotify on Linux, both behind [FsWatch] so the debounce loop and its tests never see the OS API.
 package rtok.sys
+
+import kotlin.time.TimeSource
 
 /** One delivery: the paths it names, and whether the OS lost events so the whole tree must be rescanned. */
 class FsEvent(
@@ -27,26 +27,23 @@ class FsEventQueue : FsWatch {
 
     fun push(e: FsEvent) = lock.hold { if (!closed) queue.addLast(e) }
 
-    /** No more events will come; [next] throws after draining. */
     fun end() = lock.hold { closed = true }
 
     override fun next(timeoutMs: Long): FsEvent? {
-        val deadline =
-            kotlin.time.TimeSource.Monotonic
-                .markNow() + with(kotlin.time.Duration) { timeoutMs.milliseconds }
+        val deadline = TimeSource.Monotonic.markNow() + with(kotlin.time.Duration) { timeoutMs.milliseconds }
         while (true) {
             lock.hold {
                 queue.removeFirstOrNull()?.let { return it }
                 if (closed) throw FsWatchClosed()
             }
             if (deadline.hasPassedNow()) return null
-            platform.posix.usleep(STEP_US)
+            sleepMillis(STEP_MS)
         }
     }
 
     override fun close() = end()
 
     private companion object {
-        const val STEP_US = 5_000u
+        const val STEP_MS = 5L
     }
 }

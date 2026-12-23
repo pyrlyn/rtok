@@ -9,19 +9,8 @@ import platform.posix.*
 
 private const val NANOS_PER_SECOND = 1_000_000_000L
 
-/** What `lstat(2)` reports about a path; [mtimeNanos] is nanoseconds since the epoch. */
-data class Meta(
-    val kind: EntryKind,
-    val len: Long,
-    val blocks: Long,
-    val nlink: Long,
-    val dev: Long,
-    val ino: Long,
-    val mtimeNanos: Long,
-)
-
 /** `fs::symlink_metadata`. @throws IoException with the errno's kind. */
-fun symlinkMeta(p: String): Meta =
+actual fun symlinkMeta(p: String): Meta =
     memScoped {
         val st = alloc<stat>()
         if (lstat(p, st.ptr) != 0) throw IoException(ioKind(errno), "lstat $p: errno $errno")
@@ -36,7 +25,7 @@ fun symlinkMeta(p: String): Meta =
     }
 
 /** `File::set_modified`: access and modification time of [p] set to [nanos] since the epoch. */
-fun setModified(
+actual fun setModified(
     p: String,
     nanos: Long,
 ) {

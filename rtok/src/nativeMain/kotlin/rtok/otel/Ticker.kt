@@ -26,8 +26,10 @@ object Ticker {
         val cx = runCatching { Runtime.open(cfg, "otel") }.getOrNull() ?: return
         val period = maxOf(cfg.otel.flushSecs, 1u)
         while (true) {
-            platform.posix.sleep(period)
+            rtok.sys.sleepMillis(period.toLong() * MS_PER_SEC)
             runCatching { Export.flush(cx) }
         }
     }
+
+    private const val MS_PER_SEC = 1000L
 }

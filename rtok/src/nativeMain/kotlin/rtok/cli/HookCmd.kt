@@ -28,7 +28,7 @@ val HOOK =
         val gate = Gate()
         armStdout(event, rtok.hook.deadline { rtok.config.envVar(it) }, gate).use {
             val cfg = Config.loadLenient(inv.configFile, Layers.hookHostFlag(inv.value("host")))
-            cfg.hookClientPid = platform.posix.getpid().toUInt()
+            cfg.hookClientPid = rtok.sys.pid().toUInt()
             val out = rtok.hooks.run(event, { limit -> rtok.sys.readFdBounded(0, limit) }, cfg)
             if (gate.claim()) inv.io.writeBytes(out)
         }

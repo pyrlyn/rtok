@@ -6,13 +6,6 @@
 // `[mcp] restart_attempts` / `restart_interval_ms`.
 package rtok.mcp
 
-import kotlinx.cinterop.ExperimentalForeignApi
-import kotlinx.cinterop.addressOf
-import kotlinx.cinterop.alloc
-import kotlinx.cinterop.convert
-import kotlinx.cinterop.memScoped
-import kotlinx.cinterop.ptr
-import kotlinx.cinterop.usePinned
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -20,14 +13,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.jsonObject
-import platform.posix.POLLIN
-import platform.posix.SIGPIPE
-import platform.posix.SIGTERM
-import platform.posix.SIG_IGN
-import platform.posix.getpid
-import platform.posix.poll
-import platform.posix.pollfd
-import platform.posix.signal
 import rtok.config.Config
 import rtok.json.StrictJson
 import rtok.plugin.Runtime
@@ -39,7 +24,13 @@ import rtok.plugins.cmd.Settings
 import rtok.plugins.jsontree.foldJson
 import rtok.shortId
 import rtok.sys.PipedChild
+import rtok.sys.ignoreSigpipe
+import rtok.sys.pid
+import rtok.sys.readStdinChunk
 import rtok.sys.rustLines
+import rtok.sys.sleepMillis
+import rtok.sys.stdinReadable
+import rtok.sys.terminateProcess
 import rtok.sys.tryWriteFd
 import rtok.sys.writeFd
 import kotlin.time.Duration.Companion.milliseconds
@@ -50,11 +41,10 @@ import kotlin.time.TimeSource
  * The server's exit code once its stdout ended. One that stays up without it (closed fd 1, daemonized) is asked to
  * stop, then killed, so the client gets its errors and the restart instead of a hang.
  */
-@OptIn(ExperimentalForeignApi::class)
 private fun PipedChild.reap(): Int {
     val asked =
         awaitExit() ?: run {
-            platform.posix.kill(pid, SIGTERM)
+            terminateProcess(pid, force = false)
             awaitExit()
         }
     if (asked != null) return asked
@@ -62,19 +52,18 @@ private fun PipedChild.reap(): Int {
     return waitExit()
 }
 
-@OptIn(ExperimentalForeignApi::class)
 private fun PipedChild.awaitExit(): Int? {
     val until = TimeSource.Monotonic.markNow() + EXIT_GRACE_MS.milliseconds
     while (true) {
         tryWait()?.let { return it }
         if (until.hasPassedNow()) return null
-        platform.posix.usleep(EXIT_POLL_US)
+        sleepMillis(EXIT_POLL_MS)
     }
 }
 
 /** How long a server whose stdout ended gets to exit, before the TERM and again before the KILL. */
 private const val EXIT_GRACE_MS = 2000
-private const val EXIT_POLL_US = 10_000u
+private const val EXIT_POLL_MS = 10L
 
 object Wrap {
     private val json = Json
@@ -100,14 +89,6 @@ object Wrap {
                 runtime?.close()
             }
         return if (code < 0) 1 else code
-    }
-
-    @OptIn(ExperimentalForeignApi::class)
-    private fun pid() = getpid()
-
-    @OptIn(ExperimentalForeignApi::class)
-    private fun ignoreSigpipe() {
-        signal(SIGPIPE, SIG_IGN)
     }
 
     /**
@@ -167,13 +148,8 @@ object Wrap {
         }
 
         /** Client to server: forward verbatim and note the request ids; our EOF closes the child's stdin. */
-        @OptIn(ExperimentalForeignApi::class)
         private fun fromClient() {
-            var n: Int
-            // A signal that interrupts the read is not the client hanging up.
-            do {
-                n = buf.usePinned { platform.posix.read(0, it.addressOf(0), buf.size.convert()).toInt() }
-            } while (n < 0 && platform.posix.errno == platform.posix.EINTR)
+            val n = readStdinChunk(buf)
             if (n > 0) up.feed(buf, n)
             val eof = n <= 0
             generateSequence { up.next(eof) }.forEach { f ->
@@ -275,7 +251,7 @@ object Wrap {
             val until = TimeSource.Monotonic.markNow() + restarts.intervalMs.milliseconds
             while (stdinOpen && until.hasNotPassedNow()) {
                 val left = (-until.elapsedNow()).inWholeMilliseconds.coerceIn(1, Int.MAX_VALUE.toLong()).toInt()
-                if (readable(0, left)) fromClient()
+                if (stdinReadable(left)) fromClient()
             }
             return stdinOpen
         }
@@ -488,19 +464,6 @@ private fun idText(
 ): String? = (msg as? JsonObject)?.takeIf { ("method" in it) == request }?.get("id")?.toString()
 
 private fun rpc(vararg fields: Pair<String, JsonElement>) = JsonObject(mapOf("jsonrpc" to JsonPrimitive("2.0"), *fields))
-
-/** True once [fd] has bytes or hung up, false after [timeoutMs] with neither. */
-@OptIn(ExperimentalForeignApi::class)
-private fun readable(
-    fd: Int,
-    timeoutMs: Int,
-): Boolean =
-    memScoped {
-        val p = alloc<pollfd>()
-        p.fd = fd
-        p.events = POLLIN.toShort()
-        poll(p.ptr, 1u, timeoutMs) > 0
-    }
 
 private fun warn(line: String) {
     runCatching { writeFd(2, "rtok mcp: $line\n".encodeToByteArray()) }

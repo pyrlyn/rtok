@@ -15,6 +15,8 @@ linkerOpts = -ladvapi32
 #include <windows.h>
 #include <sddl.h>
 #include <aclapi.h>
+#include <shellapi.h>
+#include <tlhelp32.h>
 #include <stddef.h>
 
 static __thread DWORD rtok_win_err;
@@ -289,4 +291,82 @@ static inline int rtok_win_is_owner_only(LPCWSTR path) {
     }
     LocalFree(sd);
     return result;
+}
+
+static inline BOOL rtok_win_LockFileEx(HANDLE h, DWORD flags) {
+    OVERLAPPED over = {0};
+    RTOK_WIN_KEEP(LockFileEx(h, flags, 0, MAXDWORD, MAXDWORD, &over));
+}
+
+static inline BOOL rtok_win_UnlockFileEx(HANDLE h) {
+    OVERLAPPED over = {0};
+    RTOK_WIN_KEEP(UnlockFileEx(h, 0, MAXDWORD, MAXDWORD, &over));
+}
+
+static inline BOOL rtok_win_DeviceIoControl(HANDLE h, DWORD code, LPVOID out, DWORD size, LPDWORD got) {
+    RTOK_WIN_KEEP(DeviceIoControl(h, code, NULL, 0, out, size, got, NULL));
+}
+
+static inline BOOL rtok_win_SetFileTime(HANDLE h, const FILETIME* accessed, const FILETIME* modified) {
+    RTOK_WIN_KEEP(SetFileTime(h, NULL, accessed, modified));
+}
+
+static inline BOOL rtok_win_GetDiskFreeSpaceExW(LPCWSTR path, PULARGE_INTEGER avail) {
+    RTOK_WIN_KEEP(GetDiskFreeSpaceExW(path, avail, NULL, NULL));
+}
+
+static inline DWORD rtok_win_GetCurrentDirectoryW(DWORD size, LPWSTR buf) {
+    RTOK_WIN_KEEP(GetCurrentDirectoryW(size, buf));
+}
+
+static inline BOOL rtok_win_SetCurrentDirectoryW(LPCWSTR path) {
+    RTOK_WIN_KEEP(SetCurrentDirectoryW(path));
+}
+
+static inline DWORD rtok_win_GetModuleFileNameW(LPWSTR buf, DWORD size) {
+    RTOK_WIN_KEEP(GetModuleFileNameW(NULL, buf, size));
+}
+
+static inline HANDLE rtok_win_OpenProcess(DWORD access, DWORD pid) {
+    RTOK_WIN_KEEP(OpenProcess(access, FALSE, pid));
+}
+
+static inline BOOL rtok_win_GetExitCodeProcess(HANDLE h, LPDWORD code) {
+    RTOK_WIN_KEEP(GetExitCodeProcess(h, code));
+}
+
+static inline BOOL rtok_win_TerminateProcess(HANDLE h, UINT code) {
+    RTOK_WIN_KEEP(TerminateProcess(h, code));
+}
+
+static inline int rtok_win_move_to_trash(LPCWSTR doubleNullPath) {
+    SHFILEOPSTRUCTW op;
+    memset(&op, 0, sizeof(op));
+    op.wFunc = FO_DELETE;
+    op.pFrom = doubleNullPath;
+    op.fFlags = FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_SILENT | FOF_NOERRORUI;
+    int rc = SHFileOperationW(&op);
+    if (rc == 0 && op.fAnyOperationsAborted) return ERROR_CANCELLED;
+    return rc;
+}
+
+static inline int rtok_win_parent_pid(DWORD targetPid) {
+    HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (snap == INVALID_HANDLE_VALUE) {
+        rtok_win_err = GetLastError();
+        return -1;
+    }
+    PROCESSENTRY32W pe;
+    pe.dwSize = sizeof(pe);
+    int ppid = -1;
+    if (Process32FirstW(snap, &pe)) {
+        do {
+            if (pe.th32ProcessID == targetPid) {
+                ppid = (int) pe.th32ParentProcessID;
+                break;
+            }
+        } while (Process32NextW(snap, &pe));
+    }
+    CloseHandle(snap);
+    return ppid;
 }

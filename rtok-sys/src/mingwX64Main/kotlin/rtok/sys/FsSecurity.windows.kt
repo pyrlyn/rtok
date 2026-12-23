@@ -31,13 +31,14 @@ private fun verifyExistingPrivateDir(
     }
 }
 
-private fun withOwnerOnlySd(
-    inheritForDir: Boolean,
-    body: (LPSECURITY_ATTRIBUTES) -> Unit,
-) {
+/** Runs [body] with a protected owner-only [SECURITY_ATTRIBUTES] descriptor for files or directories/pipes. */
+fun <T> withOwnerOnlySecurityAttributes(
+    inheritForDir: Boolean = false,
+    body: (LPSECURITY_ATTRIBUTES) -> T,
+): T {
     val sd = rtok_win_owner_only_sd(if (inheritForDir) 1 else 0) ?: throw winIoError("build owner-only ACL")
     try {
-        memScoped {
+        return memScoped {
             val sa = alloc<SECURITY_ATTRIBUTES>()
             sa.nLength = sizeOf<SECURITY_ATTRIBUTES>().toUInt()
             sa.lpSecurityDescriptor = sd
@@ -58,7 +59,7 @@ actual fun createPrivateDir(dir: String) {
     }
     parent(dir)?.let { createPrivateDir(it) }
     var created = false
-    withOwnerOnlySd(inheritForDir = true) { sa ->
+    withOwnerOnlySecurityAttributes(inheritForDir = true) { sa ->
         if (rtok_win_CreateDirectoryW(dir, sa) != 0) {
             created = true
         } else {
@@ -95,7 +96,7 @@ actual fun writePrivateFile(
     body: ByteArray,
 ) {
     var handle: HANDLE? = null
-    withOwnerOnlySd(inheritForDir = false) { sa ->
+    withOwnerOnlySecurityAttributes(inheritForDir = false) { sa ->
         val flags = FILE_ATTRIBUTE_NORMAL.toUInt() or FILE_FLAG_OPEN_REPARSE_POINT.toUInt()
         val h = rtok_win_CreateFileW(path, GENERIC_WRITE.toUInt(), WIN_SHARE_ALL, sa, CREATE_ALWAYS.toUInt(), flags)
         if (h == INVALID_HANDLE_VALUE || h == null) throw winIoError("create private file $path")

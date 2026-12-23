@@ -29,11 +29,11 @@ object StdIo : CliIo {
     override fun writeBytes(bytes: ByteArray) = rtok.sys.writeFd(1, bytes)
 
     @OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
-    override val tty: Boolean get() = platform.posix.isatty(1) == 1
+    override val tty: Boolean get() = rtok.sys.isTty(1)
 
     @OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
     override fun flush() {
-        platform.posix.fflush(platform.posix.stdout)
+        rtok.sys.flushStdout()
     }
 }
 

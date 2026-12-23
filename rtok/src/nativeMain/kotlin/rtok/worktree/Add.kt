@@ -97,15 +97,13 @@ class Undo {
     }
 }
 
-private const val RESERVED_DIR_MODE = 0x1ed // 0o755
-
 /** Creates [path] itself (not its parents); false when something already sits there. */
-@OptIn(ExperimentalForeignApi::class)
-private fun reserve(path: String): Boolean {
-    if (platform.posix.mkdir(path, RESERVED_DIR_MODE.convert()) == 0) return true
-    val err = platform.posix.errno
-    return if (err == platform.posix.EEXIST) false else fail("cannot create $path: errno $err")
-}
+private fun reserve(path: String): Boolean =
+    try {
+        rtok.sys.mkdirExclusive(path)
+    } catch (e: rtok.sys.IoException) {
+        fail(e.message ?: "cannot create $path")
+    }
 
 private val IDENT = Regex("""[a-z0-9][a-z0-9._-]*""")
 private const val ASCII_END = 128

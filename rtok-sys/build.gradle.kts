@@ -7,7 +7,7 @@ import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
 import org.jetbrains.kotlin.konan.target.Family
 
 val cDir = layout.projectDirectory.dir("src/nativeInterop/c")
-val windowsSys = providers.gradleProperty("rtok.sysWindows").orNull == "true"
+val windowsSys = providers.gradleProperty("rtok.sysWindows").orNull == "true" || providers.gradleProperty("rtok.windowsExe").orNull == "true"
 configure<KotlinMultiplatformExtension> {
     if (windowsSys) {
         mingwX64()
@@ -68,4 +68,8 @@ configure<KotlinMultiplatformExtension> {
         }
         tasks.matching { it.name == "cinteropSpawn$cap" }.configureEach { dependsOn(compile) }
     }
+}
+
+tasks.withType<org.gradle.api.tasks.testing.AbstractTestTask>().matching { it.name == "mingwX64Test" }.configureEach {
+    testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
 }

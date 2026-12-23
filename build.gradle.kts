@@ -21,7 +21,7 @@ plugins {
 extensions.configure<org.jetbrains.dokka.gradle.DokkaExtension> { moduleName.set("rtok-kotlin") }
 
 // Enable verified portable libraries independently of the unfinished Windows executable graph.
-if (providers.gradleProperty("rtok.windowsLibraries").orNull == "true") {
+if (providers.gradleProperty("rtok.windowsLibraries").orNull == "true" || providers.gradleProperty("rtok.windowsExe").orNull == "true") {
     val windowsLibraries = setOf("rtok-plugin-sdk", "rtok-shaping", "rtok-provider-wire", "humantime", "globset", "json-strict", "zstd", "zstd-native", "treesitter")
     subprojects {
         if (name in windowsLibraries) {
@@ -72,4 +72,11 @@ plugins.withType<org.jetbrains.kotlin.gradle.targets.js.yarn.YarnPlugin> {
     extensions.configure<org.jetbrains.kotlin.gradle.targets.js.yarn.YarnRootExtension> {
         lockFileDirectory = layout.buildDirectory.dir("kotlin-js-store").get().asFile
     }
+}
+
+// These tasks each run `yarn --mutex network`. On Windows, when two of them start together, one yarn can exit 0
+// without doing anything, and the build then fails on the missing build/wasm/yarn.lock. So run them one at a time.
+val yarnTasks = listOf("kotlinWasmToolingSetup", "kotlinNpmInstall", "kotlinWasmNpmInstall")
+yarnTasks.forEachIndexed { i, name ->
+    tasks.named { it == name }.configureEach { mustRunAfter(tasks.named { it in yarnTasks.take(i) }) }
 }

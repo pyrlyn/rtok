@@ -13,6 +13,8 @@ private const val DRIVE_PATH_PREFIX_LENGTH = 3
 internal class WindowsProcess private constructor(
     private var handle: HANDLE?,
 ) : AutoCloseable {
+    val pid: Int get() = GetProcessId(checkNotNull(handle) { "Process handle is closed" }).toInt()
+
     /** Null means the child is still running after the bounded wait. Exit code is a full Win32 DWORD. */
     fun waitFor(timeoutMillis: Int): UInt? {
         require(timeoutMillis >= 0)
@@ -68,7 +70,7 @@ internal class WindowsProcess private constructor(
                 val process = alloc<PROCESS_INFORMATION>()
                 val created =
                     CreateProcessW(
-                        executable,
+                        applicationPath(executable),
                         wideBuffer(commandLine),
                         null,
                         null,
@@ -86,7 +88,10 @@ internal class WindowsProcess private constructor(
             }
         }
 
-        /** Only standard handles listed in STARTUPINFOEXW may be inherited by this child. */
+        /**
+         * Only standard handles listed in STARTUPINFOEXW may be inherited by this child. A [background] child gets its own
+         * hidden console and group, so closing our console or Ctrl+C there does not take it down.
+         */
         fun startRedirected(
             executable: String,
             arguments: List<String>,
@@ -94,10 +99,12 @@ internal class WindowsProcess private constructor(
             stdin: HANDLE,
             outputs: List<HANDLE>,
             environment: Map<String, String>,
+            background: Boolean = false,
         ): WindowsProcess {
             require(outputs.size == 2)
             val commandLine = validateLaunch(executable, arguments, workingDirectory)
             val env = windowsEnvironment(environment)
+            val backgroundFlags = if (background) CREATE_NO_WINDOW or CREATE_NEW_PROCESS_GROUP else 0
             return memScoped {
                 val startup = alloc<STARTUPINFOEXW>()
                 val bytes = sizeOf<STARTUPINFOEXW>().toInt()
@@ -113,12 +120,12 @@ internal class WindowsProcess private constructor(
                     startup.lpAttributeList = list
                     val process = alloc<PROCESS_INFORMATION>()
                     if (CreateProcessW(
-                            executable,
+                            applicationPath(executable),
                             wideBuffer(commandLine),
                             null,
                             null,
                             1,
-                            (EXTENDED_STARTUPINFO_PRESENT or CREATE_UNICODE_ENVIRONMENT).toUInt(),
+                            (EXTENDED_STARTUPINFO_PRESENT or CREATE_UNICODE_ENVIRONMENT or backgroundFlags).toUInt(),
                             env?.let { wideBuffer(it) },
                             workingDirectory,
                             startup.StartupInfo.ptr,
@@ -164,6 +171,15 @@ internal class WindowsProcess private constructor(
                 win32Failure("UpdateProcThreadAttribute")
             }
             return list
+        }
+
+        /** The program CreateProcessW loads: cmd.exe for a batch file, taken from the system directory and never from PATH. */
+        private fun MemScope.applicationPath(executable: String): String {
+            if (!isBatchFile(executable)) return executable
+            val directory = allocArray<UShortVar>(MAX_PATH)
+            val length = GetSystemDirectoryW(directory, MAX_PATH.toUInt())
+            if (length == 0u || length >= MAX_PATH.toUInt()) win32Failure("GetSystemDirectoryW")
+            return directory.toKStringFromUtf16() + "\\cmd.exe"
         }
 
         private fun validateLaunch(

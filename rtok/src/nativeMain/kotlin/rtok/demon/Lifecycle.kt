@@ -19,7 +19,7 @@ class Lifecycle(
     val cfg: Config,
     val configFile: String?,
     val say: (String) -> Unit = ::println,
-    val warn: (String) -> Unit = { platform.posix.fputs("$it\n", platform.posix.stderr) },
+    val warn: (String) -> Unit = { rtok.sys.eprint("$it\n") },
 ) {
     val store = Store(cfg.demon.stateDir)
     val demon = Demon(store, OsProcs, say)

@@ -30,7 +30,7 @@ private val WEB_OPTIONS =
     )
 
 @OptIn(ExperimentalForeignApi::class)
-private fun env(name: String) = platform.posix.getenv(name)?.toKString()
+private fun env(name: String) = rtok.sys.env(name)
 
 private fun webFlags(inv: Invocation): JsonObject? {
     val port = inv.value("port")?.let { it.toUShortOrNull() ?: throw CliFailure("invalid value '$it' for '--port <PORT>'") }

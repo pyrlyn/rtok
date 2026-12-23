@@ -13,7 +13,15 @@ fun Project.embedText(taskName: String, src: String, pkg: String, constName: Str
     val task = tasks.register(taskName) {
         inputs.file(source); outputs.dir(genDir)
         doLast {
-            val escaped = source.readText().replace("\\", "\\\\").replace("\"", "\\\"").replace("\$", "\\\$").replace("\n", "\\n")
+            val escaped =
+                source
+                    .readText()
+                    .replace("\r\n", "\n")
+                    .replace("\r", "\n")
+                    .replace("\\", "\\\\")
+                    .replace("\"", "\\\"")
+                    .replace("\$", "\\\$")
+                    .replace("\n", "\\n")
             val f = genDir.get().file("${pkg.replace('.', '/')}/$fileName.kt").asFile
             f.parentFile.mkdirs()
             f.writeText("// GENERATED from ${source.name} — do not edit.\npackage $pkg\n\nconst val $constName: String = \"$escaped\"\n")

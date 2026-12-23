@@ -51,7 +51,7 @@ object RestartFlow {
         val started = TimeSource.Monotonic.markNow()
         while (procs.appRunning(name)) {
             if (started.elapsedNow().inWholeMilliseconds >= timeoutMs) return false
-            platform.posix.usleep((POLL_MS * US_PER_MS).toUInt())
+            rtok.sys.sleepMillis(POLL_MS)
         }
         return true
     }

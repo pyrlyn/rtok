@@ -5,10 +5,13 @@
 package rtok.tasks
 
 import rtok.sys.createDirAll
+import rtok.sys.releaseLock
+import rtok.sys.sleepMillis
 import rtok.sys.tryLockExclusive
+import rtok.sys.unixNow
 
 private const val LOCK_TRIES = 50
-private const val LOCK_WAIT_US = 20_000u
+private const val LOCK_WAIT_MS = 20L
 
 private val warned = mutableSetOf<String>()
 private val warnedLock = rtok.sys.Mutex()
@@ -28,7 +31,7 @@ internal class DiskGuard(
     private val fd: Int,
 ) : AutoCloseable {
     override fun close() {
-        platform.posix.close(fd)
+        releaseLock(fd)
     }
 }
 
@@ -38,9 +41,9 @@ internal fun lockClaim(dir: String): DiskGuard {
     val path = "$dir/.claim.lock"
     repeat(LOCK_TRIES) {
         tryLockExclusive(path)?.let { return DiskGuard(it) }
-        platform.posix.usleep(LOCK_WAIT_US)
+        sleepMillis(LOCK_WAIT_MS)
     }
     bail("disk tasks: $path is locked")
 }
 
-internal fun nowSecs(): Long = platform.posix.time(null)
+internal fun nowSecs(): Long = unixNow()

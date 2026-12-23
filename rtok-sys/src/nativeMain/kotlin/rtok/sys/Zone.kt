@@ -20,50 +20,6 @@ import platform.posix.tm
 import platform.posix.tzset
 import platform.posix.unsetenv
 
-/** A calendar day (proleptic Gregorian), printed `YYYY-MM-DD` like jiff's `Date`. */
-data class CivilDate(
-    val year: Int,
-    val month: Int,
-    val day: Int,
-) {
-    override fun toString() = "${year.toString().padStart(YEAR_DIGITS, '0')}-${pad(month)}-${pad(day)}"
-
-    companion object {
-        private const val YEAR_DIGITS = 4
-        private const val MONTHS = 12
-        private const val FEB = 2
-        private val DAYS = intArrayOf(31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
-        private val SHAPE = Regex("""(\d{4})-(\d{2})-(\d{2})""")
-
-        private fun pad(n: Int) = n.toString().padStart(2, '0')
-
-        private const val LEAP = 4
-        private const val CENTURY = 100
-        private const val QUAD_CENTURY = 400
-
-        private fun leap(y: Int) = (y % LEAP == 0 && y % CENTURY != 0) || y % QUAD_CENTURY == 0
-
-        fun daysIn(
-            year: Int,
-            month: Int,
-        ) = if (month == FEB && leap(year)) DAYS[1] + 1 else DAYS[month - 1]
-
-        /** `2026-09-30`; null for any other shape or a day the month does not have. */
-        fun parse(s: String): CivilDate? {
-            val (y, m, d) = SHAPE.matchEntire(s)?.destructured ?: return null
-            val date = CivilDate(y.toInt(), m.toInt(), d.toInt())
-            return date.takeIf { it.month in 1..MONTHS && it.day in 1..daysIn(it.year, it.month) }
-        }
-    }
-
-    fun tomorrow(): CivilDate =
-        when {
-            day < daysIn(year, month) -> copy(day = day + 1)
-            month < MONTHS -> CivilDate(year, month + 1, 1)
-            else -> CivilDate(year + 1, 1, 1)
-        }
-}
-
 /** A time zone: a tzdata [name], or null for the system zone (`TZ`, else /etc/localtime). */
 class Zone private constructor(
     private val name: String?,
@@ -110,6 +66,18 @@ class Zone private constructor(
                 localtime_r(t.ptr, out.ptr)
                 val p = { n: Int -> n.toString().padStart(2, '0') }
                 "${CivilDate(out.tm_year + TM_YEAR, out.tm_mon + 1, out.tm_mday)} ${p(out.tm_hour)}:${p(out.tm_min)}"
+            }
+        }
+
+    /** [epoch] (unix seconds) as `HH:MM:SS` in this zone. */
+    fun hms(epoch: Long): String =
+        within {
+            memScoped {
+                val t = alloc<time_tVar>().apply { value = epoch.convert() }
+                val out = alloc<tm>()
+                localtime_r(t.ptr, out.ptr)
+                val p = { n: Int -> n.toString().padStart(2, '0') }
+                "${p(out.tm_hour)}:${p(out.tm_min)}:${p(out.tm_sec)}"
             }
         }
 
