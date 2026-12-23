@@ -19,13 +19,14 @@ function Assert-True {
 function Invoke-Exe {
     param(
         [string]$File,
-        [string[]]$Args = @(),
+        # Not $Args: PowerShell overwrites that automatic variable, so the exe would get no arguments.
+        [string[]]$Arguments = @(),
         [string]$StdinText = $null,
         [int]$TimeoutMs = 30000
     )
     $psi = New-Object System.Diagnostics.ProcessStartInfo
     $psi.FileName = $File
-    $psi.Arguments = ($Args | ForEach-Object {
+    $psi.Arguments = ($Arguments | ForEach-Object {
         if ($_ -match '[\s"]') { '"' + ($_ -replace '"', '\"') + '"' } else { $_ }
     }) -join ' '
     $psi.UseShellExecute = $false
@@ -77,10 +78,10 @@ Assert-RtokWindowsExecutable $fullExe
 Assert-True $true "PE32+ x86-64 header valid: $fullExe"
 
 # 3. CLI version and help.
-$ver = Invoke-Exe -File $fullExe -Args @('--version')
+$ver = Invoke-Exe -File $fullExe -Arguments @('--version')
 Assert-True ($ver.ExitCode -eq 0 -and $ver.Stdout.Trim() -match '^rtok [0-9]+\.[0-9]+\.[0-9]+') "rtok.exe --version returned '$($ver.Stdout.Trim())' (stderr: $($ver.Stderr.Trim()))"
 
-$help = Invoke-Exe -File $fullExe -Args @('--help')
+$help = Invoke-Exe -File $fullExe -Arguments @('--help')
 Assert-True ($help.ExitCode -eq 0 -and $help.Stdout -match 'mcp' -and $help.Stdout -match 'stats') "rtok.exe --help succeeded and lists subcommands"
 
 # 4. Isolated RTOK_HOME: CLI + SQLite DB creation + cross-process reopen/read.
@@ -93,26 +94,26 @@ try {
     $env:RTOK_HOME = $homeDir
     Remove-Item Env:RTOK_DB_PATH -ErrorAction SilentlyContinue
 
-    $cfgInit = Invoke-Exe -File $fullExe -Args @('config', 'init')
+    $cfgInit = Invoke-Exe -File $fullExe -Arguments @('config', 'init')
     Assert-True ($cfgInit.ExitCode -eq 0 -and (Test-Path -LiteralPath (Join-Path $homeDir 'config.toml'))) "rtok.exe config init created config.toml (stderr: $($cfgInit.Stderr.Trim()))"
 
-    $cfgVal = Invoke-Exe -File $fullExe -Args @('config', 'validate')
+    $cfgVal = Invoke-Exe -File $fullExe -Arguments @('config', 'validate')
     Assert-True ($cfgVal.ExitCode -eq 0 -and $cfgVal.Stdout -match '^ok ') "rtok.exe config validate succeeded: '$($cfgVal.Stdout.Trim())' (stderr: $($cfgVal.Stderr.Trim()))"
 
-    $runRes = Invoke-Exe -File $fullExe -Args @('run', '--', 'echo', 'rtok-win-ok')
-    Assert-True ($runRes.ExitCode -eq 0 -and $runRes.Stdout -match 'rtok-win-ok') "rtok.exe run executed child process (exit $($runRes.ExitCode), stderr: $($runRes.Stderr.Trim()))"
+    $runRes = Invoke-Exe -File $fullExe -Arguments @('run', '--', 'echo', 'rtok-win-ok')
+    Assert-True ($runRes.ExitCode -eq 0 -and $runRes.Stdout -match 'rtok-win-ok') "rtok.exe run executed child process (exit $($runRes.ExitCode), stdout: $($runRes.Stdout.Trim()), stderr: $($runRes.Stderr.Trim()))"
 
     $dbFiles = @(Get-ChildItem -LiteralPath $homeDir -Recurse -Filter '*.db' -File -ErrorAction SilentlyContinue)
     Assert-True ($dbFiles.Count -ge 1) "SQLite DB file created under RTOK_HOME ($($dbFiles.Name -join ', '))"
 
-    $stats = Invoke-Exe -File $fullExe -Args @('stats')
+    $stats = Invoke-Exe -File $fullExe -Arguments @('stats')
     Assert-True ($stats.ExitCode -eq 0) "rtok.exe stats reopened SQLite DB in second process (stderr: $($stats.Stderr.Trim()))"
 
-    $mem = Invoke-Exe -File $fullExe -Args @('memory', 'status')
+    $mem = Invoke-Exe -File $fullExe -Arguments @('memory', 'status')
     Assert-True ($mem.ExitCode -eq 0) "rtok.exe memory status reopened SQLite store (stderr: $($mem.Stderr.Trim()))"
 
     # 4b. Real API proxy: dry-run and live loopback /health check.
-    $proxyDry = Invoke-Exe -File $fullExe -Args @('proxy', '--dry-run')
+    $proxyDry = Invoke-Exe -File $fullExe -Arguments @('proxy', '--dry-run')
     Assert-True ($proxyDry.ExitCode -eq 0 -and $proxyDry.Stdout -match 'bind = ' -and $proxyDry.Stdout -match 'port = ') "rtok.exe proxy --dry-run succeeded (stderr: $($proxyDry.Stderr.Trim()))"
 
     $listener = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Loopback, 0)
@@ -168,9 +169,9 @@ try {
         '{"jsonrpc":"2.0","method":"notifications/initialized"}'
         '{"jsonrpc":"2.0","id":2,"method":"tools/list"}'
     ) -join "`n") + "`n"
-    $mcp = Invoke-Exe -File $fullExe -Args @('mcp') -StdinText $mcpInput -TimeoutMs 30000
+    $mcp = Invoke-Exe -File $fullExe -Arguments @('mcp') -StdinText $mcpInput -TimeoutMs 30000
     Assert-True ($mcp.ExitCode -eq 0) "rtok.exe mcp exited cleanly on EOF (exit $($mcp.ExitCode), stderr: $($mcp.Stderr.Trim()))"
-    Assert-True ($mcp.Stdout -match '"id":1' -and $mcp.Stdout -match '"protocolVersion"') "rtok.exe mcp answered initialize"
+    Assert-True ($mcp.Stdout -match '"id":1' -and $mcp.Stdout -match '"protocolVersion"') "rtok.exe mcp answered initialize (stdout starts: $($mcp.Stdout.Substring(0, [Math]::Min(300, $mcp.Stdout.Length))))"
     Assert-True ($mcp.Stdout -match '"id":2' -and $mcp.Stdout -match '"tools"') "rtok.exe mcp answered tools/list"
 
     # 6. E2E installer test using a real archive packed from the CI-built rtok.exe.
@@ -236,7 +237,7 @@ try {
     Assert-True ((Get-FileHash -LiteralPath $installedExe -Algorithm SHA256).Hash -ceq (Get-FileHash -LiteralPath $fullExe -Algorithm SHA256).Hash) "Installed rtok.exe matches CI-built binary byte-for-byte"
     Assert-True (@(Get-ChildItem -LiteralPath $script:installBin).Count -eq 1) "No staging leftovers after install"
 
-    $instVer = Invoke-Exe -File $installedExe -Args @('--version')
+    $instVer = Invoke-Exe -File $installedExe -Arguments @('--version')
     Assert-True ($instVer.ExitCode -eq 0 -and $instVer.Stdout.Trim() -ceq $ver.Stdout.Trim()) "Installed rtok.exe --version runs and matches direct binary"
 
     # Verify reinstall/update path succeeds cleanly with zero leftovers.

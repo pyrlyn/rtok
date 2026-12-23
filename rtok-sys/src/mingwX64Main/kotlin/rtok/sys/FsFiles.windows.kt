@@ -40,10 +40,10 @@ actual fun fileStat(p: String): Pair<Long, Long>? =
     }
 
 actual fun readBytes(path: String): ByteArray {
-    val info =
-        runCatching { windowsPathInfo(path, followReparse = true) }.getOrNull()
-            ?: throw IoException(IoException.Kind.NotFound, "not found: $path")
-    check(!info.directory) { "$path is a directory" }
+    val info = runCatching { windowsPathInfo(path, followReparse = true) }.getOrNull()
+    if (info == null || info.directory) {
+        throw if (info == null) IoException(IoException.Kind.NotFound, "not found: $path") else IoException(IoException.Kind.Other, "$path is a directory")
+    }
     val h = rtok_win_CreateFileW(path, GENERIC_READ, WIN_SHARE_ALL, null, OPEN_EXISTING.toUInt(), FILE_ATTRIBUTE_NORMAL.toUInt())
     if (h == INVALID_HANDLE_VALUE || h == null) throw winIoError("open $path")
     try {
