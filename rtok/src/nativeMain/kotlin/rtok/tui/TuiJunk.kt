@@ -4,6 +4,7 @@ package rtok.tui
 
 import rtok.agents.Cleared
 import rtok.agents.Planned
+import tessera.terminal.KeyEvent
 import tui.Key
 
 /** What a key did on the panel: let the page have it, keep it, or keep it after a write (the loop re-reads). */
@@ -26,13 +27,13 @@ class TuiJunk {
         private set
 
     fun key(
-        k: Key,
+        k: KeyEvent,
         actions: TuiActions,
     ): Keyed {
         val s = stage
         stage = Stage.Closed
         return when {
-            s is Stage.Closed && k == Key.Char("c") -> {
+            s is Stage.Closed && k == Key.char("c") -> {
                 stage = Stage.Plan(actions.junkPlan())
                 Keyed.TAKEN
             }
@@ -41,7 +42,7 @@ class TuiJunk {
                 Keyed.PASS
             }
 
-            s is Stage.Plan && k == Key.Char("y") -> {
+            s is Stage.Plan && k == Key.char("y") -> {
                 val paths = removable(s.plan).map { it.path }
                 if (paths.isEmpty()) {
                     Keyed.TAKEN

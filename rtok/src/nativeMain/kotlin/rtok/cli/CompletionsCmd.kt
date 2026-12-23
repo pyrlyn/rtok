@@ -64,8 +64,8 @@ val COMPLETIONS: CommandSpec =
                 }
 
                 // A bare call opens the picker on a terminal; without one it is refused.
-                tui.isInteractive() -> {
-                    Picker.pick(Places.fromEnv(), RTOK, ShellSelect::ask)
+                platform.posix.isatty(0) == 1 && platform.posix.isatty(1) == 1 -> {
+                    Picker.pick(Places.fromEnv(), RTOK, { rows -> ShellSelect.ask(rows) })
                 }
 
                 else -> {

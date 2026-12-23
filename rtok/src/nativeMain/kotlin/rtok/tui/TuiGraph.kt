@@ -9,13 +9,14 @@ import rtok.plugins.graph.ProjectRow
 import rtok.plugins.graph.Score
 import rtok.web.ScopeRow
 import rtok.web.scopeNames
-import tui.Buffer
+import tessera.core.Canvas
+import tessera.core.Color
+import tessera.core.Line
+import tessera.core.Rect
+import tessera.core.Span
+import tessera.core.Style
 import tui.Col
-import tui.Color
-import tui.Rect
 import tui.Size
-import tui.Span
-import tui.Style
 import tui.follow
 import tui.paragraph
 import tui.rows
@@ -54,15 +55,13 @@ internal fun healthCell(p: ProjectRow): String {
 }
 
 /** health.rs `detail`: the cursor project's level and three components, then each reason with its fix. */
-internal fun healthDetail(p: ProjectRow): List<List<Span>> {
+internal fun healthDetail(p: ProjectRow): List<Line> {
     val h = p.health
     val c = h.components
     val head =
-        listOf(
-            Span("${p.name} ${word(h.level)}", color(h.level)),
-            Span("  freshness ${two(c.freshness)}  backend ${two(c.backend)}  links ${two(c.links)}"),
-        )
-    return listOf(head) + h.reasons.take(MAX_REASONS).map { listOf(Span("  ${it.component.name.lowercase()}: ${it.text} -> ${it.fix}")) }
+        Line("${p.name} ${word(h.level)}", color(h.level)) +
+            Span("  freshness ${two(c.freshness)}  backend ${two(c.backend)}  links ${two(c.links)}")
+    return listOf(head) + h.reasons.take(MAX_REASONS).map { Line("  ${it.component.name.lowercase()}: ${it.text} -> ${it.fix}") }
 }
 
 private const val HUNDREDTHS = 100
@@ -75,27 +74,27 @@ private fun two(x: Double): String {
 
 /** The Graph tab: with no registered project there is nothing for the keys to act on, so only the text shows. */
 internal fun graphPage(
-    b: Buffer,
+    canvas: Canvas,
     whole: Rect,
     app: TuiApp,
     clock: (Double) -> String,
 ) {
-    if (app.compare.render(b, whole) || app.exporter.render(b, whole)) return
+    if (app.compare.render(canvas, whole) || app.exporter.render(canvas, whole)) return
     val rows = projectEntries(app.snapshot)
     // The live calls pane takes half the body, capped, so the index health stays readable.
-    val (r, calls) = whole.rows(Size.Fill(), Size.Fixed((whole.h / 2).coerceAtMost(LIVE_MAX).coerceAtLeast(LIVE_MIN)))
+    val (r, calls) = whole.rows(Size.Fill(), Size.Fixed((whole.height / 2).coerceAtMost(LIVE_MAX).coerceAtLeast(LIVE_MIN)))
     val scope = scopeNames(rows.map { ScopeRow(it.id, it.name, it.selected, it.links.map { l -> l.to }) }, app.drill.project)
-    app.live.render(b, calls, scope, app.drill.drawn, clock)
+    app.live.render(canvas, calls, scope, app.drill.drawn, clock)
     val textLines = (app.snapshot["graph"] as? JsonPrimitive)?.content?.lines()
     if (rows.isEmpty()) {
-        if (textLines == null) graphMissing(b, r) else text(b, r, app, textLines)
+        if (textLines == null) graphMissing(canvas, r) else text(canvas, r, app, textLines)
         return
     }
     val cursor = app.projects.cursor(rows)
     val detail = healthDetail(rows[cursor])
     val note = app.projects.note(rows).ifEmpty { app.drill.note }
     // A remove's plan wraps: its rows are counted, up to three, as view.rs does.
-    val noteLines = note.chunked(r.w.coerceAtLeast(1)).take(NOTE_MAX).ifEmpty { listOf("") }
+    val noteLines = note.chunked(r.width.coerceAtLeast(1)).take(NOTE_MAX).ifEmpty { listOf("") }
     val parts =
         r.rows(Size.Fixed((rows.size + 1).coerceAtMost(TABLE_MAX)), Size.Fixed(detail.size), Size.Fixed(noteLines.size), Size.Fill())
     val (table, breakdown, noteArea) = parts
@@ -112,19 +111,19 @@ internal fun graphPage(
                 p.scopeHealth?.toString() ?: "-",
             )
         }
-    b.table(table, GRAPH_COLS, cells, cursor, follow(cursor, 0, table.h - 1)) { i, c ->
+    canvas.table(table, GRAPH_COLS, cells, cursor, follow(cursor, 0, table.height - 1)) { i, c ->
         when (c) {
             HEALTH_COL -> color(rows[i].health.level)
             SCOPE_COL -> rows[i].scopeHealth?.let { color(Score.levelOf(it)) }
             else -> null
         }
     }
-    b.paragraph(breakdown, detail)
-    b.paragraph(noteArea, noteLines.map { listOf(Span(it, WARN)) })
-    if (textLines == null) graphMissing(b, body) else b.paragraph(body, textLines.map { listOf(Span(it)) })
+    canvas.paragraph(breakdown, detail)
+    canvas.paragraph(noteArea, noteLines.map { Line(it, WARN) })
+    if (textLines == null) graphMissing(canvas, body) else canvas.paragraph(body, textLines.map { Line(it) })
 }
 
 private fun graphMissing(
-    b: Buffer,
+    canvas: Canvas,
     r: Rect,
-) = b.paragraph(r, listOf(listOf(Span("graph did not answer this tick — `rtok graph status` has the details", MUTED))))
+) = canvas.paragraph(r, listOf(Line("graph did not answer this tick — `rtok graph status` has the details", MUTED)))

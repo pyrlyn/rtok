@@ -8,11 +8,12 @@ import rtok.plugins.graph.DiffDef
 import rtok.plugins.graph.DiffMove
 import rtok.plugins.graph.DiffProject
 import rtok.plugins.graph.DiffReport
-import tui.Color
+import tessera.core.Color
+import tessera.core.Line
+import tessera.core.Span
+import tessera.core.Style
+import tessera.terminal.KeyEvent
 import tui.Key
-import tui.Line
-import tui.Span
-import tui.Style
 
 /** The web panel's marks (`CHANGE_MARK` in compare.ts). */
 private const val ADDED = "+"
@@ -36,10 +37,10 @@ class TuiCompare :
     private var project = "" to ""
 
     override fun open(
-        k: Key,
+        k: KeyEvent,
         target: Pair<Int, String>?,
     ): PanelStage<Unit>? {
-        if (k != Key.Char("c")) return null
+        if (k != Key.char("c")) return null
         input = ""
         return if (target == null) {
             PanelStage.Shown(errorLines("no project to compare"))
@@ -51,7 +52,7 @@ class TuiCompare :
 
     override fun prompt(
         ask: Unit,
-        k: Key,
+        k: KeyEvent,
         actions: TuiActions,
     ): PanelStage<Unit>? =
         when (k) {
@@ -71,8 +72,8 @@ class TuiCompare :
 
     override fun promptLines(ask: Unit): List<Line> =
         listOf(
-            listOf(Span("compare ${project.second} with: $input▏")),
-            listOf(Span("a ref, refs or PROJECT:REF separated by spaces, or the path of a saved export; empty is HEAD", MUTED)),
+            Line("compare ${project.second} with: $input▏"),
+            Line("a ref, refs or PROJECT:REF separated by spaces, or the path of a saved export; empty is HEAD", MUTED),
         )
 }
 
@@ -84,13 +85,13 @@ private fun mark(
 private fun head(
     title: String,
     n: Int,
-): List<Line> = if (n > 0) listOf(listOf(Span("$title ($n)", Style(bold = true)))) else emptyList()
+): List<Line> = if (n > 0) listOf(Line("$title ($n)", Style(bold = true))) else emptyList()
 
 private fun row(
     m: String,
     c: Color,
     text: String,
-): Line = listOf(Span("  "), mark(m, c), Span(text))
+): Line = Line(listOf(Span("  "), mark(m, c), Span(text)))
 
 private fun at(d: DiffDef) = "${d.path}:${d.line}"
 
@@ -110,8 +111,8 @@ private fun MutableList<Line>.defs(
             }
         add(row(m, c, "${d.name}  ${d.kind}$how  ${at(d)}"))
         val callers = d.callers.orEmpty()
-        callers.take(CALLERS_SHOWN).forEach { add(listOf(Span("      called by $it", MUTED))) }
-        if (callers.size > CALLERS_SHOWN) add(listOf(Span("      +${callers.size - CALLERS_SHOWN} more callers", MUTED)))
+        callers.take(CALLERS_SHOWN).forEach { add(Line("      called by $it", MUTED)) }
+        if (callers.size > CALLERS_SHOWN) add(Line("      +${callers.size - CALLERS_SHOWN} more callers", MUTED))
     }
 }
 
@@ -131,23 +132,25 @@ private fun MutableList<Line>.moves(
 
 /** The counts a reader checks against `rtok graph diff`: renamed counts as changed, as in the web panel. */
 private fun counts(d: DiffProject): Line =
-    listOf(
-        Triple(ADDED, OK, d.added.size to "added"),
-        Triple(REMOVED, ERR, d.removed.size to "removed"),
-        Triple(CHANGED, WARN_C, (d.changed.size + d.renamed.size) to "changed"),
-        Triple(MOVED, ACCENT_C, d.moved.size to "moved"),
-    ).flatMap { (m, c, nw) -> listOf(mark(m, c), Span("${nw.first} ${nw.second}   ")) }
+    Line(
+        listOf(
+            Triple(ADDED, OK, d.added.size to "added"),
+            Triple(REMOVED, ERR, d.removed.size to "removed"),
+            Triple(CHANGED, WARN_C, (d.changed.size + d.renamed.size) to "changed"),
+            Triple(MOVED, ACCENT_C, d.moved.size to "moved"),
+        ).flatMap { (m, c, nw) -> listOf(mark(m, c), Span("${nw.first} ${nw.second}   ")) },
+    )
 
 private fun MutableList<Line>.project(
     r: DiffReport,
     d: DiffProject,
 ) {
-    add(listOf(Span("${d.project} vs ${r.from} → ${r.to}", Style(bold = true))))
+    add(Line("${d.project} vs ${r.from} → ${r.to}", Style(bold = true)))
     add(counts(d))
     val total =
         d.added.size + d.removed.size + d.changed.size + d.renamed.size + d.moved.size + d.edgesAdded.size + d.edgesRemoved.size +
             d.notAnalysed.size
-    if (total == 0) add(listOf(Span("No graph changes.", MUTED)))
+    if (total == 0) add(Line("No graph changes.", MUTED))
     defs("changed", d.changed, CHANGED, WARN_C)
     defs("removed", d.removed, REMOVED, ERR)
     moves("renamed", d.renamed, CHANGED, WARN_C)
@@ -159,7 +162,7 @@ private fun MutableList<Line>.project(
     }
     addAll(head("changed, not analysed", d.notAnalysed.size))
     d.notAnalysed.forEach { add(row("!", WARN_C, "${it.path}  (${it.reason})")) }
-    if (d.more > 0) add(listOf(Span("${d.more} more rows are not shown; run `rtok graph diff` for all of them.", Style(fg = WARN_C))))
+    if (d.more > 0) add(Line("${d.more} more rows are not shown; run `rtok graph diff` for all of them.", Style(fg = WARN_C)))
 }
 
 /** compare.rs `lines`: the report as the panel shows it. */
@@ -167,9 +170,9 @@ fun compareLines(r: DiffReport): List<Line> {
     val out = mutableListOf<Line>()
     for (d in r.projects) {
         out.project(r, d)
-        out.add(emptyList())
+        out.add(Line.Empty)
     }
-    if (r.projects.isEmpty()) out.add(listOf(Span("Nothing to compare for this project.", MUTED)))
+    if (r.projects.isEmpty()) out.add(Line("Nothing to compare for this project.", MUTED))
     for ((title, mc, rows) in listOf(Triple("links added", ADDED to OK, r.linksAdded), Triple("links removed", REMOVED to ERR, r.linksRemoved))) {
         out.addAll(head(title, rows.size))
         rows.forEach { l -> out.add(row(mc.first, mc.second, "${l.from} → ${l.to} (${l.kind})")) }
@@ -178,6 +181,6 @@ fun compareLines(r: DiffReport): List<Line> {
         .trim()
         .lines()
         .filter { it.isNotEmpty() }
-        .forEach { out.add(listOf(Span(it, MUTED))) }
+        .forEach { out.add(Line(it, MUTED)) }
     return out
 }

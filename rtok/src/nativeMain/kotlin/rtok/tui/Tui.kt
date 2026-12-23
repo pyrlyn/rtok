@@ -6,12 +6,14 @@ package rtok.tui
 import rtok.config.Config
 import rtok.model.Snapshot
 import rtok.sys.Zone
-import tui.Buffer
-import tui.Terminal
-import tui.isInteractive
+import rtok.sys.isTty
+import tessera.ui.AppConfig
+import tessera.ui.Ui
+import tessera.ui.runApp
+import tui.screen
 
-/** How long the loop waits for a key before it checks the tick. */
-private const val FRAME_MS = 100
+/** How often the screen is rebuilt when no key comes. */
+private const val FRAME_MS = 100L
 private const val MS = 1000L
 
 /** mod.rs `check_tty`: the guard decides on the two tty flags alone. */
@@ -25,7 +27,7 @@ fun localHms(ts: Double): String = Zone.system().hms(ts.toLong())
 
 /** `rtok tui`: runs until a quit key. Throws [IllegalStateException] when not on a terminal. */
 fun run(cfg: Config) {
-    checkTty(isInteractive(), isInteractive())?.let { error(it) }
+    checkTty(isTty(0), isTty(1))?.let { error(it) }
     // `max(1)`: a zero cadence would busy-read; `config validate` rejects it in the file.
     val tick =
         cfg.tui.tickSecs
@@ -34,32 +36,38 @@ fun run(cfg: Config) {
     val actions = TuiActions(cfg)
     val app = TuiApp(cfg.tui.tab, actions)
     app.background(Snapshot::build)
-    Terminal().use { term ->
-        term.open()
-        val start =
-            kotlin.time.TimeSource.Monotonic
-                .markNow()
-        var next = 0L
-        var size = 0 to 0
-        while (true) {
-            val now = start.elapsedNow().inWholeMilliseconds
-            if (now >= next) {
-                app.request(actions.cfg, Snapshot::build)
-                next = now + tick
-            }
-            val s = term.size()
-            if (s != size) {
-                term.invalidate()
-                size = s
-            }
-            app.poll()
-            app.tick()
-            val b = Buffer(s.first, s.second)
-            draw(b, app, ::localHms)
-            term.draw(b)
-            val effects = term.poll(FRAME_MS).map(app::key)
-            if (Effect.QUIT in effects || term.ended) break
-            if (Effect.REFRESH in effects) next = 0
+    val dashboard = Dashboard(app, tick) { app.request(actions.cfg, Snapshot::build) }
+    // Ctrl+C is the app's own quit key, so no key ends the run before the screens see it.
+    runApp(config = AppConfig(quitKeys = emptyList())) { with(dashboard) { show() } }
+}
+
+/** The whole TUI as Tessera content: [refresh] asks for a new model every [tickMs] and on `r`. */
+internal class Dashboard(
+    private val app: TuiApp,
+    private val tickMs: Long,
+    private val clock: (Double) -> String = ::localHms,
+    private val refresh: () -> Unit,
+) {
+    private var next = 0L
+
+    fun Ui.show() {
+        // Rebuilds the screen, so a worker's answer lands without a key.
+        every(FRAME_MS) {}
+        if (time >= next) {
+            refresh()
+            next = time + tickMs
         }
+        app.poll()
+        app.tick()
+        screen(
+            onKey = { k ->
+                when (app.key(k)) {
+                    Effect.QUIT -> quit()
+                    Effect.REFRESH -> next = 0
+                    Effect.NONE -> Unit
+                }
+            },
+            onPaste = { app.paste(it) },
+        ) { draw(it, app, clock) }
     }
 }

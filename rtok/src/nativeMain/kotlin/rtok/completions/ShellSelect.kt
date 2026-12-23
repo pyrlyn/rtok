@@ -2,9 +2,12 @@
 // where the script is installed. Space toggles, enter applies, esc or Ctrl-C cancels.
 package rtok.completions
 
-import tui.Buffer
+import tessera.terminal.KeyEvent
+import tessera.terminal.Terminal
+import tessera.ui.AppConfig
+import tessera.ui.runApp
 import tui.Key
-import tui.Terminal
+import tui.screen
 
 /** The picker's state: which row the cursor is on and which rows are checked. Pure, so tests drive it with keys. */
 class ShellSelect(
@@ -22,19 +25,19 @@ class ShellSelect(
     }
 
     /** Applies [k]; an [Outcome] once the selection is confirmed or cancelled. */
-    fun key(k: Key): Outcome? =
+    fun key(k: KeyEvent): Outcome? =
         when (k) {
             Key.Enter -> Outcome.Apply(rows.indices.filter { it in checked }.map { rows[it].shell })
-            Key.Esc, Key.Ctrl('c') -> Outcome.Cancel
+            Key.Esc, Key.ctrl("c") -> Outcome.Cancel
             else -> null.also { move(k) }
         }
 
-    private fun move(k: Key) {
+    private fun move(k: KeyEvent) {
         val n = rows.size.coerceAtLeast(1)
         when (k) {
-            Key.Up, Key.Ctrl('p'), Key.Char("k") -> cursor = (cursor - 1 + n) % n
-            Key.Down, Key.Ctrl('n'), Key.Char("j"), Key.Tab -> cursor = (cursor + 1) % n
-            Key.Char(" ") -> if (cursor in rows.indices && !checked.remove(cursor)) checked += cursor
+            Key.Up, Key.ctrl("p"), Key.char("k") -> cursor = (cursor - 1 + n) % n
+            Key.Down, Key.ctrl("n"), Key.char("j"), Key.Tab -> cursor = (cursor + 1) % n
+            Key.char(" ") -> if (cursor in rows.indices && !checked.remove(cursor)) checked += cursor
             else -> Unit
         }
     }
@@ -49,27 +52,25 @@ class ShellSelect(
     companion object {
         const val PROMPT = "Shells with rtok completions (space toggles, enter applies, esc cancels)"
         private const val NAME_W = 10
-        private const val POLL_MS = 200
 
-        /** The terminal prompt over stdin/stdout (null = cancelled). */
-        fun ask(rows: List<Status>): List<Shell>? {
+        /** The terminal prompt over stdin/stdout (null = cancelled, also when the terminal goes away). */
+        fun ask(
+            rows: List<Status>,
+            terminal: Terminal? = null,
+        ): List<Shell>? {
             val select = ShellSelect(rows)
-            Terminal().use { t ->
-                t.open()
-                while (true) {
-                    val (w, h) = t.size()
-                    val b = Buffer(w, h)
-                    select.lines().forEachIndexed { y, line -> b.put(0, y, line) }
-                    t.draw(b)
-                    for (k in t.poll(POLL_MS)) {
-                        when (val o = select.key(k)) {
-                            is Outcome.Apply -> return o.shells
-                            Outcome.Cancel -> return null
-                            null -> Unit
-                        }
-                    }
-                }
+            var outcome: Outcome? = null
+            // Ctrl+C is one of the picker's own cancel keys.
+            runApp(config = AppConfig(quitKeys = emptyList(), terminal = terminal)) {
+                screen(
+                    onKey = { k ->
+                        // A key typed after the answer changes nothing.
+                        if (outcome == null) outcome = select.key(k)
+                        if (outcome != null) quit()
+                    },
+                ) { canvas -> select.lines().forEachIndexed { y, line -> canvas.text(0, y, line) } }
             }
+            return (outcome as? Outcome.Apply)?.shells
         }
     }
 }

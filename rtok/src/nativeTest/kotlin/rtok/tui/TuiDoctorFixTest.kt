@@ -7,7 +7,6 @@ import rtok.doctor.FixItem
 import rtok.doctor.FixPlan
 import rtok.doctor.Fixed
 import rtok.doctor.Selection
-import tui.Buffer
 import tui.Key
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -42,14 +41,14 @@ class TuiDoctorFixTest {
             }
     }
 
-    private fun screen(a: TuiApp) = Buffer(120, 30).also { draw(it, a, { "00:00:00" }) }.lines().joinToString("\n")
+    private fun screen(a: TuiApp) = screenText(a, 120, 30)
 
     private fun app(f: Fake) = TuiApp("doctor").also { it.doctorEngine(f.engine()) }
 
     @Test fun fOpensADryRunChecklistAndEscClosesIt() {
         val f = Fake()
         val a = app(f)
-        assertEquals(Effect.NONE, a.key(Key.Char("f")))
+        assertEquals(Effect.NONE, a.key(Key.char("f")))
         val s = screen(a)
         assertTrue("doctor --fix checklist (dry run, nothing written)" in s, s)
         assertTrue("[x] hook rtok-hook in /home/.claude/settings.json" in s, s)
@@ -63,47 +62,47 @@ class TuiDoctorFixTest {
     @Test fun spaceTogglesThroughANewPlanAndEnterAsksBeforeWriting() {
         val f = Fake()
         val a = app(f)
-        a.key(Key.Char("f"))
+        a.key(Key.char("f"))
         a.key(Key.Down)
-        a.key(Key.Char(" "))
+        a.key(Key.char(" "))
         assertEquals(2, f.plans, "a toggle re-plans")
         assertEquals(2, a.doctorFix.chosen())
         a.key(Key.Enter)
         assertTrue("Remove 2 selected entries?" in screen(a))
-        a.key(Key.Char("n"))
+        a.key(Key.char("n"))
         assertTrue(f.applied.isEmpty(), "any key but y declines")
         a.key(Key.Enter)
-        assertEquals(Effect.REFRESH, a.key(Key.Char("y")), "a write re-reads the model")
+        assertEquals(Effect.REFRESH, a.key(Key.char("y")), "a write re-reads the model")
         assertEquals(1, f.applied.size)
         assertTrue("doctor --fix: done (any key closes)" in screen(a))
-        a.key(Key.Char("x"))
+        a.key(Key.char("x"))
         assertFalse(a.doctorFix.isOpen)
     }
 
     @Test fun aStalePreviewWritesNothingAndShowsTheFreshOne() {
         val f = Fake()
         val a = app(f)
-        a.key(Key.Char("f"))
+        a.key(Key.char("f"))
         f.drift = true
         a.key(Key.Enter)
-        assertEquals(Effect.NONE, a.key(Key.Char("y")))
+        assertEquals(Effect.NONE, a.key(Key.char("y")))
         assertTrue(f.applied.isEmpty())
         assertTrue("The files changed since the preview." in screen(a))
         a.key(Key.Enter)
-        assertEquals(Effect.REFRESH, a.key(Key.Char("y")), "the fresh plan needs its own y")
+        assertEquals(Effect.REFRESH, a.key(Key.char("y")), "the fresh plan needs its own y")
     }
 
     @Test fun globalKeysPassWhileOpenAndOtherPagesIgnoreF() {
         val f = Fake()
         val a = app(f)
-        a.key(Key.Char("f"))
-        assertEquals(Effect.QUIT, a.key(Key.Char("q")))
+        a.key(Key.char("f"))
+        assertEquals(Effect.QUIT, a.key(Key.char("q")))
         val nav = TuiApp("doctor")
-        nav.key(Key.Char("f"))
+        nav.key(Key.char("f"))
         assertFalse(nav.doctorFix.isOpen, "without an engine the checklist never opens")
         a.key(Key.Esc)
         a.key(Key.Right)
-        a.key(Key.Char("f"))
+        a.key(Key.char("f"))
         assertEquals(1, f.plans)
     }
 }

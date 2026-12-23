@@ -7,6 +7,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import rtok.Expand
+import tessera.terminal.KeyEvent
 import tui.Key
 
 /** A `/` filter: `/` starts capturing, Esc/Enter stop, Backspace edits. */
@@ -17,16 +18,14 @@ class LineFilter {
         private set
 
     /** Whether [k] was taken: while typing every key is, otherwise only `/`. */
-    fun key(k: Key): Boolean {
+    fun key(k: KeyEvent): Boolean {
         if (!typing) {
-            if (k == Key.Char("/")) typing = true
+            if (k == Key.char("/")) typing = true
             return typing
         }
         when (k) {
             Key.Esc, Key.Enter -> typing = false
-            Key.Backspace -> text = text.dropLast(1)
-            is Key.Char -> text += k.c
-            else -> Unit
+            else -> text = edit(text, k)
         }
         return true
     }
@@ -45,7 +44,7 @@ class ExpandPane(
         private set
 
     /** app.rs `calls_key` with a pane open; `false` lets the page close it or move on. */
-    fun key(k: Key): Boolean =
+    fun key(k: KeyEvent): Boolean =
         when {
             // A narrower filter can leave the old offset past the end: the pane would show nothing.
             filter.key(k) -> true.also { scroll = scroll.coerceAtMost(lastLine()) }

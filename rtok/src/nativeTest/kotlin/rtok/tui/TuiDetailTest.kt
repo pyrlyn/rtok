@@ -3,7 +3,6 @@ package rtok.tui
 
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
-import tui.Buffer
 import tui.Key
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -16,7 +15,7 @@ private const val ROWS = 30
 class TuiDetailTest {
     private fun snap(s: String) = Json.parseToJsonElement(s) as JsonObject
 
-    private fun screen(a: TuiApp) = Buffer(COLS, ROWS).also { draw(it, a, { "00:00:00" }) }.lines().joinToString("\n")
+    private fun screen(a: TuiApp) = screenText(a, COLS, ROWS)
 
     private val calls =
         """{"calls":[
@@ -40,7 +39,7 @@ class TuiDetailTest {
         assertTrue("call 2" in second && "error boom" in second && "ref_id r2" in second, second)
         assertTrue("usage (anthropic) input 10 cache create 1 cache read 2 output 3 = 16 tok" in second, second)
         assertTrue("ms 12.5" in second && "ts 1970-01-01 00:01:01 UTC" in second, second)
-        a.key(Key.Char("z"))
+        a.key(Key.char("z"))
         assertFalse(a.callsDetail, "z closes what Enter opened")
     }
 

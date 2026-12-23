@@ -167,8 +167,8 @@ rtok web                         # http://127.0.0.1:3333 by default; /ws needs t
 rtok tui
 ```
 
-Both render the same data ([web UI and TUI](web.md)). The distributed TUI uses the
-default backend; [Tessera](web.md#tessera-terminal-backend-opt-in-build) is a source-build option.
+Both render the same data ([web UI and TUI](web.md)). The TUI runs on
+[Tessera](web.md#the-terminal-ui-on-tessera).
 
 ## Debugging
 

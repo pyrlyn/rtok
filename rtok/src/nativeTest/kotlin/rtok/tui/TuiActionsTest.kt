@@ -16,7 +16,6 @@ import rtok.support.tmpDir
 import rtok.sys.exists
 import rtok.sys.readBytes
 import rtok.sys.removeDirAll
-import tui.Buffer
 import tui.Key
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -37,14 +36,14 @@ class TuiActionsTest {
         return c.copy(core = c.core.copy(dbPath = "$dir/rtok.db", archiveDir = "$dir/archive")).also { it.home = dir }
     }
 
-    private fun screen(a: TuiApp): String = Buffer(COLS, ROWS).also { draw(it, a, { "00:00:00" }) }.lines().joinToString("\n")
+    private fun screen(a: TuiApp): String = screenText(a, COLS, ROWS)
 
     @Test fun spaceTogglesTheSelectedPluginThroughConfigSet() {
         val cfg = config("toggle")
         try {
             val a = TuiApp("plugins", TuiActions(cfg))
             a.snapshot = Json.parseToJsonElement("""{"plugins":[{"id":"guard","title":"Guard","enabled":true}]}""") as JsonObject
-            assertEquals(Effect.REFRESH, a.key(Key.Char(" ")))
+            assertEquals(Effect.REFRESH, a.key(Key.char(" ")))
             assertEquals("guard off", a.pluginStatus)
             val file = readBytes("${cfg.home}/config.toml").decodeToString()
             assertTrue(Regex("""\[plugins\.guard][^\[]*enabled = false""").containsMatchIn(file), file)
@@ -89,11 +88,11 @@ class TuiActionsTest {
         try {
             val (stale, report) = junkFixture(cfg)
             val a = TuiApp("hosts", TuiActions(cfg, junkReport = { report }))
-            assertEquals(Effect.NONE, a.key(Key.Char("c")))
+            assertEquals(Effect.NONE, a.key(Key.char("c")))
             assertTrue(a.junk.stage is TuiJunk.Stage.Plan)
             assertTrue("dry run, nothing removed" in screen(a))
             assertTrue(exists(stale))
-            assertEquals(Effect.REFRESH, a.key(Key.Char("y")))
+            assertEquals(Effect.REFRESH, a.key(Key.char("y")))
             assertFalse(exists(stale))
             assertTrue("clear safe junk: done" in screen(a), screen(a))
             assertEquals(Effect.NONE, a.key(Key.Esc), "any key closes the result, it does not quit")
@@ -109,11 +108,11 @@ class TuiActionsTest {
         try {
             val (stale, report) = junkFixture(cfg)
             val a = TuiApp("hosts", TuiActions(cfg, junkReport = { report }))
-            a.key(Key.Char("c"))
-            assertEquals(Effect.NONE, a.key(Key.Char("n")))
+            a.key(Key.char("c"))
+            assertEquals(Effect.NONE, a.key(Key.char("n")))
             assertTrue(a.junk.stage is TuiJunk.Stage.Closed)
             assertTrue(exists(stale))
-            assertEquals(Effect.NONE, a.key(Key.Char("y")), "y with no plan open removes nothing")
+            assertEquals(Effect.NONE, a.key(Key.char("y")), "y with no plan open removes nothing")
             assertTrue(exists(stale))
         } finally {
             removeDirAll(cfg.home)

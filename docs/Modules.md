@@ -173,7 +173,7 @@ Interface modules hold rtok's own API; the adapter next to each binds one librar
 | `:globset` | glob matching with the semantics of Rust's globset 0.4.20 | none |
 | `:humantime` | duration grammar of Rust's humantime 2.x | none |
 | `:json-strict` | strict JSON tree reader (`StrictJson`) | none |
-| `:tui` | terminal UI primitives over termios and ANSI | none |
+| `:tui` | layout, widgets and the full-screen node `rtok tui` draws with | `io.github.pyrlyn:tessera-ui` |
 
 ## Build logic and packaging
 

@@ -11,11 +11,11 @@ import rtok.doctor.FixPlan
 import rtok.doctor.Fixed
 import rtok.doctor.Ref
 import rtok.doctor.Selection
-import tui.Color
+import tessera.core.Color
+import tessera.core.Line
+import tessera.core.Style
+import tessera.terminal.KeyEvent
 import tui.Key
-import tui.Line
-import tui.Span
-import tui.Style
 
 /** The plan and the write, injected so tests run them without the host's real configs. */
 class DoctorEngine(
@@ -52,7 +52,7 @@ class TuiDoctorFix(
     private var stale: String? = null
 
     fun key(
-        k: Key,
+        k: KeyEvent,
         cfg: Config,
     ): Keyed {
         val e = engine
@@ -72,7 +72,7 @@ class TuiDoctorFix(
             // Only an explicit `y` writes; every other key declines and is spent doing so.
             confirm -> {
                 confirm = false
-                if (k == Key.Char("y")) write(e, cfg) else Keyed.TAKEN
+                if (k == Key.char("y")) write(e, cfg) else Keyed.TAKEN
             }
 
             else -> {
@@ -83,11 +83,11 @@ class TuiDoctorFix(
 
     /** `f` opens a fresh checklist: the last one's toggles describe a list that may be gone. */
     private fun open(
-        k: Key,
+        k: KeyEvent,
         e: DoctorEngine,
         cfg: Config,
     ): Keyed {
-        if (k != Key.Char("f")) return Keyed.PASS
+        if (k != Key.char("f")) return Keyed.PASS
         sel = Selection()
         plan = null
         cursor = 0
@@ -99,7 +99,7 @@ class TuiDoctorFix(
     }
 
     private fun listKey(
-        k: Key,
+        k: KeyEvent,
         e: DoctorEngine,
         cfg: Config,
     ): Keyed {
@@ -107,8 +107,8 @@ class TuiDoctorFix(
             Key.Esc -> isOpen = false
             Key.Up -> cursor = (cursor - 1).coerceAtLeast(0)
             Key.Down -> cursor = (cursor + 1).coerceAtMost(last())
-            Key.Char(" ") -> toggle(e, cfg)
-            Key.Char("k") -> keep(e, cfg)
+            Key.char(" ") -> toggle(e, cfg)
+            Key.char("k") -> keep(e, cfg)
             Key.Enter -> confirm = chosen() > 0
             else -> return Keyed.PASS
         }
@@ -177,20 +177,20 @@ class TuiDoctorFix(
         if (d != null) {
             out +=
                 if (d.code == 0) {
-                    listOf(Span("doctor --fix: done (any key closes)", OK_S))
+                    Line("doctor --fix: done (any key closes)", OK_S)
                 } else {
-                    listOf(Span("doctor --fix: some entries were skipped or failed", WARN_S.copy(bold = true)))
+                    Line("doctor --fix: some entries were skipped or failed", WARN_S.copy(bold = true))
                 }
-            out += d.text.lines().map { listOf(Span(it)) }
+            out += d.text.lines().map { Line(it) }
         } else if (p != null) {
-            stale?.let { out += listOf(Span(it.trimEnd(), WARN_S)) }
+            stale?.let { out += Line(it.trimEnd(), WARN_S) }
             out +=
                 if (confirm) {
-                    listOf(Span("Remove ${chosen()} selected entries? y = apply, any other key = cancel", WARN_S.copy(bold = true)))
+                    Line("Remove ${chosen()} selected entries? y = apply, any other key = cancel", WARN_S.copy(bold = true))
                 } else {
-                    listOf(Span("doctor --fix checklist (dry run, nothing written)", Style(bold = true)))
+                    Line("doctor --fix checklist (dry run, nothing written)", Style(bold = true))
                 }
-            if (p.items.isEmpty()) out += listOf(Span("nothing to remove", MUTED_S))
+            if (p.items.isEmpty()) out += Line("nothing to remove", MUTED_S)
             p.items.forEachIndexed { n, i ->
                 val text =
                     buildString {
@@ -198,12 +198,12 @@ class TuiDoctorFix(
                         if (i.shared) append(" (project file)")
                         i.keptIn?.let { append(" (keeps $it)") }
                     }
-                out += listOf(Span(text, if (n == cursor) Style(reverse = true) else Style.Default))
-                out += listOf(Span("      ${i.detail}", MUTED_S))
+                out += Line(text, if (n == cursor) Style(reverse = true) else Style.Default)
+                out += Line("      ${i.detail}", MUTED_S)
             }
-            out += p.refused.map { listOf(Span(it, MUTED_S)) }
-            out += listOf(Span(""))
-            out += p.diff.lines().map { listOf(Span(it, diffStyle(it))) }
+            out += p.refused.map { Line(it, MUTED_S) }
+            out += Line("")
+            out += p.diff.lines().map { Line(it, diffStyle(it)) }
         }
         return out
     }

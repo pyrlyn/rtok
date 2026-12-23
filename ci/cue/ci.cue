@@ -27,9 +27,10 @@ sharedRepo: {
 	path:       "packages"
 }
 
+// The terminal UI library `rtok tui` is built on. Pinned commit; release.main.kts pins the same one.
 tesseraRepo: {
 	repository: "pyrlyn/tessera"
-	ref:        "e1af8e55ecefdc5ae2434e22244107cbb98fd4c8"
+	ref:        "97147471ab455f5dad08554b5e63b2baf3e0f555"
 	path:       "tessera"
 }
 
@@ -134,7 +135,6 @@ workflows: ci: githubactions.#Workflow & {
 				for s in _setUp {s},
 				{name: "Prepare the Kotlin/Native toolchain", run: "mise run ci:konan-bootstrap"},
 				{name: "Linux tests", run: "mise run ci:test-linux"},
-				{name: "Tessera terminal backend (Linux)", run: "mise exec -- ./gradlew -Prtok.allTargets=true -Prtok.tessera=true :tui:linuxX64Test :rtok:compileKotlinLinuxX64 --console=plain"},
 			]
 		}
 		macos: #KotlinNativeJob & {
@@ -143,7 +143,6 @@ workflows: ci: githubactions.#Workflow & {
 			steps: [
 				for s in _setUp {s},
 				{name: "macOS tests and lint", run: "mise run ci:test-macos"},
-				{name: "Tessera terminal backend (macOS)", run: "mise exec -- ./gradlew -Prtok.tessera=true :tui:macosArm64Test :rtok:compileKotlinMacosArm64 --console=plain"},
 			]
 		}
 		// Native Windows build and verification of full rtok.exe plus Win32, SQLite, WinHTTP and installer checks.
@@ -155,6 +154,7 @@ workflows: ci: githubactions.#Workflow & {
 			steps: [
 				commonSteps.checkout,
 				commonSteps.packages,
+				commonSteps.tessera,
 				commonSteps.mise,
 				commonSteps.konanCache,
 				{name: "Win32 child process (native)", shell: "powershell", run: #"""
@@ -165,7 +165,8 @@ workflows: ci: githubactions.#Workflow & {
 				{name: "MinGW system and portable library tests", shell: "pwsh", run: "mise exec -- ./gradlew.bat --project-prop 'rtok.sysWindows=true' --project-prop 'rtok.windowsLibraries=true' :rtok-sys:mingwX64Test :rtok-plugin-sdk:mingwX64Test :rtok-shaping:mingwX64Test :rtok-provider-wire:mingwX64Test :humantime:mingwX64Test :globset:mingwX64Test :json-strict:mingwX64Test :zstd-native:mingwX64Test :zstd:compileKotlinMingwX64 :treesitter:compileKotlinMingwX64 -x ktlintCheck -x detekt --console=plain"},
 				{name: "MinGW store SQLite tests", shell: "pwsh", run: "mise exec -- ./gradlew.bat --project-prop 'rtok.sysWindows=true' --project-prop 'rtok.windowsLibraries=true' --project-prop 'rtok.storeWindows=true' :rtok-store:mingwX64Test -x ktlintCheck -x detekt --console=plain"},
 				{name: "WinHTTP loopback tests", shell: "pwsh", run: "mise exec -- ./gradlew.bat --project-prop 'rtok.httpWindows=true' :http-ktor:mingwX64Test --console=plain"},
-				{name: "Build native Windows rtok.exe", shell: "pwsh", run: "mise exec -- ./gradlew.bat --project-prop 'rtok.windowsExe=true' :rtok:linkDebugExecutableMingwX64 -x ktlintCheck -x detekt --console=plain"},
+				{name: "Build native Windows rtok.exe", shell: "pwsh", run: "mise exec -- ./gradlew.bat --project-prop 'rtok.windowsExe=true' :tui:mingwX64Test :rtok:linkDebugExecutableMingwX64 -x ktlintCheck -x detekt --console=plain"},
+				{name: "Run rtok.exe tui in a pseudoconsole", shell: "pwsh", run: "python scripts/ci/tui-windows-smoke.py rtok/build/bin/mingwX64/debugExecutable/rtok.exe"},
 				{name: "Verify native Windows rtok.exe and E2E installers", shell: "powershell", run: "./scripts/ci/verify-windows-exe.ps1 -ExePath rtok/build/bin/mingwX64/debugExecutable/rtok.exe"},
 				{name: "Script tests", shell: "bash", run: "mise run test-scripts"},
 				{name: "Windows installer (PowerShell 5.1)", shell: "powershell", run: "./scripts/test-windows-installer.ps1"},

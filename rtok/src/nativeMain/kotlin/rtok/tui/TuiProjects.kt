@@ -12,6 +12,7 @@ import rtok.plugins.graph.Job
 import rtok.plugins.graph.Jobs
 import rtok.plugins.graph.ProjectRow
 import rtok.web.ProjectRequest
+import tessera.terminal.KeyEvent
 import tui.Key
 
 private val rowsJson = Json { ignoreUnknownKeys = true }
@@ -179,14 +180,14 @@ class ProjectsState {
 
     /** One key on the Graph tab. While picking or confirming, a stray `q` or digit must not leave a plan half made. */
     fun key(
-        k: Key,
+        k: KeyEvent,
         all: List<ProjectRow>,
     ): ProjectKey {
         val s = stage
         stage = Stage.Idle
         return when (s) {
             is Stage.Confirm -> {
-                if (k == Key.Char("y")) {
+                if (k == Key.char("y")) {
                     ProjectKey.Write(s.req, s.plan)
                 } else {
                     status = "declined; nothing written"
@@ -205,7 +206,7 @@ class ProjectsState {
     }
 
     private fun pick(
-        k: Key,
+        k: KeyEvent,
         s: Stage.Pick,
         all: List<ProjectRow>,
     ): ProjectKey {
@@ -216,7 +217,7 @@ class ProjectsState {
 
     /** The picker's next stage: Esc leaves it, Enter turns the target into a plan for `y`. */
     private fun picked(
-        k: Key,
+        k: KeyEvent,
         s: Stage.Pick,
         all: List<ProjectRow>,
         f: ProjectRow,
@@ -235,7 +236,7 @@ class ProjectsState {
                 s.copy(target = (s.target + 1).coerceAtMost((cands.size - 1).coerceAtLeast(0)))
             }
 
-            k == Key.Char("b") -> {
+            k == Key.char("b") -> {
                 s.copy(both = !s.both)
             }
 
@@ -253,7 +254,7 @@ class ProjectsState {
     }
 
     private fun idle(
-        k: Key,
+        k: KeyEvent,
         all: List<ProjectRow>,
     ): ProjectKey {
         val row = all.getOrNull(cursor(all)) ?: return ProjectKey.Ignored
@@ -264,27 +265,27 @@ class ProjectsState {
                 ProjectKey.Handled
             }
 
-            Key.Char("s") -> {
+            Key.char("s") -> {
                 stage = Stage.Confirm(ProjectRequest.Select(row.id.toString()), "select ${row.name}")
                 ProjectKey.Handled
             }
 
-            Key.Char("d") -> {
+            Key.char("d") -> {
                 status = ""
                 ProjectKey.Drill(row.id, row.name)
             }
 
             // A re-index only rewrites the index from files that stay where they are, so it needs no plan.
-            Key.Char("i") -> {
+            Key.char("i") -> {
                 ProjectKey.Write(ProjectRequest.Reindex(row.id.toString()), "re-index ${row.name}")
             }
 
-            Key.Char("x") -> {
+            Key.char("x") -> {
                 ProjectKey.Plan(row.id)
             }
 
-            Key.Char("l"), Key.Char("u") -> {
-                startPick(if (k == Key.Char("l")) Verb.LINK else Verb.UNLINK, row, all)
+            Key.char("l"), Key.char("u") -> {
+                startPick(if (k == Key.char("l")) Verb.LINK else Verb.UNLINK, row, all)
                 ProjectKey.Handled
             }
 

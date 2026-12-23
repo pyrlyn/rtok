@@ -59,6 +59,12 @@ fun JobBuilder<*>.setUp() {
                 mapOf("repository" to "pyrlyn/packages", "ref" to "cc286918bf40a71aa09dd5cfcf6497fc173d36de", "path" to "packages", "persist-credentials" to "false"),
             ),
     )
+    uses(
+        action =
+            checkout(
+                mapOf("repository" to "pyrlyn/tessera", "ref" to "97147471ab455f5dad08554b5e63b2baf3e0f555", "path" to "tessera", "persist-credentials" to "false"),
+            ),
+    )
     uses(action = downloadArtifact(bumpArtifact))
     run(name = "Apply release bump", command = "git apply $bumpPatch")
     uses(action = pinned("jdx", "mise-action", "ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd", mapOf("version" to "2026.12.8"))) // v5.6.1
@@ -122,6 +128,7 @@ workflow(
             "KOTLIN_SNAPSHOT_DIR" to "\${{ github.workspace }}/packages/pyrlyn-snapshot",
             "KOTLIN_WEBGL_DIR" to "\${{ github.workspace }}/packages/pyrlyn-webgl",
             "KOTLIN_KIT_DIR" to "\${{ github.workspace }}/packages/pyrlyn-kit",
+            "KOTLIN_TESSERA_DIR" to "\${{ github.workspace }}/tessera",
             "KOTLIN_TASKBOARD_DIR" to "\${{ github.workspace }}/packages/pyrlyn-taskboard",
             "VERSION_FILE" to "rtok/src/commonMain/kotlin/rtok/Version.kt",
         ),
