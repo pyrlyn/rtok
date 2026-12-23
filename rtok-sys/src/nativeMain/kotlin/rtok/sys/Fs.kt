@@ -26,7 +26,7 @@ fun joinComponents(c: List<String>): String =
     }
 
 /** Rust `Path::join`: an absolute [rel] replaces [base]. */
-fun join(
+actual fun join(
     base: String,
     rel: String,
 ): String =
@@ -58,7 +58,7 @@ fun normalize(
 }
 
 /** realpath(3); null when the path does not exist. */
-fun canonicalize(path: String): String? =
+actual fun canonicalize(path: String): String? =
     memScoped {
         val buf = allocArray<ByteVar>(PATH_MAX + 1)
         realpath(path, buf)?.toKString()
@@ -101,23 +101,16 @@ fun stripPrefix(
     return a.drop(b.size).joinToString("/")
 }
 
-fun parent(path: String): String? {
+actual fun parent(path: String): String? {
     val c = components(path)
     return if (c.size <= 1) null else joinComponents(c.dropLast(1))
 }
 
-class IoException(
-    val kind: Kind,
-    message: String,
-) : Exception(message) {
-    enum class Kind { NotFound, PermissionDenied, InvalidInput, Other }
-}
-
 /** Whole file as UTF-8. */
-fun readToString(path: String): String = readBytes(path).decodeToString()
+actual fun readToString(path: String): String = readBytes(path).decodeToString()
 
 /** Whole file. */
-fun readBytes(path: String): ByteArray {
+actual fun readBytes(path: String): ByteArray {
     val f = fopen(path, "rb") ?: throw IoException(if (errno == ENOENT) IoException.Kind.NotFound else IoException.Kind.Other, "$path: errno $errno")
     try {
         val st =
@@ -156,13 +149,13 @@ internal fun readAllFrom(f: CPointer<FILE>): ByteArray {
     return out
 }
 
-fun writeString(
+actual fun writeString(
     path: String,
     text: String,
 ) = writeBytes(path, text.encodeToByteArray())
 
 /** Create or truncate [path] with [b]. */
-fun writeBytes(
+actual fun writeBytes(
     path: String,
     b: ByteArray,
 ) {
@@ -210,7 +203,7 @@ fun isFile(p: String): Boolean =
         stat(p, st.ptr) == 0 && (st.st_mode.toInt() and S_IFMT) == S_IFREG
     }
 
-fun removeFile(p: String) {
+actual fun removeFile(p: String) {
     if (unlink(p) != 0) throw IoException(if (errno == ENOENT) IoException.Kind.NotFound else IoException.Kind.Other, "$p: errno $errno")
 }
 
@@ -223,7 +216,7 @@ fun setCwd(p: String) {
  * `fs::create_dir_all`: [dir] and its missing parents (mode 0755 before the umask). An existing directory, or a
  * link to one, is fine. @throws IoException when a component cannot be made or is not a directory
  */
-fun createDirAll(dir: String) {
+actual fun createDirAll(dir: String) {
     if (dir.isEmpty() || isDir(dir) || mkdir(dir, DIR_MODE.convert()) == 0) return
     var err = errno
     if (err == ENOENT) {
@@ -236,14 +229,14 @@ fun createDirAll(dir: String) {
 
 private const val DIR_MODE = 0x1ed // 0o755
 
-fun exists(path: String) = access(path, F_OK) == 0
+actual fun exists(path: String) = access(path, F_OK) == 0
 
 /**
  * `rm -rf` without a shell: [path] and everything under it. A symlink is removed, never followed, so its target
  * survives; nothing at [path] is not an error, and an entry that vanishes meanwhile is skipped.
  * @throws IoException when an entry cannot be removed, or for `/`, `.` and `..`, which `rm` refuses too
  */
-fun removeDirAll(path: String) {
+actual fun removeDirAll(path: String) {
     if (path.isEmpty()) return
     // A trailing slash would make the stat follow a symlink root into its target.
     val root = path.trimEnd('/')
@@ -315,7 +308,7 @@ private fun removeContents(
 }
 
 /** `$TMPDIR` without trailing slashes; `/tmp` when it is unset, empty, the root or not a directory. */
-fun tempDir(): String =
+actual fun tempDir(): String =
     getenv("TMPDIR")
         ?.toKString()
         ?.trimEnd('/')
@@ -351,10 +344,10 @@ fun <T> withTempFile(
     }
 }
 
-fun pid(): Int = getpid()
+actual fun pid(): Int = getpid()
 
 /** Entry names of a directory (no `.`/`..`), unsorted like `std::fs::read_dir`; every failure reads as NotFound. */
-fun listDir(path: String): List<String> = openDir(path) { IoException.Kind.NotFound }
+actual fun listDir(path: String): List<String> = openDir(path) { IoException.Kind.NotFound }
 
 /** `read_dir(p).into_iter().flatten()`: the entry names, or none when the directory cannot be read. */
 fun listDirOrEmpty(path: String): List<String> = runCatching { listDir(path) }.getOrDefault(emptyList())
@@ -390,14 +383,14 @@ fun ioKind(err: Int): IoException.Kind =
     }
 
 /** `$HOME`, as `std::env::home_dir` reads it first. */
-fun homeDir(): String? =
+actual fun homeDir(): String? =
     platform.posix
         .getenv("HOME")
         ?.toKString()
         ?.takeIf { it.isNotEmpty() }
 
 /** A root no walk may cover: the filesystem root or the home directory (fs-kit `is_unwalkable_root`). */
-fun isUnwalkableRoot(
+actual fun isUnwalkableRoot(
     root: String,
     home: String?,
 ): Boolean {
@@ -406,19 +399,19 @@ fun isUnwalkableRoot(
 }
 
 /** fs-kit `same_path` on Unix: component-wise equality (`/a//b/` = `/a/b`), no disk access. */
-fun samePath(
+actual fun samePath(
     a: String,
     b: String,
 ): Boolean = a == b || components(a) == components(b)
 
 /** stat(2)-backed queries; null / false when the path does not exist. */
-fun isDir(p: String): Boolean =
+actual fun isDir(p: String): Boolean =
     memScoped {
         val st = alloc<stat>()
         stat(p, st.ptr) == 0 && (st.st_mode.toInt() and S_IFMT) == S_IFDIR
     }
 
-fun fileLen(p: String): Long? =
+actual fun fileLen(p: String): Long? =
     memScoped {
         val st = alloc<stat>()
         if (stat(p, st.ptr) == 0) st.st_size else null
@@ -434,7 +427,7 @@ fun fileMode(p: String): Int? =
 internal expect fun mtimeNanos(st: stat): Long
 
 /** `(mtime in nanoseconds since the epoch, size)`, as Rust `metadata().modified()` / `len()` give them; null when missing. */
-fun fileStat(p: String): Pair<Long, Long>? =
+actual fun fileStat(p: String): Pair<Long, Long>? =
     memScoped {
         val st = alloc<stat>()
         if (stat(p, st.ptr) != 0) null else mtimeNanos(st) to st.st_size
@@ -580,7 +573,7 @@ fun readFdBounded(
 }
 
 /** Last component, like Rust's `Path::file_name` (`None` for `..` and the root). */
-fun fileName(path: String): String? = components(path).lastOrNull()?.takeIf { it != ".." && it != "/" && it != "." }
+actual fun fileName(path: String): String? = components(path).lastOrNull()?.takeIf { it != ".." && it != "/" && it != "." }
 
 /** Rust's `Path::extension`: text after the last `.` of the file name, none for `.hidden` or `name.`-less names. */
 fun extension(path: String): String? {

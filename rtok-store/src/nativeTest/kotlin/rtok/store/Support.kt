@@ -1,19 +1,18 @@
 package rtok.store
 
 import db.*
-import db.room.RoomDbDriver
 import rtok.sys.*
 
 /** Every test binary installs the app's SQLite adapter before any test runs. */
 @OptIn(ExperimentalStdlibApi::class)
 @EagerInitialization
-private val installDriver = Db.installIfAbsent(RoomDbDriver)
+private val installDriver = installStoreDatabaseDriver()
 
 private var nextTmp = 0
 
 /** Port of support.rs `tmp_dir`: a fresh, empty directory under `$TMPDIR`. */
 fun tmpDir(tag: String): String {
-    val d = "${tempDir()}/rtok-$tag-${pid()}-${nextTmp++}"
+    val d = join(tempDir(), "rtok-$tag-${pid()}-${nextTmp++}")
     removeDirAll(d)
     createDirAll(d)
     return d

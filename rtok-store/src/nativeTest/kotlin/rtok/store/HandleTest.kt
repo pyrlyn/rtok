@@ -7,31 +7,33 @@ import kotlin.test.*
 class HandleTest {
     @Test fun freshStoreIsOwnerOnly() {
         val base = tmpDir("private-store")
-        val db = "$base/home/rtok.db"
+        val db = join(join(base, "home"), "rtok.db")
         Store.open(db).close()
-        val modes = fileMode("$base/home") to fileMode(db)
+        val priv = isOwnerOnly(join(base, "home")) to isOwnerOnly(db)
         removeDirAll(base)
-        assertEquals(0x1c0 to 0x180, modes)
+        assertEquals(true to true, priv)
     }
 
     @Test fun existingReadableDbIsTightened() {
         val base = tmpDir("private-existing")
-        val db = "$base/rtok.db"
+        val db = join(base, "rtok.db")
         Store.open(db).close()
-        platform.posix.chmod(db, 0x1a4u)
+        loosenFileForTest(db)
+        assertFalse(isOwnerOnly(db), "test fixture must loosen permissions before reopening")
         Store.open(db).close()
-        val m = fileMode(db)
+        val priv = isOwnerOnly(db)
         removeDirAll(base)
-        assertEquals(0x180, m)
+        assertTrue(priv)
     }
 
     @Test fun archiveFilesAreOwnerOnly() {
         val base = tmpDir("private-archive")
-        val (p, created) = writeArchiveFile("$base/archive", "abc", "x".encodeToByteArray())
+        val archiveDir = join(base, "archive")
+        val (p, created) = writeArchiveFile(archiveDir, "abc", "x".encodeToByteArray())
         assertTrue(created)
-        assertEquals(0x180, fileMode(p))
-        assertEquals(0x1c0, fileMode("$base/archive"))
-        assertFalse(writeArchiveFile("$base/archive", "abc", "x".encodeToByteArray()).second)
+        assertTrue(isOwnerOnly(p))
+        assertTrue(isOwnerOnly(archiveDir))
+        assertFalse(writeArchiveFile(archiveDir, "abc", "x".encodeToByteArray()).second)
         removeDirAll(base)
     }
 

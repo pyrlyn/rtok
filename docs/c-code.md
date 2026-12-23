@@ -19,7 +19,7 @@ Allowed for now, to move faster, when the Kotlin ecosystem has no equivalent.
 |---|---|---|---|
 | tree-sitter runtime + vendored grammars | `libs/treesitter-native` (built with CMake; grammars pinned in `grammars.json`, managed by `scripts/grammars.py`) | Parses source into syntax trees for tags/symbols, locals and highlights | tree-sitter and the generated grammar `parser.c` files exist only in C; there is no Kotlin rewrite of those generated C files |
 | zstd decoder | `libs/zstd-native` (release tarball pinned with sha256 in `zstd.json`; only `lib/common` + `lib/decompress` compiled, no asm, no threads) | Decompresses zstd data | No zstd library for Kotlin/Native; writing our own decoder is slow and risky |
-| SQLite | `pyrlyn.kit:db-room` (pyrlyn-kit) via `androidx.sqlite:sqlite-bundled` | The whole store, including FTS5 full-text search | SQLite is C; it ships prebuilt in the dependency, we don't compile it |
+| SQLite | `pyrlyn.kit:db-room` (pyrlyn-kit) via `androidx.sqlite:sqlite-bundled` (macOS/Linux); `pyrlyn.kit:db-native` via Conan `sqlite3` static build with FTS5 (Windows `mingwX64`) | The whole store, including FTS5 full-text search | SQLite is C; prebuilt on macOS/Linux and built statically via Conan on Windows |
 | libcurl (Linux only) | `libs/http-ktor` via `io.ktor:ktor-client-curl` | HTTP client on Linux | Ktor's only Kotlin/Native engine on Linux; macOS uses the Darwin engine (no C) |
 
 Memory HTTP embeddings (`plugins/memory/HttpEmbed.kt`, `provider = "http"`) use this same client. No new C library and no new dependency.
@@ -47,6 +47,10 @@ on Linux live in `platform.linux`; `clonefile`/`proc_pidinfo` are macOS-only and
 
 Replaceable by Kotlin/Native: yes — `expect`/`actual` per OS in `macosMain`/`linuxMain` using platform cinterop
 directly. Cost: the spawn code is written twice. Times and free space are trivial.
+
+### `rtok-sys/src/nativeInterop/cinterop/win_fs.def` (Windows `mingwX64` only, header-only)
+
+Inline Win32 filesystem, SDDL/DACL (`advapi32`), and POSIX-semantics rename fallback wrappers capturing `GetLastError()` immediately in C (so Kotlin/Native GC safepoints cannot overwrite the thread's last-error slot). Includes `sddl.h` and `aclapi.h`, which are not part of Kotlin/Native's `platform.windows` binding.
 
 ### `libs/zstd-native/src/nativeInterop/c/rtok_zstd.c` / `.h`
 
