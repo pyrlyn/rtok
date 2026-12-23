@@ -30,7 +30,7 @@ sharedRepo: {
 // The terminal UI library `rtok tui` is built on. Pinned commit; release.main.kts pins the same one.
 tesseraRepo: {
 	repository: "pyrlyn/tessera"
-	ref:        "e1af8e55ecefdc5ae2434e22244107cbb98fd4c8"
+	ref:        "22b18cce4042400d75ba2ac867bc6a64e8e78cfc"
 	path:       "tessera"
 }
 

@@ -62,7 +62,7 @@ fun JobBuilder<*>.setUp() {
     uses(
         action =
             checkout(
-                mapOf("repository" to "pyrlyn/tessera", "ref" to "e1af8e55ecefdc5ae2434e22244107cbb98fd4c8", "path" to "tessera", "persist-credentials" to "false"),
+                mapOf("repository" to "pyrlyn/tessera", "ref" to "22b18cce4042400d75ba2ac867bc6a64e8e78cfc", "path" to "tessera", "persist-credentials" to "false"),
             ),
     )
     uses(action = downloadArtifact(bumpArtifact))

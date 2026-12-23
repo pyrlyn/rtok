@@ -142,7 +142,7 @@ jobs:
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         repository: 'pyrlyn/tessera'
-        ref: 'e1af8e55ecefdc5ae2434e22244107cbb98fd4c8'
+        ref: '22b18cce4042400d75ba2ac867bc6a64e8e78cfc'
         path: 'tessera'
         persist-credentials: 'false'
     - id: 'step-3'
@@ -220,7 +220,7 @@ jobs:
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         repository: 'pyrlyn/tessera'
-        ref: 'e1af8e55ecefdc5ae2434e22244107cbb98fd4c8'
+        ref: '22b18cce4042400d75ba2ac867bc6a64e8e78cfc'
         path: 'tessera'
         persist-credentials: 'false'
     - id: 'step-3'
