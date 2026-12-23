@@ -70,7 +70,7 @@ internal class WindowsProcess private constructor(
                 val process = alloc<PROCESS_INFORMATION>()
                 val created =
                     CreateProcessW(
-                        executable,
+                        applicationPath(executable),
                         wideBuffer(commandLine),
                         null,
                         null,
@@ -120,7 +120,7 @@ internal class WindowsProcess private constructor(
                     startup.lpAttributeList = list
                     val process = alloc<PROCESS_INFORMATION>()
                     if (CreateProcessW(
-                            executable,
+                            applicationPath(executable),
                             wideBuffer(commandLine),
                             null,
                             null,
@@ -171,6 +171,15 @@ internal class WindowsProcess private constructor(
                 win32Failure("UpdateProcThreadAttribute")
             }
             return list
+        }
+
+        /** The program CreateProcessW loads: cmd.exe for a batch file, taken from the system directory and never from PATH. */
+        private fun MemScope.applicationPath(executable: String): String {
+            if (!isBatchFile(executable)) return executable
+            val directory = allocArray<UShortVar>(MAX_PATH)
+            val length = GetSystemDirectoryW(directory, MAX_PATH.toUInt())
+            if (length == 0u || length >= MAX_PATH.toUInt()) win32Failure("GetSystemDirectoryW")
+            return directory.toKStringFromUtf16() + "\\cmd.exe"
         }
 
         private fun validateLaunch(

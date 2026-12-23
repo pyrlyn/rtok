@@ -29,7 +29,10 @@ class WindowsArgvTest {
             assertFailsWith<IllegalArgumentException> { windowsProcessCommandLine("C:\\npx.bat", listOf(bad)) }
             windowsProcessCommandLine("C:\\npx.exe", listOf(bad))
         }
-        assertEquals("\"C:\\npx.cmd\" \"a & b\"", windowsProcessCommandLine("C:\\npx.cmd", listOf("a & b")))
+        assertEquals(
+            "cmd.exe /d /e:ON /v:OFF /c \"\"C:\\with space\\npx.cmd\" \"a & b\" \"c\"\"",
+            windowsProcessCommandLine("C:\\with space\\npx.cmd", listOf("a & b", "c")),
+        )
     }
 
     @Test
