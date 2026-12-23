@@ -64,9 +64,7 @@ Replaceable: yes, easily — the same loop in Kotlin over the zstd cinterop.
 queries). Why C: a bridge to grammars that are themselves C.
 Replaceable: yes — list grammars in Kotlin via cinterop and keep queries as Kotlin resources.
 
-## Optional Tessera terminal backend
+## Tessera's terminal shim
 
-Builds with `-Prtok.tessera=true` link the C POSIX terminal shim from the pinned Tessera
-source checkout. It implements raw mode, terminal I/O, signal handling and window
-size. The shim is not vendored here and isn't linked by the default RTOK build.
-See [the Tessera build instructions](web.md#tessera-terminal-backend-opt-in-build).
+[Tessera](web.md#the-terminal-ui-on-tessera), which `rtok tui` runs on, links a C POSIX terminal shim from its own
+source checkout. It implements raw mode, terminal I/O, signal handling and window size. The shim is not vendored here.

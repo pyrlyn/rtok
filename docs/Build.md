@@ -42,6 +42,10 @@ an environment variable (`SHARED_SETTINGS_DIR`, `KOTLIN_SNAPSHOT_DIR`, `KOTLIN_W
 [pyrlyn/packages](https://github.com/pyrlyn/packages); the release workflow checks that repository
 out at a pinned commit.
 
+[Tessera](https://github.com/pyrlyn/tessera), the library behind [`rtok tui`](web.md#the-terminal-ui-on-tessera),
+is found the same way: a `tessera/` checkout beside any ancestor, or `KOTLIN_TESSERA_DIR`. Use the commit pinned as
+`tesseraRepo` in [`ci/cue/ci.cue`](../ci/cue/ci.cue); the release workflow pins the same one.
+
 ## Commands
 
 ```sh
@@ -87,7 +91,6 @@ What each group contains, snapshot tests and the Linux runs are in [testing](tes
 | Property | Effect |
 | --- | --- |
 | `-Prtok.allTargets=true` | adds the Linux targets to the build |
-| `-Prtok.tessera=true` | opt-in [Tessera terminal backend](web.md#tessera-terminal-backend-opt-in-build); requires a pinned source checkout |
 | `-Prtok.wasm=true` | builds `:rtok-wasm` and links the WASM engine ([WASM plugins](wasm-plugins.md)) |
 | `-Prtok.release.fast=true` | the fast release link |
 | `-Prtok.coverage=true` | adds the JVM target Kover measures |

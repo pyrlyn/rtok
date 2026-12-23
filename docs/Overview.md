@@ -46,8 +46,8 @@ truth for the version in the tree.
   cross-built and run in a Lima VM ([testing](testing.md#linux)). The release workflow packages
   `macosArm64` and `linuxX64`. Windows runs script checks only; there is no native Windows release.
 - The web UI and the TUI read one shared operator model. [web.md](web.md) lists which steps of that
-  work are done and which are in progress. Normal builds use the legacy TUI terminal backend;
-  Tessera is [opt-in](web.md#tessera-terminal-backend-opt-in-build).
+  work are done and which are in progress. The TUI runs on
+  [Tessera](web.md#the-terminal-ui-on-tessera).
 - WASM plugins are opt-in at build time (`-Prtok.wasm=true`); see [WASM plugins](wasm-plugins.md).
 
 ## Planned, not done

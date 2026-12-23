@@ -22,28 +22,22 @@ data, not browser-only rendering or every interaction. The development
 record below preserves pre-Compose names and status at each step; it is not
 a current availability checklist.
 
-## Tessera terminal backend (opt-in build)
+## The terminal UI on Tessera
 
-The existing `rtok tui` command can use [Tessera](https://github.com/pyrlyn/tessera)
-for terminal input, raw mode and frame rendering. Tabs, keyboard shortcuts, actions,
-`--tab`, `--tick-secs` and the shared web snapshot remain unchanged. Tessera handles
-color capabilities and terminal restoration; pasted text does not run shortcuts.
+`rtok tui` and the shell picker of `rtok completions install` run on
+[Tessera](https://github.com/pyrlyn/tessera), our terminal UI library. Tessera owns the event loop, the
+cells and text widths, colors, key and paste decoding, raw mode and the way back to the shell. RTOK keeps
+what is its own: the tabs and their keys (`rtok/src/nativeMain/kotlin/rtok/tui`), and in `:tui` the
+row and column layout, a few widgets drawn on Tessera's `Canvas`, and the `screen` node that gives a
+whole-screen app every key.
 
-Tessera is a source dependency for this build. Use a separate checkout at
-`e1af8e55ecefdc5ae2434e22244107cbb98fd4c8`, then run, on Apple Silicon:
+- Pasted text goes into the open text field (a filter, a path, a revision) as one line. Outside a field it
+  does nothing, so a paste cannot run shortcuts.
+- `Ctrl+Z` suspends to the shell and `fg` resumes. `NO_COLOR` turns colors off.
+- Targets are macOS and Linux. Tessera has no Windows target.
 
-```sh
-export KOTLIN_TESSERA_DIR=/absolute/path/to/tessera
-mise exec -- ./gradlew -Prtok.tessera=true :tui:macosArm64Test :rtok:linkReleaseExecutableMacosArm64
-rtok/build/bin/macosArm64/releaseExecutable/rtok.kexe tui
-```
-
-On Linux x86-64 use `-Prtok.allTargets=true`, `:tui:linuxX64Test` and
-`:rtok:linkReleaseExecutableLinuxX64`. CI checks the opt-in TUI tests and
-application compilation on both platforms; the official release link does
-not enable Tessera. These are POSIX targets only; RTOK has no native Windows executable.
-Builds without `-Prtok.tessera=true` still use the existing terminal backend and don't
-need a Tessera checkout.
+Tessera is built from source at the commit CI pins (`tesseraRepo` in `ci/cue/ci.cue`); see
+[shared builds](Build.md#shared-builds) for how the checkout is found.
 
 ## Implementation history: original plan
 1. (done, #103) `:rtok-web` core: `WebToken` (src/web/token.rs, S2 token file, 0600, constant-time compare,
@@ -61,6 +55,7 @@ need a Tessera checkout.
    bundle is embedded in the binary as an `Assets` source; `RTOK_WEB_DIST` still overrides it for development.
 7. `rtok tui` / `rtok dashboard`: the same model rendered in a terminal. Own small `:tui` module over
    termios + ANSI (no stable Kotlin/Native ratatui equivalent; Mosaic is Compose-based and heavy).
+   Later replaced by [Tessera](#the-terminal-ui-on-tessera).
 
 ## Implementation history: original status
 - Step 2: `rtok web` serves `/health`, `/auth` and the UI files from `RTOK_WEB_DIST` (SPA routing, br/gzip
