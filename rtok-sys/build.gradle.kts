@@ -69,3 +69,7 @@ configure<KotlinMultiplatformExtension> {
         tasks.matching { it.name == "cinteropSpawn$cap" }.configureEach { dependsOn(compile) }
     }
 }
+
+tasks.withType<org.gradle.api.tasks.testing.AbstractTestTask>().matching { it.name == "mingwX64Test" }.configureEach {
+    testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+}

@@ -53,7 +53,13 @@ class WindowsChildTest {
         createDirAll(dir)
         try {
             val script = join(dir, "show.cmd")
-            writeString(script, "@echo off\r\necho [%~1][%~2]\r\n")
+            // cmd.exe expands %~1 before it looks for operators, so a bare `echo [%~1]` would run what follows the `&`.
+            // Delayed expansion happens after parsing and prints the values as they arrived.
+            writeString(
+                script,
+                "@echo off\r\nsetlocal EnableDelayedExpansion\r\n" +
+                    "set \"first=%~1\"\r\nset \"second=%~2\"\r\necho [!first!][!second!]\r\n",
+            )
             val child = PipedChild.spawn(script, listOf("a & b", "c"))
             try {
                 assertContains(child.readAll().decodeToString(), "[a & b][c]")
