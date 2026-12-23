@@ -11,8 +11,8 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import platform.posix.isatty
 import rtok.json.StrictJson
+import rtok.sys.isTty
 
 /** Says whether a string names the rtok binary (the binary's own check knows `rtok.exe` and its running path). */
 typealias IsBin = (String) -> Boolean
@@ -115,7 +115,7 @@ private fun ask(
             true
         }
 
-        isatty(0) != 1 -> {
+        !isTty(0) -> {
             false
         }
 

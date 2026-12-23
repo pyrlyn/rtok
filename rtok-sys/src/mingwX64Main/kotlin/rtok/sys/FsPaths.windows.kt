@@ -6,6 +6,8 @@ import platform.windows.INVALID_FILE_ATTRIBUTES
 import rtok.sys.win32.*
 import rtok.sys.winfs.rtok_win_GetFileAttributesW
 
+internal actual val windowsPathSyntax: Boolean = true
+
 private fun isWinAbsolute(p: String): Boolean {
     val n = p.replace('/', '\\')
     return n.startsWith("\\\\") || n.startsWith("\\") || isDriveRooted(n)

@@ -34,4 +34,5 @@ enum class Service(
 /** A demon verb that cannot go on. */
 class DemonException(
     message: String,
-) : Exception(message)
+    cause: Throwable? = null,
+) : Exception(message, cause)

@@ -129,8 +129,9 @@ mise exec -- ./gradlew -Prtok.httpWindows=true :http-ktor:linkDebugTestMingwX64
 ```
 
 Run `:http-ktor:mingwX64Test` with the same property on a Windows x86-64 host.
-This target is limited to the HTTP client adapter and its interface. It does
-not build a Windows `rtok.exe`. The Windows job runs the adapter's hermetic
+To build the full native Windows CLI executable instead of only the adapter,
+pass `-Prtok.windowsExe=true` to `:rtok:linkDebugExecutableMingwX64` (or
+`:rtok:linkReleaseExecutableMingwX64`). The Windows job runs the adapter's hermetic
 loopback tests for streaming, response-read timeouts and cancellation. WinHTTP
 3.6.0 can label a receive timeout as a connect timeout; the tests require a
 bounded transport timeout on Windows without asserting that the labels differ.

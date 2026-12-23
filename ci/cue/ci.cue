@@ -17,7 +17,7 @@ runners: {
 // Cold Kotlin/Native builds are slow; the default of 6 hours only hides a hang.
 timeouts: {
 	kotlinNative: 120
-	windows:      45
+	windows:      90
 }
 
 // Shared builds from github.com/pyrlyn/packages. Pinned commit; bump when rtok needs newer shared builds.
@@ -145,7 +145,7 @@ workflows: ci: githubactions.#Workflow & {
 				{name: "macOS tests and lint", run: "mise run ci:test-macos"},
 			]
 		}
-		// No mingwX64 product target yet. Run isolated Win32 process, WinHTTP and portable script tests.
+		// Native Windows build and verification of full rtok.exe plus Win32, SQLite, WinHTTP and installer checks.
 		windows: {
 			"runs-on":         runners.windows
 			needs:             ["linux"]
@@ -156,6 +156,7 @@ workflows: ci: githubactions.#Workflow & {
 				commonSteps.packages,
 				commonSteps.tessera,
 				commonSteps.mise,
+				commonSteps.konanCache,
 				{name: "Win32 child process (native)", shell: "powershell", run: #"""
 					$env:KOTLIN_VERSION = mise current kotlin
 					if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -164,6 +165,8 @@ workflows: ci: githubactions.#Workflow & {
 				{name: "MinGW system and portable library tests", shell: "pwsh", run: "mise exec -- ./gradlew.bat --project-prop 'rtok.sysWindows=true' --project-prop 'rtok.windowsLibraries=true' :rtok-sys:mingwX64Test :rtok-plugin-sdk:mingwX64Test :rtok-shaping:mingwX64Test :rtok-provider-wire:mingwX64Test :humantime:mingwX64Test :globset:mingwX64Test :json-strict:mingwX64Test :zstd-native:mingwX64Test :zstd:compileKotlinMingwX64 :treesitter:compileKotlinMingwX64 -x ktlintCheck -x detekt --console=plain"},
 				{name: "MinGW store SQLite tests", shell: "pwsh", run: "mise exec -- ./gradlew.bat --project-prop 'rtok.sysWindows=true' --project-prop 'rtok.windowsLibraries=true' --project-prop 'rtok.storeWindows=true' :rtok-store:mingwX64Test -x ktlintCheck -x detekt --console=plain"},
 				{name: "WinHTTP loopback tests", shell: "pwsh", run: "mise exec -- ./gradlew.bat --project-prop 'rtok.httpWindows=true' :http-ktor:mingwX64Test --console=plain"},
+				{name: "Build native Windows rtok.exe", shell: "pwsh", run: "mise exec -- ./gradlew.bat --project-prop 'rtok.windowsExe=true' :rtok:linkDebugExecutableMingwX64 -x ktlintCheck -x detekt --console=plain"},
+				{name: "Verify native Windows rtok.exe and E2E installers", shell: "powershell", run: "./scripts/ci/verify-windows-exe.ps1 -ExePath rtok/build/bin/mingwX64/debugExecutable/rtok.exe"},
 				{name: "Script tests", shell: "bash", run: "mise run test-scripts"},
 				{name: "Windows installer (PowerShell 5.1)", shell: "powershell", run: "./scripts/test-windows-installer.ps1"},
 				{name: "Windows installer (CMD launcher)", shell: "cmd", run: #"""

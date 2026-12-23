@@ -23,6 +23,19 @@ class WindowsArgvTest {
     }
 
     @Test
+    fun batchFilesRefuseWhatCmdWouldInterpret() {
+        for (bad in listOf("a\"&calc", "%PATH%", "a\nb")) {
+            assertFailsWith<IllegalArgumentException> { windowsProcessCommandLine("C:\\npx.CMD", listOf(bad)) }
+            assertFailsWith<IllegalArgumentException> { windowsProcessCommandLine("C:\\npx.bat", listOf(bad)) }
+            windowsProcessCommandLine("C:\\npx.exe", listOf(bad))
+        }
+        assertEquals(
+            "cmd.exe /d /e:ON /v:OFF /c \"\"C:\\with space\\npx.cmd\" \"a & b\" \"c\"\"",
+            windowsProcessCommandLine("C:\\with space\\npx.cmd", listOf("a & b", "c")),
+        )
+    }
+
+    @Test
     fun rejectsNulInvalidProgramAndOverlongInput() {
         assertFailsWith<IllegalArgumentException> { windowsProcessCommandLine("", emptyList()) }
         assertFailsWith<IllegalArgumentException> { windowsProcessCommandLine("bad\".exe", emptyList()) }

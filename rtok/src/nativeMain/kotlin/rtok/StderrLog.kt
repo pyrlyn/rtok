@@ -13,7 +13,7 @@ object StderrLog {
     private const val LEVEL_WIDTH = 5
 
     /** `RUST_LOG` as the process sees it. */
-    fun spec(): String? = platform.posix.getenv("RUST_LOG")?.toKString()
+    fun spec(): String? = rtok.sys.env("RUST_LOG")
 
     /** One directive: a target (empty for all) and its ceiling (null for `off`). */
     private class Directive(
@@ -61,7 +61,7 @@ object StderrLog {
         level: Level,
         target: String,
         message: String,
-        now: Long = platform.posix.time(null),
+        now: Long = rtok.sys.unixNow(),
     ) = "[${utc(now)} ${level.name.uppercase().padEnd(LEVEL_WIDTH)} $target] $message"
 
     private fun utc(secs: Long) = rtok.log.stamp(secs).replace(' ', 'T') + "Z"

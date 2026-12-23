@@ -26,3 +26,5 @@ expect fun createDirAll(dir: String)
 expect fun removeDirAll(path: String)
 
 expect fun listDir(path: String): List<String>
+
+fun listDirOrEmpty(path: String): List<String> = runCatching { listDir(path) }.getOrDefault(emptyList())

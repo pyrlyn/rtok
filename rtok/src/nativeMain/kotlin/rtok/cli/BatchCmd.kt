@@ -19,7 +19,7 @@ private val TARGET =
     )
 
 @OptIn(ExperimentalForeignApi::class)
-private fun env(name: String) = platform.posix.getenv(name)?.toKString()
+private fun env(name: String) = rtok.sys.env(name)
 
 /** The provider from `--provider`, else from [id], else Anthropic; the base URL from `--url`, else the config. */
 private fun Invocation.api(id: String?): BatchApi {

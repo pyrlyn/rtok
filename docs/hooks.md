@@ -53,4 +53,4 @@ tool's input, over anything already there, so a server shared by sessions knows 
   `cursorMcpResultIsShortenedThroughHookLinks` (200 lines, the same size `WrapTest` already cuts).
   `./gradlew :rtok:macosArm64Test --tests rtok.hooks.DispatchTest` (Linux: `linuxX64Test` with `-Prtok.allTargets=true`).
 - Bounded stdin read is exact; the panic path maps any Kotlin exception to fail-open `{}`.
-- Windows named pipes are not supported (no Windows target).
+- On Windows (`mingwX64`), hooks run directly and `rtok-hook` uses owner-only Win32 named pipes; the optional `rtok hook --serve` resident daemon is POSIX-only (no-op on Windows, fail open).

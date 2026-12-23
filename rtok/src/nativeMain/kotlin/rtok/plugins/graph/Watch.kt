@@ -150,7 +150,7 @@ object Watch {
                 w.execute(TransferMode.SAFE, { job }) { j -> watchJob(j) }
             }
             val round = TimeSource.Monotonic.markNow()
-            while (round.elapsedNow().inWholeMilliseconds < RESCOPE_MS && stop.value == 0) platform.posix.usleep((TICK_MS * 1000).toUInt())
+            while (round.elapsedNow().inWholeMilliseconds < RESCOPE_MS && stop.value == 0) rtok.sys.sleepMillis(TICK_MS)
         }
         watched.values.forEach { it.worker.requestTermination().result }
     }
