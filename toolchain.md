@@ -55,6 +55,10 @@ Job order:
    has no `mingwX64` target yet, so the Kotlin/Native suite cannot run on Windows.
 4. `pipeline / gate` succeeds only when `linux`, `macos` and `windows` all succeeded.
 
+A failed job stops the rest. A pull request starts CI once, when it is opened or marked ready for
+review, not on drafts or later pushes; the comment `/ci` or `run ci` on it runs CI for the last commit
+(`.github/workflows/ci-command.yml`, generated from the same package).
+
 The release workflow is unchanged and still triggered by hand.
 
 ## Update
