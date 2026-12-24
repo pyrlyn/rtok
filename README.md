@@ -130,12 +130,12 @@ anything runs.
   pyrlyn/ci at the commit pinned in `scripts/ci/cue-ci.sh`, which the script fetches into
   `ci/cue/.deps/` (git-ignored). Once `v0.1.0` is on GHCR, the replace and the fetch go away and
   `mise.toml` sets `CUE_REGISTRY=github.com/pyrlyn=ghcr.io/pyrlyn,registry.cue.works`.
-- Output: `.github/workflows/ci.yml`. It is generated; never edit it by hand.
+- Output: `.github/workflows/ci.yml` and `ci-command.yml`. They are generated; never edit them by hand.
 - Regenerate after changing the CUE or the pinned pyrlyn/ci commit: `mise run ci:gen` (it fetches
-  the shared module, runs `cue vet` and `cue export . -e workflows.ci --out yaml` in `ci/cue`; see
-  `scripts/ci/cue-ci.sh`). Commit both.
-- The `check_yaml_consistency` job runs `mise run ci:check` and fails when `ci.yml` does not match
-  the CUE source.
+  the shared module, runs `cue vet` and `cue export` for each workflow in `ci/cue`; see `scripts/ci/cue-ci.sh`).
+  Commit the source and the output.
+- The `check_yaml_consistency` job runs `mise run ci:check` and fails when a generated file does
+  not match the CUE source.
 
 A standalone, table-driven illustration of the same Linux-gate then macOS+Windows pipeline lives in
 [`ci/cue-example/`](ci/cue-example/). It is its own CUE module, takes its

@@ -63,10 +63,10 @@ run = "python3 -m unittest discover -s scripts"
 
 # CI (ci/cue, toolchain.md). ci.yml is generated from CUE; these are also the commands the CI jobs run.
 [tasks."ci:gen"]
-description = "Vet ci/cue and regenerate .github/workflows/ci.yml"
+description = "Vet ci/cue and regenerate .github/workflows/ci.yml and ci-command.yml"
 run = "bash scripts/ci/cue-ci.sh gen"
 [tasks."ci:check"]
-description = "Vet ci/cue, regenerate ci.yml and fail when it differs from the committed file"
+description = "Vet ci/cue, regenerate both workflows and fail when one differs from the committed file"
 run = "bash scripts/ci/cue-ci.sh check"
 # buildSrc CrossCc needs Kotlin/Native's clang and sysroot in ~/.konan while the build is still configuring, and
 # only linking a Kotlin/Native target downloads them, so a throwaway project does that first (a no-op once cached).
