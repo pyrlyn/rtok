@@ -123,6 +123,49 @@ function Get-RtokWindowsTar {
     return $tar
 }
 
+function Get-RtokUserPathUpdate {
+    param([string]$Raw, [string]$Directory)
+    # $Raw is the stored text: %VAR% entries are kept as written. $null when an entry already names $Directory.
+    $parts = @($Raw -split ';' | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
+    $same = @($parts | Where-Object { [Environment]::ExpandEnvironmentVariables($_.Trim().Trim('"')).TrimEnd('\', '/') -ieq $Directory })
+    if ($same.Count -gt 0) { return $null }
+    return (($parts + $Directory) -join ';')
+}
+
+function Add-RtokUserPath {
+    param([string]$Directory)
+    # Read and write the raw registry value. [Environment]::GetEnvironmentVariable returns the user PATH with every
+    # %VAR% expanded (the default %USERPROFILE%\AppData\Local\Microsoft\WindowsApps among them), and writing that
+    # back would store the expanded text for good.
+    $key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Environment')
+    try {
+        $raw = [string]$key.GetValue('Path', '', [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
+        $updated = Get-RtokUserPathUpdate $raw $Directory
+        if ($null -eq $updated) { return }
+        $kind = [Microsoft.Win32.RegistryValueKind]::ExpandString
+        if ($key.GetValueNames() -contains 'Path' -and $key.GetValueKind('Path') -eq [Microsoft.Win32.RegistryValueKind]::String) {
+            $kind = [Microsoft.Win32.RegistryValueKind]::String
+        }
+        $key.SetValue('Path', $updated, $kind)
+    } finally {
+        $key.Dispose()
+    }
+    # A direct registry write is not announced: tell Explorer, as SetEnvironmentVariable would, so new terminals see it.
+    try {
+        if (-not ('RtokInstaller.NativeMethods' -as [type])) {
+            Add-Type -Namespace RtokInstaller -Name NativeMethods -MemberDefinition @'
+[DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+public static extern IntPtr SendMessageTimeout(IntPtr hWnd, uint Msg, UIntPtr wParam, string lParam, uint fuFlags, uint uTimeout, out UIntPtr lpdwResult);
+'@
+        }
+        $result = [UIntPtr]::Zero
+        # HWND_BROADCAST, WM_SETTINGCHANGE, SMTO_ABORTIFHUNG.
+        $null = ('RtokInstaller.NativeMethods' -as [type])::SendMessageTimeout([IntPtr]0xffff, 0x1a, [UIntPtr]::Zero, 'Environment', 2, 5000, [ref]$result)
+    } catch {
+        Write-Warning "The user PATH was updated, but running programs were not notified; sign out and in if a new terminal does not find rtok."
+    }
+}
+
 function Install-Rtok {
     param([switch]$AddToPath)
     $target = Get-RtokTarget
@@ -162,12 +205,7 @@ function Install-Rtok {
     Write-Host "Installed RTOK $($asset.Tag): $destination"
     if ($AddToPath) {
         try {
-            $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
-            $parts = @($userPath -split ';' | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
-            $same = @($parts | Where-Object { [Environment]::ExpandEnvironmentVariables($_.Trim().Trim('"')).TrimEnd('\', '/') -ieq $bin })
-            if ($same.Count -eq 0) {
-                [Environment]::SetEnvironmentVariable('Path', (($parts + $bin) -join ';'), 'User')
-            }
+            Add-RtokUserPath $bin
             Write-Host 'Open a new terminal to use rtok on PATH.'
         } catch {
             Write-Warning "RTOK was installed, but the user PATH could not be updated. Run '$destination' directly: $($_.Exception.Message)"
