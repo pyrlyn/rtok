@@ -17,7 +17,8 @@ Code: `rtok/src/nativeMain/kotlin/rtok/plugins/cmd/`.
    any git command from a sub-agent or in a linked worktree. The absolute path means the shell needs no `rtok` on `PATH`; when
    the path cannot be run, the command stays unwrapped.
 2. **Run** (`Run.kt`): `rtok run` runs the command in the configured shell (config, then a POSIX
-   `$SHELL`, then `/bin/sh`), with stderr merged into stdout. Capture stops at 32 MiB and a notice is
+   `$SHELL`, then `/bin/sh`; on Windows `%ComSpec%`, and an MSYS `$SHELL` such as `/usr/bin/bash` is
+   looked up by name on `PATH`), with stderr merged into stdout. Capture stops at 32 MiB and a notice is
    appended. The command's exit code is kept.
 3. **Filter** (`Formatters.compress`): dedicated formatters (cargo, git, gh, pytest, python tracebacks,
    jest/vitest, go test, tree, docker/podman/kubectl/ps/df/sqlite3 tables, wc, mise, shell loops,

@@ -63,7 +63,10 @@ fun scriptFor(
     }
 }
 
-/** `[plugins.cmd].shell`, else a POSIX `$SHELL`, else the host default. */
+/**
+ * `[plugins.cmd].shell`, else a POSIX `$SHELL`, else the host default. On Windows a Git Bash or MSYS2 `$SHELL` is an
+ * MSYS path such as `/usr/bin/bash`, which a native process cannot start: that shell is looked up by name on PATH.
+ */
 fun resolveShell(
     cfgShell: String,
     envShell: String?,
@@ -72,7 +75,7 @@ fun resolveShell(
 ): String =
     when {
         cfgShell.isNotEmpty() -> cfgShell
-        envShell != null && POSIX_SHELLS.any { cmdStem(envShell).equals(it, ignoreCase = true) } -> envShell
+        envShell != null && POSIX_SHELLS.any { cmdStem(envShell).equals(it, ignoreCase = true) } -> if (windows && envShell.startsWith('/')) cmdStem(envShell) else envShell
         windows -> comspec?.takeIf { it.isNotEmpty() } ?: "cmd.exe"
         else -> "/bin/sh"
     }
