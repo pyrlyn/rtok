@@ -110,4 +110,12 @@ class PluginCacheTest {
         assertEquals(1, listDir(join(root, "unpacked")).size)
         removeDirAll(t)
     }
+
+    /** A Git Bash PATH starts with GNU tar, which reads the `C:` of an archive path as a remote host: the system bsdtar is named instead. */
+    @Test fun windowsRunsTheSystemTarNotTheFirstOnPath() {
+        assertEquals("C:\\Windows\\System32\\tar.exe", systemTar(true, "C:\\Windows"))
+        assertEquals("C:\\Windows\\System32\\tar.exe", systemTar(true, "C:\\Windows\\"))
+        assertEquals("tar.exe", systemTar(true, null))
+        assertEquals("/usr/bin/tar", systemTar(false, "C:\\Windows"))
+    }
 }

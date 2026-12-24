@@ -10,6 +10,7 @@ import rtok.sys.IoException
 import rtok.sys.ProgressRunner
 import rtok.sys.Sha256
 import rtok.sys.createDirAll
+import rtok.sys.env
 import rtok.sys.exists
 import rtok.sys.fileMode
 import rtok.sys.isDir
@@ -148,7 +149,7 @@ class PluginCache(
 
     companion object {
         /** The system tar (bsdtar on macOS and Windows 10+, GNU tar on Linux); no extra dependency. */
-        private val TAR = if (isWindowsHost()) "tar.exe" else "/usr/bin/tar"
+        private val TAR = systemTar(isWindowsHost(), env("SystemRoot"))
 
         /** The cache every rtok process shares: `<rtokHome>/cache/plugins` (`$RTOK_HOME`, default `~/.rtok`). */
         fun under(rtokHome: String) = PluginCache(join(join(rtokHome, "cache"), "plugins"))
@@ -198,3 +199,17 @@ class PluginCache(
         }
     }
 }
+
+/**
+ * The tar this cache runs. On Windows it is the bsdtar in the system directory, never the first `tar.exe` on PATH:
+ * in a Git Bash or MSYS2 shell that is GNU tar, which reads the `C:` of an archive path as a remote host name.
+ */
+internal fun systemTar(
+    windows: Boolean,
+    systemRoot: String?,
+): String =
+    when {
+        !windows -> "/usr/bin/tar"
+        systemRoot.isNullOrEmpty() -> "tar.exe"
+        else -> systemRoot.trimEnd('\\', '/') + "\\System32\\tar.exe"
+    }
