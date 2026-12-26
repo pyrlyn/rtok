@@ -40,6 +40,13 @@ if ($env:OS -eq 'Windows_NT') {
     Check ((Get-RtokTarget) -ceq 'mingwX64') 'Native Windows architecture detection'
     Check ([IO.File]::Exists((Get-RtokWindowsTar))) 'Windows system tar resolves'
 }
+# The user PATH is edited as stored text, so %VAR% entries keep their variables. Pure: no registry access here.
+$env:RTOK_PATH_TEST = 'C:\Users\rtok test'
+Check ((Get-RtokUserPathUpdate '%RTOK_PATH_TEST%\WindowsApps;' 'C:\x\bin') -ceq '%RTOK_PATH_TEST%\WindowsApps;C:\x\bin') 'PATH update keeps unexpanded entries'
+Check ($null -eq (Get-RtokUserPathUpdate 'C:\a;"%RTOK_PATH_TEST%\bin\"' 'C:\Users\rtok test\bin')) 'PATH entry already present is not added again'
+Check ($null -eq (Get-RtokUserPathUpdate 'C:\x\bin' 'C:\x\bin\')) 'PATH entry already present matches trailing slash on target'
+Check ((Get-RtokUserPathUpdate '' 'C:\x\bin') -ceq 'C:\x\bin') 'Empty user PATH gets the directory'
+Remove-Item Env:RTOK_PATH_TEST
 function Get-RtokTarget { return 'mingwX64' }
 function Get-RtokBinDirectory { return $script:bin }
 function Get-RtokWindowsTar { return $script:tarExe }

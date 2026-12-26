@@ -241,11 +241,19 @@ class RunTest {
 
     @Test fun resolveShellPrefersConfigThenEnvThenHostDefault() {
         assertEquals("C:\\shell\\bash.exe", resolveShell("C:\\shell\\bash.exe", "/bin/zsh", true, "cmd.exe"))
-        assertEquals("/bin/zsh", resolveShell("", "/bin/zsh", true, "C:\\Windows\\System32\\cmd.exe"))
+        assertEquals("zsh", resolveShell("", "/bin/zsh", true, "C:\\Windows\\System32\\cmd.exe"))
         assertEquals("C:\\Windows\\System32\\cmd.exe", resolveShell("", null, true, "C:\\Windows\\System32\\cmd.exe"))
         assertEquals("cmd.exe", resolveShell("", null, true, null))
         assertEquals("/bin/sh", resolveShell("", null, false, null))
         assertEquals("/bin/sh", resolveShell("", "", false, null))
+    }
+
+    /** Git Bash hands native programs `SHELL=/usr/bin/bash`; CreateProcessW would look for `C:\usr\bin\bash`. */
+    @Test fun windowsLooksUpAnMsysShellByName() {
+        assertEquals("bash", resolveShell("", "/usr/bin/bash", true, "C:\\Windows\\System32\\cmd.exe"))
+        assertEquals("C:\\msys64\\usr\\bin\\BASH.EXE", resolveShell("", "C:\\msys64\\usr\\bin\\BASH.EXE", true, null))
+        assertEquals("/usr/bin/bash", resolveShell("", "/usr/bin/bash", false, null))
+        assertEquals(ShellKind.Posix, shellKind(resolveShell("", "/usr/bin/bash", true, null)))
     }
 
     @Test fun resolveShellIgnoresNonPosixEnvShell() {

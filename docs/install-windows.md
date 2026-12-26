@@ -30,7 +30,8 @@ scripts\install-windows.bat
 Installation needs no administrator account. Windows 10 version 1803 or newer
 with the built-in tar.exe is required. The installer places rtok.exe under
 %LOCALAPPDATA%\Programs\RTOK\bin. Pass -AddToPath to either script to add that
-directory to the current user's PATH, then open a fresh terminal. This is optional:
+directory to the current user's PATH, then open a fresh terminal. Entries that
+use variables such as %USERPROFILE% are kept as written. This is optional:
 without the flag, invoke rtok.exe from its install directory or pass its full path.
 The CMD launcher uses the same PowerShell script and preserves its exit code.
 It does not change PowerShell's execution policy.
