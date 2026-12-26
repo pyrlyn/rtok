@@ -126,10 +126,11 @@ function Get-RtokWindowsTar {
 function Get-RtokUserPathUpdate {
     param([string]$Raw, [string]$Directory)
     # $Raw is the stored text: %VAR% entries are kept as written. $null when an entry already names $Directory.
+    $target = $Directory.Trim().Trim('"').TrimEnd('\', '/')
     $parts = @($Raw -split ';' | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
-    $same = @($parts | Where-Object { [Environment]::ExpandEnvironmentVariables($_.Trim().Trim('"')).TrimEnd('\', '/') -ieq $Directory })
+    $same = @($parts | Where-Object { [Environment]::ExpandEnvironmentVariables($_.Trim().Trim('"')).TrimEnd('\', '/') -ieq $target })
     if ($same.Count -gt 0) { return $null }
-    return (($parts + $Directory) -join ';')
+    return (($parts + $target) -join ';')
 }
 
 function Add-RtokUserPath {

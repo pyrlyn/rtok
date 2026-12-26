@@ -7,3 +7,5 @@ local.properties
 /ci/cue/.deps/
 /.obsidian/*
 !/.obsidian/app.json
+__pycache__/
+*.py[cod]
