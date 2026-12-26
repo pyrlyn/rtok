@@ -21,15 +21,16 @@ import rtok.web.filterFeed
 import rtok.web.headOf
 import rtok.web.outsideScope
 import rtok.web.sparkLabel
-import tui.Buffer
+import tessera.core.Canvas
+import tessera.core.Color
+import tessera.core.Line
+import tessera.core.Rect
+import tessera.core.Span
+import tessera.core.Style
+import tessera.terminal.KeyEvent
 import tui.Col
-import tui.Color
 import tui.Key
-import tui.Line
-import tui.Rect
 import tui.Size
-import tui.Span
-import tui.Style
 import tui.block
 import tui.paragraph
 import tui.rows
@@ -155,15 +156,15 @@ class TuiLiveCalls(
     private val pending: Long get() = held?.let { latest.all.calls - it.first.all.calls } ?: 0L
 
     /** The Graph tab's calls keys: `f` freeze, `w` window, `a`/`t`/`o` filters; true when taken. */
-    fun key(k: Key): Boolean {
+    fun key(k: KeyEvent): Boolean {
         // The filter picks from the rows on screen, which a freeze holds.
         val feed = shown.feed
         when (k) {
-            Key.Char("f") -> held = if (held != null) null else latest.copy() to now
-            Key.Char("w") -> window = (window + 1) % WINDOWS.size
-            Key.Char("a") -> filter = filter.copy(caller = cycle(filter.caller, feed) { it.caller })
-            Key.Char("t") -> filter = filter.copy(tool = cycle(filter.tool, feed) { it.tool })
-            Key.Char("o") -> filter = filter.copy(project = cycle(filter.project, feed) { it.project })
+            Key.char("f") -> held = if (held != null) null else latest.copy() to now
+            Key.char("w") -> window = (window + 1) % WINDOWS.size
+            Key.char("a") -> filter = filter.copy(caller = cycle(filter.caller, feed) { it.caller })
+            Key.char("t") -> filter = filter.copy(tool = cycle(filter.tool, feed) { it.tool })
+            Key.char("o") -> filter = filter.copy(project = cycle(filter.project, feed) { it.project })
             else -> return false
         }
         return true
@@ -187,37 +188,41 @@ class TuiLiveCalls(
         val store = shown
         val saved = t.before - t.after
         val windows =
-            WINDOWS.mapIndexed { i, (label, _) -> chip(label, i == window) } +
+            Line(WINDOWS.mapIndexed { i, (label, _) -> chip(label, i == window) }) +
                 Span("  ") +
                 if (held != null) Span("frozen · $pending held", WARN_S) else Span("live", MUTED)
         val running = if (store.running.isEmpty()) "idle" else store.running.joinToString(", ") { it.tool }
         val kpi =
-            listOf(
-                Span("running ", MUTED),
-                Span("${store.running.size} ($running)  "),
-                Span("calls ", MUTED),
-                Span("${t.calls} "),
-                Span("(${t.failed} failed)  ", if (t.failed > 0) WARN_S else MUTED),
-                Span("sent ", MUTED),
-                Span("${liveCompact(t.after)}  "),
-                Span("without rtok ", MUTED),
-                Span("${liveCompact(t.before)}  "),
-                Span("saved ", MUTED),
-                Span("${liveCompact(saved)} (${percent(saved, t.before)})", ACCENT),
+            Line(
+                listOf(
+                    Span("running ", MUTED),
+                    Span("${store.running.size} ($running)  "),
+                    Span("calls ", MUTED),
+                    Span("${t.calls} "),
+                    Span("(${t.failed} failed)  ", if (t.failed > 0) WARN_S else MUTED),
+                    Span("sent ", MUTED),
+                    Span("${liveCompact(t.after)}  "),
+                    Span("without rtok ", MUTED),
+                    Span("${liveCompact(t.before)}  "),
+                    Span("saved ", MUTED),
+                    Span("${liveCompact(saved)} (${percent(saved, t.before)})", ACCENT),
+                ),
             )
         val latency = t.latency()?.let { (p50, p95) -> "${millis(p50)} (p95 ${millis(p95)})  " } ?: "-  "
         val metrics =
-            listOf(
-                Span("latency p50 ", MUTED),
-                Span(latency),
-                Span("symbols returned ", MUTED),
-                Span("${t.symbolsReturned} of ${t.symbols} (${t.crossed} across projects)  "),
-                Span("fallbacks ", MUTED),
-                Span("${t.fallbacks} (${t.caps} capped)", if (t.fallbacks > 0) WARN_S else MUTED),
+            Line(
+                listOf(
+                    Span("latency p50 ", MUTED),
+                    Span(latency),
+                    Span("symbols returned ", MUTED),
+                    Span("${t.symbolsReturned} of ${t.symbols} (${t.crossed} across projects)  "),
+                    Span("fallbacks ", MUTED),
+                    Span("${t.fallbacks} (${t.caps} capped)", if (t.fallbacks > 0) WARN_S else MUTED),
+                ),
             )
-        val answer = listOf(Span("files touched ", MUTED), Span("${t.filesTouched}  "), Span("projects with hits ", MUTED), Span(t.projectsHit.toString()))
+        val answer = Line(listOf(Span("files touched ", MUTED), Span("${t.filesTouched}  "), Span("projects with hits ", MUTED), Span(t.projectsHit.toString())))
         val spark = store.spark(window, shownNow)
-        val trend = { what: String, values: List<Long> -> listOf(Span(sparkLabel(what, spark.spanMs).padEnd(LABEL_PAD), MUTED), Span(blocks(values), ACCENT)) }
+        val trend = { what: String, values: List<Long> -> Line(listOf(Span(sparkLabel(what, spark.spanMs).padEnd(LABEL_PAD), MUTED), Span(blocks(values), ACCENT))) }
         val lines = mutableListOf(windows, kpi, metrics, answer)
         if (sparks) {
             lines += trend("calls", spark.calls)
@@ -227,7 +232,7 @@ class TuiLiveCalls(
         val top = (tools.firstOrNull()?.value?.calls ?: 1L).coerceAtLeast(1)
         for ((tool, v) in tools.take(bars)) {
             val width = ((v.calls * BAR_WIDTH + top - 1) / top).toInt()
-            lines += listOf(Span(tool.padEnd(TOOL_PAD)), Span("█".repeat(width), ACCENT), Span(" ${v.calls} · ${liveCompact(v.saved)} saved", MUTED))
+            lines += Line(listOf(Span(tool.padEnd(TOOL_PAD)), Span("█".repeat(width), ACCENT), Span(" ${v.calls} · ${liveCompact(v.saved)} saved", MUTED)))
         }
         val listed = t.backends.values.sum()
         if (listed > 0) {
@@ -235,7 +240,7 @@ class TuiLiveCalls(
                 t.backends.entries
                     .sortedBy { it.key }
                     .joinToString("  ") { "${it.key} ${percent(it.value, listed)}" }
-            lines += listOf(Span("backend $shares", MUTED))
+            lines += Line("backend $shares", MUTED)
         }
         return lines
     }
@@ -245,7 +250,7 @@ class TuiLiveCalls(
      * one-project view, empty on the overview, where no node is folded.
      */
     fun render(
-        b: Buffer,
+        canvas: Canvas,
         r: Rect,
         scope: Set<String>?,
         drawn: Drawn,
@@ -253,18 +258,20 @@ class TuiLiveCalls(
     ) {
         val t = shown.windowTotals(window, shownNow)
         // The bars yield so the feed keeps its rows; the sparklines yield first.
-        val sparks = r.h >= SPARKS_FROM
-        val spare = (r.h - if (sparks) ROWS_WITH_SPARKS else ROWS_WITHOUT).coerceAtLeast(0)
+        val sparks = r.height >= SPARKS_FROM
+        val spare = (r.height - if (sparks) ROWS_WITH_SPARKS else ROWS_WITHOUT).coerceAtLeast(0)
         val lines = metricLines(t, minOf(MAX_BARS, spare), sparks).toMutableList()
         lines +=
-            listOf("caller [a]" to filter.caller, "tool [t]" to filter.tool, "project [o]" to filter.project)
-                .flatMap { (n, v) -> filterSpans(n, v.take(FILTER_CHARS)) }
+            Line(
+                listOf("caller [a]" to filter.caller, "tool [t]" to filter.tool, "project [o]" to filter.project)
+                    .flatMap { (n, v) -> filterSpans(n, v.take(FILTER_CHARS)) },
+            )
         val folded = shown.foldedCounters(drawn.nodes, drawn.more, scope, shownNow)
-        if (folded.isNotEmpty()) lines += listOf(Span("folded calls  ", MUTED)) + folded.map { Span("${it.label} · ${it.calls} folded  ") }
+        if (folded.isNotEmpty()) lines += Line(listOf(Span("folded calls  ", MUTED)) + folded.map { Span("${it.label} · ${it.calls} folded  ") })
         val (top, feed) = r.rows(Size.Fixed(lines.size), Size.Fill())
-        b.paragraph(top, lines)
+        canvas.paragraph(top, lines)
         val rows = filterFeed(shown.feed, filter)
-        val inner = b.block(feed, "graph calls (${rows.size} of ${shown.feed.size})", MUTED)
+        val inner = canvas.block(feed, "graph calls (${rows.size} of ${shown.feed.size})", MUTED)
         val cells =
             rows.map { c ->
                 val project = c.project ?: "-"
@@ -277,7 +284,7 @@ class TuiLiveCalls(
                     resultCell(c),
                 )
             }
-        b.table(inner, FEED_COLS, cells) { i, col ->
+        canvas.table(inner, FEED_COLS, cells) { i, col ->
             when {
                 !rows[i].ok -> ERR_S
                 col == PROJECT_COL && outsideScope(scope, rows[i].project) -> WARN_S

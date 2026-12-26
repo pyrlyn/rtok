@@ -66,5 +66,8 @@ class HttpEmbedTest {
         val ok = parseEmbedding("""{"data":[{"embedding":[1.0,2.0,3.0]}]}""", DIMS)!!
         assertEquals(listOf(1f, 2f, 3f), ok.toList())
         assertNull(parseEmbedding("""{"data":[{"embedding":[1.0,"x",3.0]}]}""", DIMS))
+        assertNull(parseEmbedding("""{"data":[{"embedding":["1.0",2.0,3.0]}]}""", DIMS))
+        assertNull(parseEmbedding("""{"data":[{"embedding":["NaN",2.0,3.0]}]}""", DIMS))
+        assertNull(parseEmbedding("""{"data":[{"embedding":[1e40,2.0,3.0]}]}""", DIMS))
     }
 }

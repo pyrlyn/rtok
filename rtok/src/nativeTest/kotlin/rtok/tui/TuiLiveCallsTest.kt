@@ -9,7 +9,6 @@ import rtok.web.T
 import rtok.web.batch
 import rtok.web.end
 import rtok.web.event
-import tui.Buffer
 import tui.Key
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -23,12 +22,12 @@ class TuiLiveCallsTest {
         a: TuiApp,
         cols: Int = 130,
         rows: Int = 40,
-    ) = Buffer(cols, rows).also { draw(it, a, { "00:00:00" }) }.lines().joinToString("\n")
+    ) = screenText(a, cols, rows)
 
     private fun press(
         a: TuiApp,
         c: String,
-    ) = assertTrue(a.key(Key.Char(c)) != Effect.QUIT)
+    ) = assertTrue(a.key(Key.char(c)) != Effect.QUIT)
 
     private fun firstBatch(): CallBatch = batch(listOf(end("a", 100, 30), end("b", 0, 0).copy(ok = false, error = "no backend", tool = "impact"), event("c")), 0)
 

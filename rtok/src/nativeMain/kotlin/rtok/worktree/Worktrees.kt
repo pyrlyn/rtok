@@ -150,7 +150,9 @@ object Worktrees {
         val records = Git.list(repo)
         return parMap(records) { i, record ->
             val main = i == 0 || record.bare
-            val rev = record.branch ?: record.head
+            // Git resolves `refs/tags/<name>` before `refs/heads/<name>`: a tag on an old merged commit would mark an
+            // unmerged branch merged, and gc would delete it.
+            val rev = record.branch?.let(Git::headRef) ?: record.head
             val merged = !main && rev != null && runCatching { Git.isMerged(repo, base, baseTree, rev) }.getOrDefault(false)
             val state =
                 if (main) {

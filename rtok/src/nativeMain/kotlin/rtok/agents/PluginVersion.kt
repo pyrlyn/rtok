@@ -140,7 +140,7 @@ object PluginVersion {
             prettyPrintIndent = "  "
         }
 
-    private fun env(name: String) = platform.posix.getenv(name)?.toKString()
+    private fun env(name: String) = rtok.sys.env(name)
 
     /** The default receipt: per-OS state dir (macOS app support, Windows LOCALAPPDATA, else XDG state). */
     fun defaultReceiptPath(

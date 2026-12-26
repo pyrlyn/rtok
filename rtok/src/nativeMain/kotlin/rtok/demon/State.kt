@@ -4,18 +4,13 @@ package rtok.demon
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import platform.posix.LOCK_EX
-import platform.posix.LOCK_NB
-import platform.posix.O_CLOEXEC
-import platform.posix.O_CREAT
-import platform.posix.O_WRONLY
-import platform.posix.close
-import platform.posix.open
-import platform.posix.usleep
 import rtok.agent.sdk.writeAtomic
 import rtok.sys.exists
 import rtok.sys.readToString
+import rtok.sys.releaseLock
 import rtok.sys.removeFile
+import rtok.sys.sleepMillis
+import rtok.sys.tryLockExclusive
 
 /** What `status` reads; the supervisor is the only writer. */
 @Serializable
@@ -61,12 +56,12 @@ class Store(
      */
     fun claim(service: Service): Claim? {
         val path = file(service, "lock")
-        val fd = open(path, O_CREAT or O_WRONLY or O_CLOEXEC, 0x1a4)
-        if (fd < 0) throw DemonException("cannot open $path")
-        if (rtok.sys.fileLock(fd, LOCK_EX or LOCK_NB) != 0) {
-            close(fd)
-            return null
-        }
+        val fd =
+            try {
+                tryLockExclusive(path)
+            } catch (e: rtok.sys.IoException) {
+                throw DemonException(e.message ?: "cannot open $path", e)
+            } ?: return null
         return Claim(fd)
     }
 }
@@ -76,7 +71,7 @@ class Claim(
     private val fd: Int,
 ) : AutoCloseable {
     override fun close() {
-        close(fd)
+        releaseLock(fd)
     }
 }
 
@@ -87,13 +82,13 @@ class Claim(
 fun Store.claimPatiently(service: Service): Claim? {
     repeat(CLAIM_TRIES - 1) {
         claim(service)?.let { return it }
-        usleep(CLAIM_RETRY_US)
+        sleepMillis(CLAIM_RETRY_MS)
     }
     return claim(service)
 }
 
 private const val CLAIM_TRIES = 5
-private const val CLAIM_RETRY_US = 20_000u
+private const val CLAIM_RETRY_MS = 20L
 
 /** True when the lock is held elsewhere; a probe that wins drops at once. */
 fun Store.held(service: Service): Boolean {

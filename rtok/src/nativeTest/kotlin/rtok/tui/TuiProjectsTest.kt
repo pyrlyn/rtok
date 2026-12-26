@@ -22,7 +22,6 @@ import rtok.sys.createDirAll
 import rtok.sys.exists
 import rtok.sys.removeDirAll
 import rtok.sys.writeString
-import tui.Buffer
 import tui.Key
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -84,7 +83,7 @@ class TuiProjectsTest {
     /** Selection and links per project id: what the registry holds, minus timestamps. */
     private fun state(cfg: Config) = Runtime.open(cfg, "t476-state").use { rt -> Projects.rows(rt).map { Triple(it.id, it.selected, it.links.map { l -> l.to }) } }
 
-    private fun screen(a: TuiApp) = Buffer(COLS, ROWS).also { draw(it, a, { "00:00:00" }) }.lines().joinToString("\n")
+    private fun screen(a: TuiApp) = screenText(a, COLS, ROWS)
 
     /**
      * [screen] with text that wrapped inside a box rejoined: a status line holding the temp root's path wraps at a
@@ -103,7 +102,7 @@ class TuiProjectsTest {
                     'v' -> Key.Down
                     '\n' -> Key.Enter
                     '\u001b' -> Key.Esc
-                    else -> Key.Char(c.toString())
+                    else -> Key.char(c.toString())
                 }
             val e = f.app.key(k)
             assertTrue(e != Effect.QUIT, "$c must not quit")

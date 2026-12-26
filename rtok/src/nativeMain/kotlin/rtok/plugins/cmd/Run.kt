@@ -17,6 +17,7 @@ import rtok.store.Sanitize
 import rtok.store.hexSha256
 import rtok.sys.ProgressRunner
 import rtok.sys.exitCode
+import rtok.sys.isWindowsHost
 import rtok.sys.rustLines
 
 /** POSIX single-quote [s]; an embedded `'` becomes `'"'"'`. */
@@ -76,7 +77,11 @@ fun resolveShell(
         else -> "/bin/sh"
     }
 
-internal fun shell(cfg: Config) = resolveShell(cfg.plugins.cmd.shell, envVar("SHELL"), false, envVar("ComSpec"))
+internal fun shell(
+    cfg: Config,
+    windows: Boolean = isWindowsHost(),
+    env: (String) -> String? = ::envVar,
+): String = resolveShell(cfg.plugins.cmd.shell, env("SHELL"), windows, env("ComSpec"))
 
 fun shellArgs(
     shell: String,
@@ -236,7 +241,7 @@ fun emitFiltered(
 ) = emitFilteredTo(cfg, argv, body, exit, agent, ::writeStdout)
 
 private fun writeStdout(b: ByteArray) {
-    if (b.isNotEmpty()) b.usePinned { platform.posix.fwrite(it.addressOf(0), 1u, b.size.convert(), platform.posix.stdout) }
+    rtok.sys.writeStdout(b)
 }
 
 private val NL = '\n'.code.toByte()

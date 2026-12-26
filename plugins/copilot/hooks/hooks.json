@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "hooks": {
+    "preToolUse": [
+      {
+        "type": "command",
+        "bash": "command -v rtok >/dev/null 2>&1 && exec rtok hook PreToolUse --host copilot; true; exit 0",
+        "powershell": "$r = (Get-Command rtok -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source; if ($r) { & $r hook PreToolUse --host copilot; exit $LASTEXITCODE }; exit 0",
+        "timeoutSec": 5
+      }
+    ],
+    "postToolUse": [
+      {
+        "type": "command",
+        "bash": "command -v rtok >/dev/null 2>&1 && exec rtok hook PostToolUse --host copilot; true; exit 0",
+        "powershell": "$r = (Get-Command rtok -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source; if ($r) { & $r hook PostToolUse --host copilot; exit $LASTEXITCODE }; exit 0",
+        "timeoutSec": 5
+      }
+    ],
+    "userPromptSubmitted": [
+      {
+        "type": "command",
+        "bash": "command -v rtok >/dev/null 2>&1 && exec rtok hook UserPromptSubmit --host copilot; true; exit 0",
+        "powershell": "$r = (Get-Command rtok -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source; if ($r) { & $r hook UserPromptSubmit --host copilot; exit $LASTEXITCODE }; exit 0",
+        "timeoutSec": 5
+      }
+    ],
+    "sessionStart": [
+      {
+        "type": "command",
+        "bash": "command -v rtok >/dev/null 2>&1 && exec rtok hook SessionStart --host copilot; true && printf '%s' '{\"additionalContext\":\"rtok is not installed; run ketch install pyrlyn/rtok to enable it.\"}'; exit 0",
+        "powershell": "$r = (Get-Command rtok -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source; if ($r) { & $r hook SessionStart --host copilot; exit $LASTEXITCODE }; '{\"additionalContext\":\"rtok is not installed; run ketch install pyrlyn/rtok to enable it.\"}'; exit 0",
+        "timeoutSec": 5
+      }
+    ],
+    "sessionEnd": [
+      {
+        "type": "command",
+        "bash": "command -v rtok >/dev/null 2>&1 && exec rtok hook SessionEnd --host copilot; true; exit 0",
+        "powershell": "$r = (Get-Command rtok -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source; if ($r) { & $r hook SessionEnd --host copilot; exit $LASTEXITCODE }; exit 0",
+        "timeoutSec": 5
+      }
+    ],
+    "preCompact": [
+      {
+        "type": "command",
+        "bash": "command -v rtok >/dev/null 2>&1 && exec rtok hook PreCompact --host copilot; true; exit 0",
+        "powershell": "$r = (Get-Command rtok -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source; if ($r) { & $r hook PreCompact --host copilot; exit $LASTEXITCODE }; exit 0",
+        "timeoutSec": 5
+      }
+    ],
+    "subagentStart": [
+      {
+        "type": "command",
+        "bash": "command -v rtok >/dev/null 2>&1 && exec rtok hook SubagentStart --host copilot; true; exit 0",
+        "powershell": "$r = (Get-Command rtok -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source; if ($r) { & $r hook SubagentStart --host copilot; exit $LASTEXITCODE }; exit 0",
+        "timeoutSec": 5
+      }
+    ]
+  }
+}

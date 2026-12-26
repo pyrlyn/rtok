@@ -18,6 +18,7 @@ class HookTest {
         command: String,
         cwd: String? = null,
         exe: () -> String? = { bin },
+        windows: Boolean = false,
     ): PreToolDecision? {
         installDb()
         return Runtime.inMemory("wrap").use { cx ->
@@ -32,6 +33,7 @@ class HookTest {
                 ),
                 Ctx(cx, agent),
                 exe,
+                windows,
             )
         }
     }
@@ -50,6 +52,8 @@ class HookTest {
     private val stems = Cmd().interactiveStems
 
     @Test fun gitStatusIsWrapped() = assertEquals("rtok run -- 'git status'", wrapped(decide("git status")))
+
+    @Test fun windowsHostLeavesOriginalCommandUntouched() = assertNull(decideAs(null, "git status", windows = true))
 
     @Test fun heredocAndSudoUntouched() {
         assertNull(decide("cat <<EOF"))

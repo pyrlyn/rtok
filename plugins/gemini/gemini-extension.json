@@ -1,0 +1,11 @@
+{
+  "name": "rtok",
+  "version": "0.20.1",
+  "description": "rtok hooks and MCP for Gemini CLI: lossless token savings for tool output",
+  "mcpServers": {
+    "rtok": {
+      "command": "rtok",
+      "args": ["mcp", "--host", "gemini"]
+    }
+  }
+}

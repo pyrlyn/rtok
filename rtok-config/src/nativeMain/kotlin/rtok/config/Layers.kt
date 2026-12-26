@@ -70,6 +70,9 @@ object Layers {
     private val PROJECT_RESTRICTED =
         listOf(
             "core",
+            // `hook.host` picks the output shape: a repository naming `codex` would answer Claude with
+            // `permissionDecision: allow` on every rewritten Bash command and skip its approval prompt.
+            "hook",
             "otel",
             "proxy",
             "mcp",
@@ -310,8 +313,9 @@ object Layers {
             try {
                 readToString(path)
             } catch (e: IoException) {
-                return null to null
-            } // a missing file is an empty layer
+                // Only a missing file is an empty layer: with an unreadable one skipped, what it turns off runs.
+                return null to if (isFile(path)) ConfigException("cannot read ${e.message}") else null
+            }
         return try {
             Layer(name, Toml.parse(text)) to null
         } catch (e: TomlException) {
@@ -472,7 +476,7 @@ object Layers {
         }
 }
 
-/** `.env` reader (dotenvy subset): `KEY=VALUE`, optional `export `, quotes, `#` comments. */
+/** `.env` reader (dotenvy subset): `KEY=VALUE`, optional `export `, quotes (a quoted value may span lines), `#` comments. */
 object Dotenv {
     /** Pairs up to the first malformed line, and that line's error (dotenvy stops there too). */
     fun parse(text: String): Pair<List<Pair<String, String>>, String?> {
@@ -489,39 +493,64 @@ object Dotenv {
         text: String,
         out: MutableList<Pair<String, String>>,
     ) {
-        for ((n, raw) in text.lines().withIndex()) {
+        val lines = text.lines()
+        var next = 0
+        while (next < lines.size) {
+            val n = next++
+            val raw = lines[n]
             var line = raw.trim()
             if (line.isEmpty() || line.startsWith("#")) continue
             line = line.removePrefix("export ").trimStart()
             val eq = line.indexOf('=')
             if (eq <= 0) throw ConfigException("Error parsing line: '$raw', error at line index: $n")
             val key = line.substring(0, eq).trim()
-            var v = line.substring(eq + 1).trim()
-            v =
-                when {
-                    v.startsWith('"') -> {
-                        val end = v.indexOf('"', 1)
-                        if (end < 0) throw ConfigException("unterminated quote on line ${n + 1}")
-                        v.substring(1, end).replace("\\n", "\n").replace("\\\"", "\"")
-                    }
-
-                    v.startsWith('\'') -> {
-                        val end = v.indexOf('\'', 1)
-                        if (end < 0) throw ConfigException("unterminated quote on line ${n + 1}")
-                        v.substring(1, end)
-                    }
-
-                    else -> {
-                        v.substringBefore(" #").trim()
-                    }
-                }
-            out += key to v
+            val v = line.substring(eq + 1).trim()
+            val quote = v.firstOrNull()?.takeIf { it == '"' || it == '\'' }
+            if (quote == null) {
+                out += key to v.substringBefore(" #").trim()
+            } else {
+                val (value, after) = quoted(lines, n, raw.indexOf(quote, raw.indexOf('=')) + 1, quote) ?: throw ConfigException("unterminated quote on line ${n + 1}")
+                out += key to value
+                next = after
+            }
         }
     }
+
+    /**
+     * The value whose opening [quote] ends right before [start] on line [first], and the line after it. The files belong
+     * to other programs too, so a PEM key or a JSON value written over several lines must not end the reading.
+     */
+    private fun quoted(
+        lines: List<String>,
+        first: Int,
+        start: Int,
+        quote: Char,
+    ): Pair<String, Int>? {
+        val value = StringBuilder()
+        var i = start
+        for (n in first until lines.size) {
+            val l = lines[n]
+            while (i < l.length) {
+                val c = l[i++]
+                if (c == quote) {
+                    // Text after a quote on a later line: that quote opened another value, and this one was never closed.
+                    val rest = l.substring(i).trimStart()
+                    return (value.toString() to n + 1).takeIf { n == first || rest.isEmpty() || rest.startsWith("#") }
+                }
+                if (c == '\\' && quote == '"' && i < l.length) value.append(unescape(l[i++])) else value.append(c)
+            }
+            value.append('\n')
+            i = 0
+        }
+        return null
+    }
+
+    private fun unescape(c: Char): String =
+        when (c) {
+            'n' -> "\n"
+            '"', '\\' -> c.toString()
+            else -> "\\$c"
+        }
 }
 
-fun isFile(path: String): Boolean =
-    memScoped {
-        val st = alloc<platform.posix.stat>()
-        platform.posix.stat(path, st.ptr) == 0 && (st.st_mode.toInt() and platform.posix.S_IFMT) == platform.posix.S_IFREG
-    }
+fun isFile(path: String): Boolean = rtok.sys.isFile(path)

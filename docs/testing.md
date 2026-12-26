@@ -1,4 +1,58 @@
+---
+title: "Testing"
+tags:
+  - rtok
+  - guide
+---
+
 # Testing
+
+## Windows process smoke test
+
+The standard Windows CI job builds and executes a small native Kotlin/Native
+process smoke executable, not the full RTOK CLI. It builds the production
+[Win32 adapter](../rtok-sys/src/mingwX64Main/kotlin/rtok/sys/win32/WindowsProcess.kt)
+in isolation. The child asserts exact argument boundaries, Unicode, and working
+directory, and the parent checks timed waiting, the full DWORD exit status, and
+handle cleanup. It checks that a nonexistent or invalid executable fails rather
+than falling back to a shell. Separate cases exercise distinct stdout and
+stderr streams, a shared capture cap, timeout cleanup, file-backed stdin, and a
+case-insensitive Unicode environment override.
+
+From a Windows checkout with the pinned tools installed:
+
+```powershell
+$env:KOTLIN_VERSION = mise current kotlin
+.\gradlew.bat -p scripts/ci/windows-process-smoke win32Smoke
+```
+
+The native API contract is documented by Microsoft for
+[CreateProcessW](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-createprocessw),
+[WaitForSingleObject](https://learn.microsoft.com/en-us/windows/win32/api/synchapi/nf-synchapi-waitforsingleobject)
+and [GetExitCodeProcess](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-getexitcodeprocess).
+The test does not verify an installer or a packaged release. The fixture is not
+a Windows build of the RTOK CLI.
+
+To compile and test the `rtok-sys` MinGW library variant after downloading the
+compiler and sysroot through the smoke build, use
+`-Prtok.sysWindows=true` with the repository's Gradle wrapper. The option
+isolates the existing POSIX sources and spawn interop from `mingwX64`; it does
+not enable a Windows executable in `:rtok`. For Windows x64 C-library work,
+`CrossCc` uses Kotlin/Native's host clang and MinGW sysroot. The macOS/Linux
+defaults remain unchanged. Enable the first group of portable libraries' MinGW
+variants with `-Prtok.windowsLibraries=true`: plugin SDK, shaping, provider
+wire, humantime, globset, strict JSON, the Zstd interface and native decoder,
+and the tree-sitter interface. Windows CI runs those opt-in `mingwX64Test` suites (plus `compileKotlinMingwX64`
+for `:zstd` and `:treesitter`) after the Win32 smoke build. Adding
+`-Prtok.storeWindows=true` (alongside `-Prtok.sysWindows=true` and
+`-Prtok.windowsLibraries=true`) enables `:rtok-store:mingwX64Test` backed by
+`pyrlyn.kit:db-native` (static FTS5-enabled SQLite built via Conan). Passing
+`-Prtok.windowsExe=true` enables the full `mingwX64` dependency graph and builds
+`:rtok:linkDebugExecutableMingwX64` (`rtok.exe`). Windows CI then runs
+`scripts/ci/verify-windows-exe.ps1` against that built `rtok.exe` to verify PE
+headers, `--version`, `--help`, isolated CLI/SQLite persistence, MCP stdio
+`initialize`/`tools/list`, and PowerShell 5.1 installer install/update/checksum
+rejection using an archive built from the CI executable.
 
 ## How it works
 Two test styles live side by side in every module, configured once in the root `build.gradle.kts`

@@ -1,0 +1,44 @@
+argv: gradle check
+exit: 1
+min_saving: 60
+---
+Starting a Gradle Daemon, 1 busy Daemon could not be reused, use --status for details
+Calculating task graph as no cached configuration is available for tasks: check
+> Task :buildSrc:compileKotlin UP-TO-DATE
+> Task :buildSrc:compileJava NO-SOURCE
+> Task :globset:detekt UP-TO-DATE
+> Task :http:detekt UP-TO-DATE
+> Task :json-strict:detekt UP-TO-DATE
+> Task :rtok-sys:detekt UP-TO-DATE
+> Task :rtok-config:detekt UP-TO-DATE
+> Task :rtok-store:detekt UP-TO-DATE
+> Task :rtok:ktlintCommonMainSourceSetCheck UP-TO-DATE
+> Task :rtok:ktlintNativeMainSourceSetCheck UP-TO-DATE
+> Task :rtok:detekt FAILED
+Successfully generated markdown at file:///repo/rtok/build/reports/detekt/detekt.md
+Successfully generated html at file:///repo/rtok/build/reports/detekt/detekt.html
+e: /repo/rtok/src/commonMain/kotlin/rtok/hooks/Types.kt:3:1 File 'Types.kt' with '13' functions detected [TooManyFunctions]
+
+[Incubating] Problems report is available at: file:///repo/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':rtok:detekt'.
+> Analysis failed with 1 issues.
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings.
+
+For more on this, please refer to https://docs.gradle.org/9.8.2/userguide/command_line_interface.html
+
+BUILD FAILED in 25s
+18 actionable tasks: 1 executed, 17 up-to-date
+Configuration cache entry stored.

@@ -47,11 +47,8 @@ object Skills {
             // T234: pi reads user skills beside its extensions tree.
             "pi" -> beside(s.pi.extensionsPath)
 
-            // T91.2: Antigravity and its CLI each read their own root beside their plugin roots; `antigravity-cli` is
-            // the CLI variant's key, not a host id.
-            "antigravity" -> beside(s.antigravity.pluginsPath)
-
-            "antigravity-cli" -> beside(s.antigravity.cliPluginsPath)
+            // Antigravity CLI and Desktop share `~/.gemini/config/skills`.
+            "antigravity", "antigravity-cli" -> beside(s.antigravity.pluginsPath)
 
             else -> null
         }
@@ -76,8 +73,7 @@ object Skills {
             "copilot" -> "~/.copilot/skills"
             "commandcode" -> "~/.commandcode/skills"
             "pi" -> "~/.pi/agent/skills"
-            "antigravity" -> "~/.gemini/config/skills"
-            "antigravity-cli" -> "~/.gemini/antigravity-cli/skills"
+            "antigravity", "antigravity-cli" -> "~/.gemini/config/skills"
             else -> null
         }
 

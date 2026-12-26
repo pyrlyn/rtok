@@ -1,9 +1,18 @@
 """Check local documentation references without requiring network access."""
+import json
 import re
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+
+def has_frontmatter(text):
+    if not text.startswith("---\n"):
+        return False
+    fields, closing, _ = text[4:].partition("\n---\n")
+    return bool(closing and re.search(r"(?m)^[a-zA-Z_][\w-]*: *\S", fields))
 
 
 class DocumentationTest(unittest.TestCase):
@@ -37,3 +46,40 @@ class DocumentationTest(unittest.TestCase):
                 if ":" not in link and not link.startswith("/"):
                     with self.subTest(page=page.relative_to(ROOT), link=link):
                         self.assertTrue((page.parent / link).exists())
+
+
+    def test_obsidian_vault_reaches_every_note(self):
+        docs = ROOT / "docs"
+        notes = set(docs.rglob("*.md"))
+        found = {docs / "Home.md"}
+        todo = list(found)
+        while todo:
+            note = todo.pop()
+            for ref in re.findall(r"\]\(([^\s)#]+)", note.read_text(encoding="utf-8")):
+                if ":" in ref or ref.startswith("/"):
+                    continue
+                dest = (note.parent / ref).resolve()
+                if dest in notes and dest not in found:
+                    found.add(dest)
+                    todo.append(dest)
+        self.assertEqual(set(), {str(p.relative_to(docs)) for p in notes - found})
+
+    def test_obsidian_uses_portable_links(self):
+        settings = json.loads((ROOT / ".obsidian/app.json").read_text(encoding="utf-8"))
+        self.assertTrue(settings["useMarkdownLinks"])
+        self.assertEqual("relative", settings["newLinkFormat"])
+        self.assertEqual("docs", settings["newFileFolderPath"])
+        home = (ROOT / "docs/Home.md").read_text(encoding="utf-8")
+        self.assertRegex(home, r"(?s)^---\ntitle: .+?\ntags:\n")
+
+
+    def test_obsidian_notes_have_yaml_properties(self):
+        for note in (ROOT / "docs").rglob("*.md"):
+            with self.subTest(note=note.relative_to(ROOT)):
+                self.assertTrue(has_frontmatter(note.read_text(encoding="utf-8")))
+
+    def test_obsidian_frontmatter_validator_rejects_missing_fences(self):
+        self.assertTrue(has_frontmatter("---\ntitle: Example\n---\n\n# Note\n"))
+        for bad in ("# Note\n", "---\ntitle: Example\n\n# Note\n", "---\n---\n# Note\n"):
+            with self.subTest(note=bad):
+                self.assertFalse(has_frontmatter(bad))

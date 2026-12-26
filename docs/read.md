@@ -1,3 +1,10 @@
+---
+title: "read plugin"
+tags:
+  - rtok
+  - module
+---
+
 # read plugin
 
 Code: `rtok/src/nativeMain/kotlin/rtok/plugins/read/Read.kt`, `Outline.kt`.

@@ -3,7 +3,6 @@
 
 package rtok.tui
 
-import tui.Buffer
 import tui.Key
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -11,18 +10,18 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class TuiKeysTest {
-    private fun screen(a: TuiApp) = Buffer(120, 40).also { draw(it, a, { "00:00:00" }) }.lines().joinToString("\n")
+    private fun screen(a: TuiApp) = screenText(a, 120, 40)
 
     @Test fun helpOverlayListsThePagesKeysAndToggles() {
         val a = TuiApp("sessions")
         assertFalse("keys —" in screen(a), "closed until ?")
-        a.key(Key.Char("?"))
+        a.key(Key.char("?"))
         val open = screen(a)
         assertTrue("keys — sessions" in open, open)
         assertTrue("refresh now" in open && "live-only filter" in open, open)
         assertFalse("toggle plugin" in open, "another page's rows stay off: $open")
         assertTrue("? closes" in open, open)
-        a.key(Key.Char("?"))
+        a.key(Key.char("?"))
         assertFalse("keys —" in screen(a), "? closes the overlay")
     }
 

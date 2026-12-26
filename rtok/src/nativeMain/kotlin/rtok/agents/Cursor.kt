@@ -67,7 +67,7 @@ class Cursor(
                 cfg.setup.mcp -> McpRun.install(cfg, mcpSpec(cfg))
                 else -> null
             }
-        return listOfNotNull(hooks, offer, mcp)
+        return listOfNotNull(hooks, offer, mcp, Skills.sync(HOST, cfg, remove, plugins))
     }
 
     companion object {

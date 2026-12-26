@@ -1,5 +1,65 @@
 # Changelog
 
+## 0.20.1 - 2026-12-20
+
+Changes since v0.20.0.
+
+- docs: install RTOK release archives with mise (#355) (8cc3487)
+
+
+## 0.20.0 - 2026-12-20
+
+Changes since v0.19.0-pre.1.
+
+- release: synchronize shipped plugin versions (#353) (bd99e6f)
+- perf(mcp): compact MCP tools/list schemas to reduce per-turn prompt overhead (#349) (ee07fb1)
+- feat(cmd): add Gradle/gradlew build and test formatter (#347) (0dc8848)
+- fix(cmd): route cd/export and POSIX wrapper commands to their formatter and rule (#346) (1790063)
+- fix(opencode): support native OpenCode 2 plugin hooks (#352) (52b9faa)
+- Add a Tessera terminal backend to rtok tui (#350) (6818fca)
+- release: support an explicit stable version bump (#351) (b290011)
+- perf(mcp): compact agents_list and agent_show responses and skip ghost mcp sessions (#348) (41d7703)
+- Gate offline tool shortlists on explicit caller scopes (#345) (a998ec7)
+- refactor: separate request shaping and provider wire contracts (#342) (ce6a559)
+- fix: isolate platform-specific plugin command discovery (#344) (1bbe73b)
+- bench: add offline token-budget replay pilots (#343) (a8fa59f)
+- fix: coverage tooling, gitignore rules, host file modes, and keep documentation as an Obsidian vault (#340) (93b0384)
+- fix: overflow and percent-decoding bugs across hook, expand, read, mcp and web (#341) (c526172)
+- fix: code review bugfixes across proxy, mcp, cmd, read, memory, hooks, store, sys and tasks (#338) (f169949)
+- feat(agents): full Antigravity CLI/Desktop support and host plugin fixes (#339) (6bfb555)
+- chore(deps): update dependency jdx/mise to v2026.12.5 (#335) (7b93743)
+- chore(deps): update dependency kotlin to v2.5.0 (#337) (9005668)
+- chore(deps): update dependency gradle to v9.9.3 (#336) (aaadb00)
+- fix(agents): keep host-added MCP keys and the user's proxy URL; fail open per host (#334) (5f6f6cb)
+- fix(worktree): judge a branch by refs/heads, not a same-named tag (#333) (3946ade)
+- fix(graph): review encoding, capped git output, stale head notice, affected extensions (#331) (df00aea)
+- fix(cmd): keep a crashed cargo test suite and a/ paths in large diffs (#330) (5eca1e0)
+- fix(web): keep the live poller running until a new subscriber collects (#329) (6a67e16)
+- fix(config): a repository's .rtok.toml may not set [hook] (#332) (26dbcd1)
+- chore(deps): update dependency jdx/mise to v2026.12.0 (#326) (d441926)
+- chore(deps): update dependency tree-sitter to v0.27.2 (#327) (5d8985d)
+- chore(deps): update dependency cmake to v4.5.1 (#328) (5b73a72)
+- docs: token savings overview (15 items), README section, stale doc fixes (#325) (224b372)
+- T12: fix compression, archive limits, duration parsing and smart test selection (#309) (c7e4fc8)
+- feat(stats): rtok stats --calibrate from Anthropic count_tokens (#324) (7d42ac5)
+- feat(cmd): formatters for terraform, xcodebuild, rust_trace and yarn (#323) (238e58e)
+- docs(guard): grep_symbol and deny_grep_glob profile, defaults stay off (#322) (c17d2d3)
+- docs(proxy): context_management profile, default stays off (#321) (95976ad)
+- docs(compress): compress.llm profile, defaults stay off (#320) (47325d3)
+- feat(memory): HTTP embeddings provider on the existing Ktor client, off by default (#319) (643146d)
+- feat(hooks): wire worktree claim/unlock and Cursor MCP shortening hook links (#318) (cec0557)
+- feat(proxy): strip leading pleasantries from tool results (byte-exact otherwise) (#317) (3c861dd)
+- feat(read): default_mode auto returns the outline when shorter (#316) (c4dc893)
+- feat(graph): recommended SessionStart repo-map cap, default stays off (#315) (8a7eeeb)
+- feat(proxy): P29 hash2 semantic-cache audit path, default stays off (#314) (367fb74)
+- Archive live blobs and skill bodies by default (#313) (d0c4e68)
+- Enable json_tree folding for old tool results (#312) (7b23c79)
+- Enable tools rewrite and schema compaction by default (#311) (9679b61)
+- feat(proxy): make compress the default proxy mode (#310) (c688d61)
+- docs: rtok 0.19.0-pre.1 comparison pages and reproducible compare pipeline (#308) (b8d9bd6)
+- chore(renovate): pin mise 2026.11.14 and annotate jdx/mise-action (#307) (0315a49)
+
+
 ## 0.19.0-pre.1 - 2026-12-01
 
 Changes since v0.18.0-alpha.4.

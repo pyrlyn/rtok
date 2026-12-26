@@ -8,7 +8,6 @@ import kotlinx.cinterop.toKString
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import kotlinx.serialization.json.*
-import platform.posix.getenv
 import rtok.hook.expandWith
 import rtok.hook.homeDirFrom
 import rtok.hook.userHomeFrom
@@ -33,7 +32,7 @@ data class LoadNote(
 )
 
 /** The environment variable [k], or null. */
-fun envVar(k: String): String? = getenv(k)?.toKString()
+fun envVar(k: String): String? = rtok.sys.env(k)
 
 /** The whole rtok configuration, one section per area; see docs/config.md. */
 @Serializable
@@ -334,22 +333,24 @@ data class Config(
 }
 
 /**
- * Atomic write (temp + rename), parent dirs created. A replaced file keeps its mode: the temp file is created with
- * the umask's, and a config the user made owner-only for its tokens would turn world-readable on every `config set`.
+ * Atomic write (temp + rename), parent dirs created. A symlinked file (a dotfiles checkout) is written at its target:
+ * renaming over the link would leave a plain file here and the old content there. A replaced file keeps its
+ * mode; a new one is owner-only, since a config can hold tokens. The body never sits in a file more open than that.
  */
 fun writeFile(
     path: String,
     body: String,
 ) {
-    parent(path)?.let { createDirAll(it) }
-    val tmp = "$path.tmp-${pid()}"
-    val mode = fileMode(path)
-    // Narrowed while still empty, so the body never sits in a file more open than the one it replaces.
-    writeString(tmp, "")
-    mode?.let { platform.posix.chmod(tmp, it.convert()) }
-    writeString(tmp, body)
-    if (platform.posix.rename(tmp, path) != 0) {
-        platform.posix.unlink(tmp)
+    val dest = if (entryKind(path) == EntryKind.Symlink) canonicalize(path) ?: path else path
+    parent(dest)?.let { createDirAll(it) }
+    val tmp = "$dest.tmp-${pid()}"
+    val mode = fileMode(dest)
+    try {
+        writePrivateFile(tmp, body.encodeToByteArray())
+        mode?.let { setFileMode(tmp, it) }
+        replaceFileAtomic(tmp, dest)
+    } catch (_: Throwable) {
+        runCatching { removeFile(tmp) }
         throw ConfigException("cannot write $path")
     }
 }

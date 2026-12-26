@@ -99,6 +99,13 @@ object HookEvents {
                 m("zcode", "PostToolUse", "PostToolUse", "*"),
                 r("zcode", "UserPromptSubmit"),
                 r("zcode", "SessionStart"),
+            ) +
+            listOf(
+                m("antigravity", "PreToolUse", "PreToolUse", "run_command|read_file|view_file|grep_search|find_by_name"),
+                m("antigravity", "PostToolUse", "PostToolUse", "run_command|read_file|view_file|write_file|write_to_file|edit_file|replace_file_content|multi_replace_file_content"),
+                r("antigravity", "SessionStart"),
+                r("antigravity", "PreInvocation"),
+                r("antigravity", "Stop"),
             )
 
     /** Every row of [host], plugin-only ones included. */

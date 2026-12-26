@@ -6,6 +6,40 @@ rtok sits between coding agents and their tools: it installs host hooks, can run
 and can proxy model APIs so prompts and tool results use fewer tokens. It includes a TUI
 (`rtok tui`) and a web UI (`rtok web`, `rtok dashboard`); see [docs/web.md](docs/web.md).
 
+## Install RTOK
+
+Install a prebuilt release without cloning this repository or building from source.
+
+### Homebrew (Apple Silicon macOS and Linux x86-64)
+
+```sh
+brew tap pyrlyn/tap
+brew install pyrlyn/tap/rtok
+rtok --version
+```
+
+### mise (Apple Silicon macOS and Linux x86-64)
+
+Copy [this starter configuration](docs/mise-install.toml) into your project's `mise.toml`
+to follow stable releases. Or run the line for your platform to pin version 0.20.1:
+
+```sh
+# macOS / Apple Silicon
+mise use 'github:pyrlyn/rtok[asset_pattern=rtok-v0.20.1-macosArm64.tar.gz]@0.20.1'
+# Linux / x86-64
+mise use 'github:pyrlyn/rtok[asset_pattern=rtok-v0.20.1-linuxX64.tar.gz]@0.20.1'
+mise exec -- rtok --version
+```
+
+See the [mise guide](docs/mise-install.md) for archive selection and lockfiles, or
+download an archive from [GitHub Releases](https://github.com/pyrlyn/rtok/releases).
+
+### Linux packages (x86-64)
+
+If a [GitHub release](https://github.com/pyrlyn/rtok/releases) includes `.deb` and `.rpm` assets,
+follow the [Linux package guide](docs/Usage.md#linux-packages) to verify and install one.
+Older releases without native packages still support the tarball, Homebrew, and mise.
+
 ## Token savings
 
 <picture>
@@ -36,7 +70,21 @@ With `[proxy] context_management = true`, context management replaces `archive` 
 How the 15 methods fit together, their defaults on `main`, the full ranking, the per-stage chart and an
 estimated stage-by-stage reduction are in [docs/token-savings.md](docs/token-savings.md).
 
-## Quick start
+## Documentation
+
+All pages, grouped, are listed in [docs/README.md](docs/README.md); the Obsidian vault starts at
+[docs/Home.md](docs/Home.md). The main ones:
+
+- [Token savings](docs/token-savings.md): the 15 mechanisms, defaults and measured savings
+- [Configuration](docs/config.md) and [project root](docs/config-root.md)
+- [Hooks](docs/hooks.md) and [host install (`rtok agents`)](docs/agents.md)
+- [Plugin runtime](docs/plugin-runtime.md) and [WASM plugins](docs/wasm-plugins.md)
+- [Testing](docs/testing.md) and [build speed](docs/build-speed.md)
+- [Debugging with OpenTelemetry (`RTOK_TRACE`)](docs/tracing.md)
+
+## Development
+
+### Build from source
 
 Install [mise](https://mise.jdx.dev), then from the repo root:
 
@@ -51,7 +99,7 @@ Day to day, prefer the mise tasks: `mise run test-smart` and `mise run build-sma
 full or an affected Gradle run). `mise run test` is the full host suite. Other targets:
 `-Prtok.allTargets=true`. Toolchain details: [toolchain.md](toolchain.md).
 
-## CI is defined in CUE
+### CI is defined in CUE
 
 GitHub Actions CI is written in [CUE](https://cuelang.org), not YAML: the source is typed and
 validated against the official GitHub Actions schema (`cue.dev/x/githubactions`), and runners,
@@ -69,26 +117,15 @@ anything runs.
   pyrlyn/ci at the commit pinned in `scripts/ci/cue-ci.sh`, which the script fetches into
   `ci/cue/.deps/` (git-ignored). Once `v0.1.0` is on GHCR, the replace and the fetch go away and
   `mise.toml` sets `CUE_REGISTRY=github.com/pyrlyn=ghcr.io/pyrlyn,registry.cue.works`.
-- Output: `.github/workflows/ci.yml`. It is generated; never edit it by hand.
+- Output: `.github/workflows/ci.yml` and `ci-command.yml`. They are generated; never edit them by hand.
 - Regenerate after changing the CUE or the pinned pyrlyn/ci commit: `mise run ci:gen` (it fetches
-  the shared module, runs `cue vet` and `cue export . -e workflows.ci --out yaml` in `ci/cue`; see
-  `scripts/ci/cue-ci.sh`). Commit both.
-- The `check_yaml_consistency` job runs `mise run ci:check` and fails when `ci.yml` does not match
-  the CUE source.
+  the shared module, runs `cue vet` and `cue export` for each workflow in `ci/cue`; see `scripts/ci/cue-ci.sh`).
+  Commit the source and the output.
+- The `check_yaml_consistency` job runs `mise run ci:check` and fails when a generated file does
+  not match the CUE source.
 
 A standalone, table-driven illustration of the same Linux-gate then macOS+Windows pipeline lives in
 [`ci/cue-example/`](ci/cue-example/). It is its own CUE module, takes its
 steps from the same shared module, and is not used to generate `ci.yml`.
 
 Details: [toolchain.md](toolchain.md#ci).
-
-## Documentation
-
-All pages, grouped, are listed in [docs/README.md](docs/README.md). The main ones:
-
-- [Token savings](docs/token-savings.md): the 15 mechanisms, defaults and measured savings
-- [Configuration](docs/config.md) and [project root](docs/config-root.md)
-- [Hooks](docs/hooks.md) and [host install (`rtok agents`)](docs/agents.md)
-- [Plugin runtime](docs/plugin-runtime.md) and [WASM plugins](docs/wasm-plugins.md)
-- [Testing](docs/testing.md) and [build speed](docs/build-speed.md)
-- [Debugging with OpenTelemetry (`RTOK_TRACE`)](docs/tracing.md)

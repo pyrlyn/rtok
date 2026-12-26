@@ -1,8 +1,16 @@
+---
+title: "Store (:rtok-store)"
+tags:
+  - rtok
+  - module
+---
+
 # Store (`:rtok-store`)
 
 ## How it works
-One SQLite file (default `~/.rtok/rtok.db`, from `[core] db_path`) through androidx.sqlite's
-`BundledSQLiteDriver` (Room KMP's driver layer, SQLite compiled in, FTS5 included). `Store.open` creates the directory owner-only (0700), sets
+One SQLite file (default `~/.rtok/rtok.db`, from `[core] db_path`). On macOS and Linux,
+RTOK uses androidx.sqlite's `BundledSQLiteDriver` (SQLite compiled in, FTS5 included).
+`Store.open` creates the directory owner-only (0700), sets
 `busy_timeout`, `auto_vacuum=INCREMENTAL` (new files only), `journal_mode=WAL`,
 `synchronous=NORMAL`, `foreign_keys=ON`, tightens the db/WAL/SHM files to 0600, and retries while
 another process holds the lock.
@@ -26,10 +34,17 @@ One file per store area, as extension functions on `Store` (`Agents.kt`, `Messag
 `Symbols.kt`, `Embed.kt`, …); `SqlExt.kt` holds the shared SQL helpers (`inList`, `chunkedIn`).
 
 The SQLite binding is an adapter: the store talks only to `db.Db` / `Row` (`pyrlyn.kit:db` from
-pyrlyn-kit), and `pyrlyn.kit:db-room` implements them over androidx.sqlite. The application installs the
-driver once (`Db.installIfAbsent(RoomDbDriver)` in `main`); store tests install the same one from
-`Support.kt`. androidx.sqlite prepares one statement at a time, so the adapter splits scripts
-(migrations) itself, keeping trigger bodies, quotes and comments whole.
+pyrlyn-kit). The CLI and test suites call `installStoreDatabaseDriver()` in `:rtok-store`.
+The existing macOS/Linux targets keep `pyrlyn.kit:db-room`; the opt-in Windows target
+(`-Prtok.storeWindows=true`) selects `pyrlyn.kit:db-native` from the same pinned composite, with
+statically linked FTS5-enabled SQLite built via Conan (`conan = "2.33.0"` in `mise.toml`).
+The driver selection does not change the files, SQL, PRAGMAs, or migration sequence.
+The Room adapter splits scripts into statements while keeping trigger bodies, quotes and comments whole;
+the Windows adapter runs SQLite scripts through SQLite's C API. On Windows, private directories,
+database/WAL/SHM files, and archived bodies use protected owner-only DACLs (`advapi32` SDDL),
+and atomic archive replacement uses `MoveFileExW` with a POSIX-semantics `SetFileInformationByHandle`
+fallback. `:rtok-store:mingwX64Test` verifies the Windows store suite directly on CI, and
+`-Prtok.windowsExe=true` links the same driver into the native Windows `rtok.exe` binary.
 
 `NoteFiles.kt` uses SQLDelight 2.4.1 generated queries from
 `rtok-store/src/commonMain/sqldelight/rtok/store/queries/NoteFiles.sq` through
@@ -42,7 +57,7 @@ the runtime schema, and production never calls `NoteFilesDatabase.Schema.create`
 
 Room's entities/DAOs and its KSP code generation are not used: Room owns the schema it creates
 (its own DDL plus a `room_master_table`), which would drift from the schema the
-tests check. Migrations stay the raw SQL, run through androidx.sqlite.
+tests check. Migrations stay raw SQL and run through the active driver.
 
 Schema compatibility is tested, not assumed: `ArchiveTest` checks the migrated database against
 the fixtures in `src/nativeTest/fixtures`.

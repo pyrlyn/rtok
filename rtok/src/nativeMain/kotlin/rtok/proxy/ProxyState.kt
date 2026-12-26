@@ -122,6 +122,7 @@ class ProxyState(
 
     override fun close() {
         scope.cancel()
+        runCatching { summaries?.close() }
         (laneClients.values + client).forEach { runCatching { it.close() } }
         runCatching { store.close() }
     }

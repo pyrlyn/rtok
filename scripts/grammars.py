@@ -48,7 +48,10 @@ def fetch():
             continue
         url = f"https://codeload.github.com/{e['repo']}/tar.gz/{e['commit']}"
         data = urllib.request.urlopen(url, timeout=120).read()
+        # A file the new commit no longer has (a dropped scanner.c or grammar) must not stay in the build.
         with tarfile.open(fileobj=io.BytesIO(data)) as tf:
+            if os.path.lexists(dest):
+                shutil.rmtree(dest)
             for m in tf.getmembers():
                 rel = m.name.split("/", 1)[1] if "/" in m.name else ""
                 if not m.isfile() or not any(f"/{k}" in f"/{rel}" for k in KEEP):

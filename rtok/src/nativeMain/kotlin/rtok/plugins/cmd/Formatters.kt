@@ -130,6 +130,8 @@ object Formatters {
             "xcodebuild",
             "rust_trace",
             "yarn",
+            "gradle",
+            "gradlew",
         )
 
     fun filterKind(
@@ -168,7 +170,7 @@ object Formatters {
 
     // ---- wrapper peeling ----
 
-    private val PEELS: List<(List<String>) -> List<String>?> = listOf(::peelMiseExec, ::peelJustCommand, ::peelLeadingEnv, ::peelToolWrapper)
+    private val PEELS: List<(List<String>) -> List<String>?> = listOf(::peelMiseExec, ::peelJustCommand, ::peelLeadingEnv, ::peelToolWrapper, ShellWrappers::peel)
 
     /** [argv] with up to four wrapper layers peeled (`mise exec --`, `just -c`, `FOO=1`, `uv run`, …). */
     internal fun visibleArgv(argv: List<String>): List<String> {
@@ -182,14 +184,17 @@ object Formatters {
     }
 
     private fun commandArgv(argv: List<String>): List<String> {
-        val line = if (argv.size == 1) argv[0] else argv.joinToString(" ")
-        val stages = Bounded.stages(line).filter { it.isNotEmpty() && !silentStage(it) }
-        if (stages.any(::isWrapperStage)) {
-            val peeled = stages.map(::visibleArgv)
-            val first = peeled.firstOrNull()
-            if (first != null) {
-                val stem = bin(first)
-                if (stem.isNotEmpty() && peeled.all { bin(it) == stem }) {
+        // Actual argv is already tokenized; do not reinterpret metacharacters or paths.
+        val line = argv.singleOrNull()
+        if (line != null) {
+            val pipelines = Bounded.lex(line)
+            val allStages = pipelines.flatten().filter { it.isNotEmpty() }
+            val stages = pipelines.filterNot(Bounded::silent).flatten().filter { it.isNotEmpty() }
+            if (stages.size < allStages.size || stages.any(::isWrapperStage) || stages.size == 1) {
+                val peeled = stages.map(::visibleArgv)
+                val first = peeled.firstOrNull()
+                val stem = first?.let(::bin).orEmpty()
+                if (first != null && stem.isNotEmpty() && peeled.all { bin(it) == stem }) {
                     return if (peeled.all { sub(it) == sub(first) }) first else listOf(stem)
                 }
             }
@@ -197,11 +202,9 @@ object Formatters {
         return visibleArgv(familyArgv(argv))
     }
 
-    private fun silentStage(stage: List<String>) = stage.firstOrNull().let { it == "cd" || it == "export" }
-
     private fun isWrapperStage(stage: List<String>) = PEELS.any { it(stage) != null }
 
-    private val WRAPPER_STEMS = setOf("mise", "just", "uv", "uvx", "npx", "pnpm", "yarn", "poetry", "pipenv", "hatch", "python", "python3", "py", "cmd")
+    private val WRAPPER_STEMS = setOf("mise", "just", "uv", "uvx", "npx", "pnpm", "yarn", "poetry", "pipenv", "hatch", "python", "python3", "py", "cmd") + ShellWrappers.STEMS
 
     private fun wrapperStem(stem: String) = stem in WRAPPER_STEMS || isEnvAssign(stem)
 
@@ -496,6 +499,8 @@ object Formatters {
             b == "rust_trace" -> Plans.rustTrace(output)
 
             b == "yarn" -> Plans.yarn(output)
+
+            b == "gradle" || b == "gradlew" -> Gradle.format(output)
 
             else -> null
         }

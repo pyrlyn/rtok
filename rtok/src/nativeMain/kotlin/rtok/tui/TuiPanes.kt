@@ -4,12 +4,12 @@ package rtok.tui
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import tui.Buffer
+import tessera.core.Canvas
+import tessera.core.Line
+import tessera.core.Rect
+import tessera.core.Style
 import tui.Col
-import tui.Rect
 import tui.Size
-import tui.Span
-import tui.Style
 import tui.block
 import tui.paragraph
 import tui.rows
@@ -20,7 +20,7 @@ private const val SESSION_DETAIL = 8
 
 /** view.rs `render_sessions`: the list, with the selected session's pane (T60.3) under it while Enter has it open. */
 internal fun sessions(
-    b: Buffer,
+    canvas: Canvas,
     r: Rect,
     app: TuiApp,
     clock: (Double) -> String,
@@ -29,12 +29,12 @@ internal fun sessions(
     val rows = visible.map { sessionRow(it, clock) }
     val detail = if (app.sessionsDetail) visible.getOrNull(app.cursor)?.s("id")?.let { sessionDetail(app.snapshot, it, clock) } else null
     if (detail == null) {
-        grid(b, r, app, SESSION_COLS, rows)
+        grid(canvas, r, app, SESSION_COLS, rows)
         return
     }
     val (list, below) = r.rows(Size.Fill(), Size.Fixed(SESSION_DETAIL))
-    grid(b, list, app, SESSION_COLS, rows)
-    b.paragraph(b.block(below, "session", ACCENT), detail.mapIndexed { i, l -> listOf(Span(l, if (i < SESSION_HEAD) Style() else MUTED)) })
+    grid(canvas, list, app, SESSION_COLS, rows)
+    canvas.paragraph(canvas.block(below, "session", ACCENT), detail.mapIndexed { i, l -> Line(l, if (i < SESSION_HEAD) Style() else MUTED) })
 }
 
 private const val SESSION_HEAD = 4
@@ -50,7 +50,7 @@ internal fun pageLines(
 
 /** view.rs `calls_page`: the ledger, with the expand pane (T60.4) under it while one is open. */
 internal fun calls(
-    b: Buffer,
+    canvas: Canvas,
     r: Rect,
     app: TuiApp,
     rows: List<List<String>>,
@@ -64,17 +64,17 @@ internal fun calls(
             pane != null -> r.rows(Size.Fill(), Size.Fill())
             else -> listOf(r)
         }
-    grid(b, areas[0], app, CALL_COLS, rows)
+    grid(canvas, areas[0], app, CALL_COLS, rows)
     if (row != null) {
         val (title, lines) = callDetail(row, app.snapshot["ref_ids"] as? JsonObject)
-        b.paragraph(b.block(areas[1], title, ACCENT), lines.map { listOf(Span(it)) })
+        canvas.paragraph(canvas.block(areas[1], title, ACCENT), lines.map { Line(it) })
     }
     if (pane == null) return
     val below = areas.last()
     val f = pane.filter
-    val inner = b.block(below, if (f.typing) "expand ${pane.id}  /${f.text}" else "expand ${pane.id}", ACCENT)
+    val inner = canvas.block(below, if (f.typing) "expand ${pane.id}  /${f.text}" else "expand ${pane.id}", ACCENT)
     val body = pane.text().lines()
-    b.paragraph(inner, body.map { listOf(Span(it)) }, pane.scroll.coerceAtMost(body.size))
+    canvas.paragraph(inner, body.map { Line(it) }, pane.scroll.coerceAtMost(body.size))
 }
 
 /** view.rs `skills_table` columns. */
@@ -83,16 +83,16 @@ internal val SKILL_COLS =
 
 /** view.rs `render_skills`: the listing's header line above the table; a never-invoked row is the finding. */
 internal fun skills(
-    b: Buffer,
+    canvas: Canvas,
     r: Rect,
     app: TuiApp,
     page: JsonObject,
 ) {
     val (head, body) = r.rows(Size.Fixed(1), Size.Fill())
-    b.put(head.x, head.y, page.s("header").orEmpty(), MUTED, head.w)
+    canvas.text(head.x, head.y, page.s("header").orEmpty(), MUTED, head.width)
     val rows = app.skillRows()
     if (rows.isEmpty()) {
-        b.paragraph(body, listOf(listOf(Span(if (app.neverOnly) "no never-invoked skills" else "no skills listed", MUTED))))
+        canvas.paragraph(body, listOf(Line(if (app.neverOnly) "no never-invoked skills" else "no skills listed", MUTED)))
         return
     }
 
@@ -112,5 +112,5 @@ internal fun skills(
                 (it.s("last_invoked") ?: "-") + if ((it["never"] as? JsonPrimitive)?.content == "true") " · never" else "",
             )
         }
-    grid(b, body, app, SKILL_COLS, cells)
+    grid(canvas, body, app, SKILL_COLS, cells)
 }

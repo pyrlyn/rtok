@@ -113,6 +113,13 @@ class Zcode(
                 defaultInstall = true,
             )
 
+        /** Writes `--host zcode` so hooks and MCP share the host id; legacy no-`--host` lines upgrade in place. */
+        val FORM =
+            HookForm(
+                { bin, event -> ClaudeHooks.commandFor(HOST, bin, event) },
+                { cmd, event -> ClaudeHooks.isOursFor(HOST, cmd, event) || ClaudeHooks.isOurs(cmd, event) },
+            )
+
         fun entries() = HookEvents.entries(HOST)
 
         /** Apply or strip rtok's hooks under `hooks.events`; install also sets `hooks.enabled = true`. */
@@ -122,7 +129,7 @@ class Zcode(
         ): String {
             val path = cfg.setup.zcode.configPath
             val spec = HookSpec(entries(), TIMEOUT_KEY, cfg.setup.hookTimeoutS.toLong() * MS_PER_S)
-            val ctx = HookEdit(ClaudeHooks.CLAUDE, applyOf(cfg), path, spec, HookLine.desktopCommand())
+            val ctx = HookEdit(FORM, applyOf(cfg), path, spec, HookLine.desktopCommand())
             return HostJson.edit(ctx.apply, path) { root ->
                 val hooks = root["hooks"] as? JsonObject ?: JsonObject(emptyMap())
                 if (remove) {

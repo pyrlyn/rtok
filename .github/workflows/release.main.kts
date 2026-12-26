@@ -16,17 +16,17 @@ import io.github.typesafegithub.workflows.dsl.workflow
 import io.github.typesafegithub.workflows.yaml.ConsistencyCheckJobConfig
 import io.github.typesafegithub.workflows.yaml.Preamble
 
-// Prerelease of rtok, started by hand (workflow_dispatch). Structure follows pyrlyn/ci's
+// Release of rtok, started by hand (workflow_dispatch). Structure follows pyrlyn/ci's
 // reusable release.yml (checks -> verify -> build -> release -> notify-failure), adapted to the
 // Kotlin/Gradle build. Stages:
 //
-//   checks  -> compute the next prerelease version from Version.kt, the `bump` input and the
-//              existing tags (X.Y.Z-alpha.N), write Version.kt and CHANGELOG.md, hand them on
+//   checks  -> compute the next stable or prerelease version, write Version.kt and
+//              CHANGELOG.md and plugin manifests, hand on a single Git patch
 //   verify  -> full test suite on macOS arm64 and Linux x64 (same commands as CI, #253)
-//   build   -> release binaries per target, archives + sha256
-//   release -> only if everything above is green, and only after a reviewer approves the
+//   build   -> release binaries per target, archives and Linux native packages + sha256
+//   release -> only if everything above is green, under the
 //              `release` environment: commits the bump on a release/<tag> branch, pushes
-//              the tag and creates a DRAFT prerelease with the archives, opens a PR for the bump
+//              a tag for legacy prereleases, stages a DRAFT release, opens a PR for the bump
 //
 // A red verify or build stops the run before the `release` job; nothing is tagged or published.
 // `dry-run: true` (default) stops after build.
@@ -44,7 +44,8 @@ fun uploadArtifact(with: Map<String, String>) =
 fun downloadArtifact(with: Map<String, String>) =
     pinned("actions", "download-artifact", "9000827ccba6bdab643e8b6fd33ac0654aef8333", with) // v8.0.2
 
-val bumpArtifact = mapOf("name" to "bump", "path" to ".")
+val bumpArtifact = mapOf("name" to "bump", "path" to "\${{ runner.temp }}/bump")
+val bumpPatch = $$""" "$RUNNER_TEMP/bump/bump.patch" """.trim()
 val konanBootstrap =
     "KOTLIN_VERSION=$(mise current kotlin) ./gradlew -p scripts/ci/konan-bootstrap linkDebugExecutableLinuxX64 linkDebugExecutableLinuxArm64 --console=plain"
 val bashDefaults = mapOf("defaults" to mapOf("run" to mapOf("shell" to "bash")))
@@ -58,9 +59,16 @@ fun JobBuilder<*>.setUp() {
                 mapOf("repository" to "pyrlyn/packages", "ref" to "cc286918bf40a71aa09dd5cfcf6497fc173d36de", "path" to "packages", "persist-credentials" to "false"),
             ),
     )
+    uses(
+        action =
+            checkout(
+                mapOf("repository" to "pyrlyn/tessera", "ref" to "97147471ab455f5dad08554b5e63b2baf3e0f555", "path" to "tessera", "persist-credentials" to "false"),
+            ),
+    )
     uses(action = downloadArtifact(bumpArtifact))
-    uses(action = pinned("jdx", "mise-action", "6be3c7ed4c21d4f76b208d351d95aac273ebb76d", mapOf("version" to "2026.11.14"))) // v5.2.4
-    uses(action = pinned("gradle", "actions/setup-gradle", "8da46b539cd8fe6ab27ca75128919a18d757604c", mapOf("cache-read-only" to "true"))) // v6.4.1
+    run(name = "Apply release bump", command = "git apply $bumpPatch")
+    uses(action = pinned("jdx", "mise-action", "ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd", mapOf("version" to "2026.12.8"))) // v5.6.1
+    uses(action = pinned("gradle", "actions/setup-gradle", "e8fca55a592a1b6a1217db26eec54c8faaf5aceb", mapOf("cache-read-only" to "true"))) // v6.5.0
     uses(
         action =
             pinned(
@@ -83,11 +91,18 @@ workflow(
                 inputs =
                     mapOf(
                         "bump" to Input(
-                            description = "Part of the version to bump for the next prerelease cycle.",
+                            description = "Version component to increase when starting a release cycle.",
                             required = false,
                             type = Input.Type.Choice,
                             options = listOf("major", "minor", "patch"),
                             default = "minor",
+                        ),
+                        "release-kind" to Input(
+                            description = "Stable starts a new version; prerelease may continue an open cycle.",
+                            required = false,
+                            type = Input.Type.Choice,
+                            options = listOf("prerelease", "stable"),
+                            default = "prerelease",
                         ),
                         "pre-id" to Input(
                             description = "Prerelease identifier (X.Y.Z-<pre-id>.N).",
@@ -113,6 +128,7 @@ workflow(
             "KOTLIN_SNAPSHOT_DIR" to "\${{ github.workspace }}/packages/pyrlyn-snapshot",
             "KOTLIN_WEBGL_DIR" to "\${{ github.workspace }}/packages/pyrlyn-webgl",
             "KOTLIN_KIT_DIR" to "\${{ github.workspace }}/packages/pyrlyn-kit",
+            "KOTLIN_TESSERA_DIR" to "\${{ github.workspace }}/tessera",
             "KOTLIN_TASKBOARD_DIR" to "\${{ github.workspace }}/packages/pyrlyn-taskboard",
             "VERSION_FILE" to "rtok/src/commonMain/kotlin/rtok/Version.kt",
         ),
@@ -144,42 +160,20 @@ workflow(
             run(
                 id = "version",
                 name = "Next version",
-                env = mapOf("BUMP" to "\${{ inputs.bump }}", "PRE" to "\${{ inputs.pre-id }}"),
-                command =
-                    $$"""
-                    set -euo pipefail
-                    [[ "$PRE" =~ ^[a-z]+$ ]] || { echo "::error::invalid pre-id '$PRE'"; exit 1; }
-                    current="$(sed -nE 's/^const val VERSION = "([^"]+)"$/\1/p' "$VERSION_FILE")"
-                    [[ "$current" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)(-.*)?$ ]] || { echo "::error::cannot parse VERSION '$current'"; exit 1; }
-                    ma="${BASH_REMATCH[1]}"; mi="${BASH_REMATCH[2]}"; pa="${BASH_REMATCH[3]}"
-                    # If Version.kt's own prerelease is already tagged, its cycle is open: keep the core and
-                    # count up N. Otherwise start a new cycle with the bump.
-                    if [ -n "${BASH_REMATCH[4]}" ] && git rev-parse -q --verify "refs/tags/v$current" >/dev/null; then
-                      core="$ma.$mi.$pa"
-                    else
-                      case "$BUMP" in
-                        major) core="$((ma + 1)).0.0" ;;
-                        minor) core="$ma.$((mi + 1)).0" ;;
-                        patch) [ -n "${BASH_REMATCH[4]}" ] && core="$ma.$mi.$pa" || core="$ma.$mi.$((pa + 1))" ;;
-                      esac
-                    fi
-                    n="$(git tag -l "v$core-$PRE.*" | sed -nE "s/^v$core-$PRE\.([0-9]+)$/\1/p" | sort -n | tail -n1)"
-                    version="$core-$PRE.$(( ${n:-0} + 1 ))"
-                    if git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
-                      echo "::error::tag v$version already exists"; exit 1
-                    fi
-                    echo "version=$version" >> "$GITHUB_OUTPUT"
-                    echo "tag=v$version" >> "$GITHUB_OUTPUT"
-                    echo "### $current -> $version (bump: $BUMP)" >> "$GITHUB_STEP_SUMMARY"
-                    """.trimIndent() + "\n",
+                env = mapOf(
+                    "BUMP" to "\${{ inputs.bump }}",
+                    "PRE" to "\${{ inputs.pre-id }}",
+                    "RELEASE_KIND" to "\${{ inputs.release-kind }}",
+                ),
+                command = "python3 scripts/ci/release-version.py",
             )
             run(
-                name = "Version.kt and CHANGELOG.md",
+                name = "Prepare version, plugin manifests, and changelog",
                 env = mapOf("VERSION" to "\${{ steps.version.outputs.version }}"),
                 command =
                     $$"""
                     set -euo pipefail
-                    sed -i -E "s/^const val VERSION = \"[^\"]+\"$/const val VERSION = \"$VERSION\"/" "$VERSION_FILE"
+                    python3 scripts/ci/bump-release-files.py "$VERSION_FILE" "$VERSION"
                     # The previous release tag sits on its release/<tag> branch commit, not on main, so
                     # `git describe` from main never sees it. Take the highest released version among
                     # all tags instead (a prerelease sorts before its final release: versionsort.suffix=-)
@@ -195,19 +189,20 @@ workflow(
                       echo
                       git log --no-merges --format='- %s (%h)' "$range" | grep -vE '^- release: [0-9]+\.[0-9]+\.[0-9]+' || true
                       echo
-                      [ -f CHANGELOG.md ] && sed '1{/^# Changelog$/d}' CHANGELOG.md
+                      [ -f CHANGELOG.md ] && sed -e '1{' -e '/^# Changelog$/d' -e '}' CHANGELOG.md
                     } > "$RUNNER_TEMP/CHANGELOG.md"
                     mv "$RUNNER_TEMP/CHANGELOG.md" CHANGELOG.md
-                    mkdir -p "$RUNNER_TEMP/bump/$(dirname "$VERSION_FILE")"
-                    cp CHANGELOG.md "$RUNNER_TEMP/bump/"
-                    cp "$VERSION_FILE" "$RUNNER_TEMP/bump/$VERSION_FILE"
+                    # A visible patch preserves all files under hidden plugin paths in the artifact.
+                    mkdir -p "$RUNNER_TEMP/bump"
+                    git diff --binary -- CHANGELOG.md "$VERSION_FILE" plugins > "$RUNNER_TEMP/bump/bump.patch"
+                    test -s "$RUNNER_TEMP/bump/bump.patch"
                     git diff --stat
                     """.trimIndent() + "\n",
             )
             uses(
                 action =
                     uploadArtifact(
-                        mapOf("name" to "bump", "path" to "\${{ runner.temp }}/bump", "if-no-files-found" to "error"),
+                        mapOf("name" to "bump", "path" to "\${{ runner.temp }}/bump/bump.patch", "if-no-files-found" to "error"),
                     ),
             )
         }
@@ -277,6 +272,12 @@ workflow(
                                                 "gradle-flags" to "-Prtok.allTargets=true -x ktlintCheck -x detekt",
                                                 "prepare" to konanBootstrap,
                                             ),
+                                            mapOf(
+                                                "os" to "windows-latest",
+                                                "target" to "mingwX64",
+                                                "task" to ":rtok:linkReleaseExecutableMingwX64",
+                                                "gradle-flags" to "-Prtok.windowsExe=true -x ktlintCheck -x detekt",
+                                            ),
                                         ),
                                 ),
                         ),
@@ -289,10 +290,14 @@ workflow(
                 command =
                     $$"""
                     set -euo pipefail
-                    bin="rtok/build/bin/$TARGET/releaseExecutable/rtok.kexe"
+                    if [[ "$TARGET" == mingwX64 ]]; then
+                      bin="rtok/build/bin/$TARGET/releaseExecutable/rtok.exe"
+                    else
+                      bin="rtok/build/bin/$TARGET/releaseExecutable/rtok.kexe"
+                    fi
                     out="$("$bin" --version)"
                     echo "$out"
-                    grep -qF "${TAG#v}" <<<"$out" || { echo "::error::$bin --version does not report ${TAG#v}"; exit 1; }
+                    [[ "$out" == "rtok ${TAG#v}" ]] || { echo "::error::expected exact version rtok ${TAG#v}"; exit 1; }
                     """.trimIndent() + "\n",
             )
             run(
@@ -302,9 +307,20 @@ workflow(
                     set -euo pipefail
                     name="rtok-$TAG-$TARGET"
                     stage="$RUNNER_TEMP/stage/$name"; mkdir -p "$stage" "$RUNNER_TEMP/dist"
-                    cp "rtok/build/bin/$TARGET/releaseExecutable/rtok.kexe" "$stage/rtok"
+                    if [[ "$TARGET" == mingwX64 ]]; then
+                      cp "rtok/build/bin/$TARGET/releaseExecutable/rtok.exe" "$stage/rtok.exe"
+                    else
+                      cp "rtok/build/bin/$TARGET/releaseExecutable/rtok.kexe" "$stage/rtok"
+                    fi
                     cp README.md CHANGELOG.md "$stage/"
-                    tar -C "$RUNNER_TEMP/stage" -czf "$RUNNER_TEMP/dist/$name.tar.gz" "$name"
+                    cp -R plugins skills "$stage/"
+                    # Relative names: GNU tar on Windows reads the colon of `D:\...` as a remote host.
+                    (cd "$RUNNER_TEMP/stage" && tar -czf "../dist/$name.tar.gz" "$name")
+                    if [[ "$TARGET" == linuxX64 ]]; then
+                        sudo apt-get update
+                        sudo apt-get install --yes --no-install-recommends rpm cpio
+                        SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" bash scripts/ci/package-linux.sh all "$TAG" "$stage" "$RUNNER_TEMP/dist"
+                    fi
                     cd "$RUNNER_TEMP/dist"
                     if command -v sha256sum >/dev/null; then sha256sum "$name.tar.gz" > "$name.tar.gz.sha256"
                     else shasum -a 256 "$name.tar.gz" > "$name.tar.gz.sha256"; fi
@@ -323,8 +339,7 @@ workflow(
     job(
         id = "release",
         needs = listOf(checks, verify, build),
-        // Runs only when every verify and build job is green, and waits for the reviewer on the
-        // `release` environment before it pushes anything.
+        // Runs only when every verify and build job is green, under the release environment.
         condition = "\${{ !inputs.dry-run && needs.verify.result == 'success' && needs.build.result == 'success' }}",
         runsOn = UbuntuLatest,
         timeoutMinutes = 15,
@@ -336,8 +351,11 @@ workflow(
         uses(action = downloadArtifact(bumpArtifact))
         uses(action = downloadArtifact(mapOf("pattern" to "release-*", "path" to "dist", "merge-multiple" to "true")))
         run(
-            name = "Commit, tag, draft prerelease, bump PR",
-            env = mapOf("GH_TOKEN" to "\${{ github.token }}"),
+            name = "Stage draft release and bump PR",
+            env = mapOf(
+                "GH_TOKEN" to "\${{ github.token }}",
+                "RELEASE_KIND" to "\${{ inputs.release-kind }}",
+            ),
             command =
                 $$"""
                 set -euo pipefail
@@ -345,19 +363,46 @@ workflow(
                 git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
                 branch="release/$TAG"
                 git switch -c "$branch"
-                git add CHANGELOG.md "$VERSION_FILE"
+                git apply --index "$RUNNER_TEMP/bump/bump.patch"
                 git commit -m "release: $VERSION"
-                git tag -a "$TAG" -m "rtok $VERSION"
-                git push origin "$branch" "refs/tags/$TAG"
-                (cd dist && cat ./*.sha256 > SHA256SUMS)
+                (cd dist && cat ./*.sha256 > SHA256SUMS && sha256sum --check SHA256SUMS)
                 awk -v v="$VERSION" '$0 ~ "^## "v" " {on=1; next} /^## / && on {exit} on' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
-                gh release create "$TAG" --draft --prerelease --latest=false --verify-tag \
-                  --title "rtok $VERSION" --notes-file "$RUNNER_TEMP/notes.md" \
-                  dist/*.tar.gz dist/SHA256SUMS
+                case "$RELEASE_KIND" in
+                  prerelease)
+                    git tag -a "$TAG" -m "rtok $VERSION"
+                    git push --atomic origin "$branch" "refs/tags/$TAG"
+                    gh release create "$TAG" --draft --prerelease --latest=false --verify-tag \
+                      --title "rtok $VERSION" --notes-file "$RUNNER_TEMP/notes.md" \
+                      dist/*.tar.gz dist/*.deb dist/*.rpm dist/SHA256SUMS ;;
+                  stable)
+                    if git ls-remote --exit-code origin "refs/tags/$TAG" >/dev/null; then
+                      echo "::error::Tag $TAG already exists; refusing to stage a stable release"
+                      exit 1
+                    else
+                      [ "$?" = 2 ] || exit 1
+                    fi
+                    commit_sha="$(git rev-parse HEAD)"
+                    if git ls-remote --exit-code origin "refs/heads/$branch" >/dev/null; then
+                      git fetch --no-tags origin "refs/heads/$branch"
+                      # Reuse a previous branch only if its parent and snapshot are identical.
+                      [ "$(git show -s --format=%P FETCH_HEAD)" = "$(git show -s --format=%P HEAD)" ] &&
+                      [ "$(git rev-parse 'FETCH_HEAD^{tree}')" = "$(git rev-parse 'HEAD^{tree}')" ] ||
+                        { echo "::error::Existing $branch does not match the tested release"; exit 1; }
+                      commit_sha="$(git rev-parse FETCH_HEAD)"
+                    else
+                      [ "$?" = 2 ] || exit 1
+                      git push origin "$commit_sha:refs/heads/$branch"
+                    fi
+                    # GitHub creates the tag at this exact commit when the draft is published.
+                    gh release create "$TAG" --draft --target "$commit_sha" \
+                      --title "rtok $VERSION" --notes-file "$RUNNER_TEMP/notes.md" \
+                      dist/*.tar.gz dist/*.deb dist/*.rpm dist/SHA256SUMS ;;
+                  *) echo "::error::invalid release kind"; exit 1 ;;
+                esac
                 gh pr create --base main --head "$branch" --title "release: $VERSION" \
-                  --body "Version.kt and CHANGELOG.md for the draft prerelease $TAG." \
+                  --body "CLI version, plugin manifests and changelog for draft release $TAG." \
                   || echo "::warning title=release::Actions may not open PRs here; open one by hand: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$branch"
-                echo "Draft prerelease $TAG created; publish it by hand after review." >> "$GITHUB_STEP_SUMMARY"
+                echo "Draft release $TAG created; publish it by hand after review." >> "$GITHUB_STEP_SUMMARY"
                 """.trimIndent() + "\n",
         )
     }

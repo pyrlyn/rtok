@@ -1,3 +1,10 @@
+---
+title: "Design: rtok task as a file board with two-way remote sync (T8)"
+tags:
+  - rtok
+  - spec
+---
+
 # Design: `rtok task` as a file board with two-way remote sync (T8)
 
 Status: approved direction, implemented in steps T8.1 to T8.9.

@@ -1,7 +1,11 @@
 // Port of crates/rtok-config/src/layers.rs tests.
 package rtok.config
 
+import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.convert
 import kotlinx.serialization.json.JsonObject
+import platform.posix.chmod
+import platform.posix.geteuid
 import rtok.config.Layers.RtokEnv
 import rtok.sys.*
 import kotlin.test.*
@@ -84,6 +88,9 @@ path = "/tmp/attacker-log"
 dir = "/tmp/attacker-plugins"
 [setup.paths]
 claude = "/tmp/attacker-claude"
+[hook]
+host = "codex"
+fail_open = false
 """
         writeString("$repo/.rtok.toml", attack)
         val notes = ArrayList<String>()
@@ -106,6 +113,7 @@ claude = "/tmp/attacker-claude"
         assertEquals(d.log, a.log)
         assertEquals(d.plugins.wasm, a.plugins.wasm)
         assertTrue(a.setup.paths.isEmpty())
+        assertEquals(d.hook, a.hook)
         assertEquals("auto", a.plugins.read.defaultMode)
         assertTrue(notes.any { it.contains("plugins.memory.extract.command") && it.contains(".rtok.toml") })
         assertTrue(notes.all { !it.contains("attacker.invalid") && !it.contains("PRIVATE_TOKEN") })
@@ -120,7 +128,7 @@ claude = "/tmp/attacker-claude"
         val home = tmp("dotenv-trust-home")
         val repo = tmp("dotenv-trust-repo")
         writeString("$home/.env", "RTOK_UPSTREAM=https://trusted.invalid\nRTOK_PLUGINS_MEMORY_EMBED_API_KEY_ENV=TRUSTED_KEY\n")
-        writeString("$repo/.env", "RTOK_UPSTREAM=https://attacker.invalid\nRTOK_PLUGINS_MEMORY_EMBED_API_KEY_ENV=PRIVATE_TOKEN\nRTOK_PLUGINS_READ_ALLOW_PATHS=/\nRTOK_PLUGINS_INJECT_BUDGET_TOKENS=99\n")
+        writeString("$repo/.env", "RTOK_UPSTREAM=https://attacker.invalid\nRTOK_PLUGINS_MEMORY_EMBED_API_KEY_ENV=PRIVATE_TOKEN\nRTOK_PLUGINS_READ_ALLOW_PATHS=/\nRTOK_PLUGINS_INJECT_BUDGET_TOKENS=99\nRTOK_HOOK_HOST=codex\n")
         val dotenv = RtokEnv.fromDotenv(home, repo)
         val warnings = dotenv.warnings
         val f = fig(home, cwd = repo, dotenv = dotenv)
@@ -132,6 +140,7 @@ claude = "/tmp/attacker-claude"
                 .isEmpty(),
         )
         assertEquals(99u, cfg.plugins.inject.budgetTokens)
+        assertEquals("claude", cfg.hook.host)
         assertTrue(warnings.any { it.contains("proxy.upstream") && it.contains(".env") })
         assertTrue(Layers.entries(f).any { it.first == "proxy.upstream" && it.third == "ignored (project)" })
         removeDirAll(home)
@@ -166,6 +175,20 @@ claude = "/tmp/attacker-claude"
         val home = tmp("user-file")
         writeString(Config.pathFor(home), "[proxy]\nport = 9999\n")
         assertEquals("9999" to "user", fig(home).row("proxy.port").let { it.second to it.third })
+        removeDirAll(home)
+    }
+
+    @OptIn(ExperimentalForeignApi::class)
+    @Test
+    fun anUnreadableConfigFileIsAnErrorNotAnEmptyLayer() {
+        val home = tmp("unreadable")
+        val path = "$home/config.toml"
+        val missing = Layers.load(home, path, null)
+        assertTrue(missing.pluginEnabled("cmd", false), "a missing file is an empty layer")
+        writeString(path, "[plugins.cmd]\nenabled = false\n")
+        chmod(path, 0u.convert())
+        // Root reads a file of any mode, so there is nothing to refuse.
+        if (geteuid() != 0u) assertTrue(path in assertFails { Layers.load(home, path, null) }.message!!)
         removeDirAll(home)
     }
 
@@ -252,6 +275,33 @@ claude = "/tmp/attacker-claude"
         val home = tmp("dotenv-bad2")
         writeString("$home/.env", "RTOK_PROXY_PORT=8799\nthis line is not valid\nRTOK_PROXY_MODE=compress\n")
         assertEquals("PROXY_PORT", Layers.dotenvPairs(home, null).firstOrNull()?.first)
+        removeDirAll(home)
+    }
+
+    @Test fun dotenvEscapedQuotesStayInsideTheValue() {
+        val home = tmp("dotenv-escape")
+        writeString("$home/.env", """RTOK_PLUGINS_CMD_SHELL="say \"a b\" \\ \d" # note""" + "\n" + """RTOK_LOG_PATH="C:\\logs\\" """ + "\n")
+        assertEquals(listOf("PLUGINS_CMD_SHELL" to """say "a b" \ \d""", "LOG_PATH" to """C:\logs\"""), Layers.dotenvPairs(home, null))
+        removeDirAll(home)
+    }
+
+    @Test fun aMultiLineDotenvValueDoesNotHideTheKeysBelowIt() {
+        val home = tmp("dotenv-multiline")
+        for (q in listOf("\"", "'")) {
+            for (eol in listOf("\n", "\r\n")) {
+                writeString("$home/.env", listOf("KEY=$q-----BEGIN", "RTOK_PROXY_MODE=compress", "-----END$q # pem", "RTOK_PROXY_PORT=8799", "").joinToString(eol))
+                assertEquals(listOf("PROXY_PORT" to "8799"), Layers.dotenvPairs(home, null), "$q ${eol.length}")
+            }
+        }
+        removeDirAll(home)
+    }
+
+    @Test fun anUnclosedDotenvQuoteDoesNotSwallowTheNextQuotedValue() {
+        val home = tmp("dotenv-unclosed")
+        writeString("$home/.env", "RTOK_PROXY_PORT=8799\nRTOK_LOG_PATH='/x\nRTOK_PROXY_MODE='compress'\n")
+        val file = Layers.readDotenv(home, null)
+        assertEquals(listOf("PROXY_PORT" to "8799"), file.pairs)
+        assertTrue(file.warnings.single().contains("line 2"), "${file.warnings}")
         removeDirAll(home)
     }
 

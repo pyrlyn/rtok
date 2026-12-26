@@ -1,3 +1,10 @@
+---
+title: "Project root & --since (rtok.config)"
+tags:
+  - rtok
+  - reference
+---
+
 # Project root & `--since` (`rtok.config`)
 
 **How it works.** `ProjectRoot.find(cwd)` walks up to the first `.git`: a directory → main checkout;

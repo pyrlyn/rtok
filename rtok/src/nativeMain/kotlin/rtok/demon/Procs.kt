@@ -2,14 +2,9 @@
 
 package rtok.demon
 
-import platform.posix.SIGKILL
-import platform.posix.SIGTERM
-import platform.posix.kill
-import platform.posix.usleep
-import rtok.sys.ProgressRunner
-import rtok.sys.exists
 import rtok.sys.processAlive
-import rtok.sys.readToString
+import rtok.sys.sleepMillis
+import rtok.sys.terminateProcess
 
 /** The process table as the verbs see it; an interface so tests record signals instead of sending them. */
 interface Procs {
@@ -31,46 +26,21 @@ object OsProcs : Procs {
     override fun alive(pid: Int) = processAlive(pid)
 
     override fun term(pid: Int) {
-        if (pid > 0) kill(pid, SIGTERM)
+        terminateProcess(pid, force = false)
     }
 
     override fun kill(pid: Int) {
-        if (pid > 0) kill(pid, SIGKILL)
+        terminateProcess(pid, force = true)
     }
 
     override fun bootTime(): Long? = bootSeconds()
 
     override fun pause(ms: Long) {
-        // usleep takes a 32-bit count of microseconds (and may refuse a second or more): a long backoff is slept in
-        // steps so it neither wraps to a near-zero sleep nor fails.
-        var left = ms
-        while (left > 0) {
-            val step = minOf(left, PAUSE_STEP_MS)
-            usleep((step * MICROS).toUInt())
-            left -= step
-        }
+        if (ms > 0) sleepMillis(ms)
     }
-
-    private const val MICROS = 1000L
-    private const val PAUSE_STEP_MS = 500L
 }
 
-/** `/proc/stat` `btime` on Linux, `sysctl -n kern.boottime` (`{ sec = N, usec = M } ...`) on macOS. */
-internal fun bootSeconds(): Long? {
-    if (exists("/proc/stat")) {
-        return runCatching { readToString("/proc/stat") }.getOrNull()?.lines()?.firstNotNullOfOrNull {
-            it
-                .removePrefix("btime ")
-                .takeIf { rest -> rest != it }
-                ?.trim()
-                ?.toLongOrNull()
-        }
-    }
-    val out = runCatching { ProgressRunner("", "sysctl", listOf("-n", "kern.boottime")).quiet().runCapped(CAP).first }.getOrNull()
-    return out?.let { parseBootTime(it.stdout.decodeToString()) }
-}
-
-/** The seconds of a `kern.boottime` line. */
-private const val CAP = 4096L
+/** `/proc/stat` `btime` on Linux, `sysctl -n kern.boottime` on macOS, uptime on Windows. */
+internal fun bootSeconds(): Long? = rtok.sys.bootSeconds()
 
 internal fun parseBootTime(s: String): Long? = s.substringAfter("sec = ", "").takeWhile { it.isDigit() }.toLongOrNull()

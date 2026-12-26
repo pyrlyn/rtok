@@ -368,10 +368,11 @@ fun closeIfActive(
     main: String,
     task: String,
 ): String? {
-    val id = runCatching { TaskId.parse(task) }.getOrNull()
-    val project = id?.let { TaskProject.open(cfg, main) }
-    val t = id?.let { project?.adapter?.get(it) }?.takeIf { it.status.isActive } ?: return null
-    // The merge finished the holder's work, so it closes on the holder's behalf.
-    project?.status(store, t.id, Status.Done, false, null, actor = t.assignee)
-    return t.id.toString()
+    val id = runCatching { TaskId.parse(task) }.getOrNull() ?: return null
+    return TaskProject.open(cfg, main).use { project ->
+        val t = project.adapter.get(id)?.takeIf { it.status.isActive } ?: return@use null
+        // The merge finished the holder's work, so it closes on the holder's behalf.
+        project.status(store, t.id, Status.Done, false, null, actor = t.assignee)
+        t.id.toString()
+    }
 }

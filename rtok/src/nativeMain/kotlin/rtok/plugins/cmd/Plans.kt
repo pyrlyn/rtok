@@ -20,7 +20,8 @@ internal object Plans {
         val lines = output.rustLines()
         val refreshing = lines.count { REFRESH_MARK in it }
         val plan = lines.lastOrNull { it.startsWith(PLAN_PREFIX) }
-        if (refreshing == 0 && plan == null) return null
+        // Stand down on errors or non-plan runs so diagnostics and `No changes.` are never dropped.
+        if (plan == null || lines.any(::isTerraformError)) return null
         val legends = LinkedHashSet<String>()
         val resources = ArrayList<String>()
         val attrs = LinkedHashSet<String>()
@@ -106,6 +107,11 @@ internal object Plans {
     }
 
     private fun isChange(trimmed: String) = trimmed.startsWith("~ ") || trimmed.startsWith("+ ") || trimmed.startsWith("- ")
+
+    private fun isTerraformError(line: String): Boolean {
+        val trimmed = line.trimStart().removePrefix("│").trimStart()
+        return trimmed.startsWith("Error:")
+    }
 
     private fun okLine(line: String) = line.startsWith(OK_PREFIX) && line.removePrefix(OK_PREFIX).toIntOrNull() != null
 

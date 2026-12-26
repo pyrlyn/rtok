@@ -1,9 +1,9 @@
 package rtok.store
 
-import platform.posix.symlink
 import rtok.sys.createDirAll
 import rtok.sys.isDir
 import rtok.sys.removeDirAll
+import rtok.sys.symlink
 import kotlin.test.*
 
 /** Port of projects.rs tests. */

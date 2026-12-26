@@ -15,6 +15,7 @@ val embeddedUi =
     )
 
 configure<KotlinMultiplatformExtension> {
+    if (providers.gradleProperty("rtok.windowsExe").orNull == "true") mingwX64()
     sourceSets.nativeMain {
         kotlin.srcDir(embeddedUi)
         dependencies { implementation(project(":zstd-native")) }

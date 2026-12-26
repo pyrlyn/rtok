@@ -47,7 +47,7 @@ private val ALL = OptSpec.Flag("all", "Every app of the host (the default)")
 /** [body], with a refused request ([AgentsFailure]) turned into a CLI error. */
 private fun <T> refusals(body: () -> T): T = runCatching(body).getOrElse { throw if (it is AgentsFailure) CliFailure(it.message.orEmpty()) else it }
 
-/** Runs an agents writer: `--stat` needs `--dry-run`, refusals become CLI errors, a failed reinstall exits 1. */
+/** Runs an agents writer: `--stat` needs `--dry-run`, refusals become CLI errors, a failed reinstall or host exits 1. */
 private fun write(
     inv: Invocation,
     body: () -> AgentsOutput,
@@ -56,7 +56,13 @@ private fun write(
     StatPreview.set(inv.flag("stat"))
     val res = refusals(body)
     inv.io.out(res.out)
-    if (res.reinstallFailed) throw CliFailure("a plugin reinstall failed")
+    val failure =
+        when {
+            res.reinstallFailed -> "a plugin reinstall failed"
+            res.hostFailed -> "some hosts could not be changed"
+            else -> null
+        }
+    if (failure != null) throw CliFailure(failure)
 }
 
 private fun hostWriter(
@@ -239,7 +245,7 @@ private fun <T> withMessages(
 ): T = Store.open(cfg.core.dbPath).use { s -> agentCall { body(s, AgentMessages(s, ::envVar, ::currentDir)) } }
 
 @OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
-private fun envVar(k: String) = platform.posix.getenv(k)?.toKString()
+private fun envVar(k: String) = rtok.sys.env(k)
 
 private fun currentDir() = runCatching { rtok.sys.cwd() }.getOrNull()
 

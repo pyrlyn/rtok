@@ -187,7 +187,9 @@ private fun String.asciiLower() = buildString { for (c in this@asciiLower) appen
  */
 fun stripPleasantries(text: String): String {
     val cut = stripLeadingPleasantries(text)
-    return if (cut.length == text.length) text else cut.trimStart()
+    if (cut.length == text.length) return text
+    // Keep a pleasantry-only body intact: an empty text block triggers HTTP 400 on Anthropic.
+    return cut.trimStart().ifEmpty { text }
 }
 
 private fun stripLeadingPleasantries(text: String): String {

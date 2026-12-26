@@ -1,3 +1,10 @@
+---
+title: "tree-sitter"
+tags:
+  - rtok
+  - reference
+---
+
 # tree-sitter
 
 `libs/treesitter` (`:treesitter`) is rtok's own interface: `TreeSitter`, `Grammar`, `Tree`, `Node`,

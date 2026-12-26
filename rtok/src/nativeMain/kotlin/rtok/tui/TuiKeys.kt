@@ -3,14 +3,15 @@
 // calls ones (Rust lists them first) so the footer keeps the page's actions on a narrow screen. The Skills rows join when that page does.
 package rtok.tui
 
-import tui.Buffer
-import tui.Color
-import tui.Rect
-import tui.Span
-import tui.Style
+import tessera.core.Canvas
+import tessera.core.Color
+import tessera.core.Line
+import tessera.core.Rect
+import tessera.core.Span
+import tessera.core.Style
+import tessera.core.displayWidth
 import tui.block
 import tui.paragraph
-import tui.width
 
 /** `(page, key, description)`; page `""` is global. */
 val KEYS: List<Triple<String, String, String>> =
@@ -91,22 +92,22 @@ private const val BORDER = 4
 
 /** view.rs `render_help`: the keys of [helpPage] in a centred box over a cleared area of [r]. */
 fun helpOverlay(
-    b: Buffer,
+    canvas: Canvas,
     r: Rect,
     app: TuiApp,
 ) {
     val page = helpPage(app)
     val title = "keys — $page"
-    val lines = keysFor(page).map { (k, d) -> listOf(Span(k.padEnd(KEY_COL), Style(fg = Color.Cyan, bold = true)), Span(d)) }
+    val lines = keysFor(page).map { (k, d) -> Line(listOf(Span(k.padEnd(KEY_COL), Style(fg = Color.Cyan, bold = true)), Span(d))) }
     val width =
         (
-            maxOf(lines.maxOf { l -> l.sumOf { width(it.text) } }, width(title) + TITLE_PAD) + BORDER
-        ).coerceAtMost(r.w)
-    val height = (lines.size + 2).coerceAtMost(r.h)
-    val box = Rect(r.x + (r.w - width) / 2, r.y + (r.h - height) / 2, width, height)
-    b.fill(box)
-    val inner = b.block(box, title, Style(fg = Color.Cyan))
+            maxOf(lines.maxOf { it.width }, title.displayWidth() + TITLE_PAD) + BORDER
+        ).coerceAtMost(r.width)
+    val height = (lines.size + 2).coerceAtMost(r.height)
+    val box = Rect(r.x + (r.width - width) / 2, r.y + (r.height - height) / 2, width, height)
+    canvas.fill(box)
+    val inner = canvas.block(box, title, Style(fg = Color.Cyan))
     val closes = " ? closes "
-    b.put(box.right - 1 - width(closes), box.bottom - 1, closes, Style(fg = Color.Gray))
-    b.paragraph(inner, lines)
+    canvas.text(box.right - 1 - closes.displayWidth(), box.bottom - 1, closes, Style(fg = Color.BrightBlack))
+    canvas.paragraph(inner, lines)
 }

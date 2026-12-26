@@ -1,5 +1,6 @@
 // Port of src/agents/proxy_env.rs: `env.<KEY>` pointed at rtok's proxy in a host's JSON settings (Claude's
-// `ANTHROPIC_BASE_URL`, OpenCode's `OPENAI_BASE_URL`). The report names how to revert; strip leaves a foreign URL.
+// `ANTHROPIC_BASE_URL`, OpenCode's `OPENAI_BASE_URL`). The report names how to revert; strip leaves a foreign URL and
+// puts back the one install replaced.
 package rtok.agents
 
 import kotlinx.serialization.json.JsonObject
@@ -10,6 +11,9 @@ import rtok.config.Config
 
 object ProxyEnv {
     private const val ENV = "env"
+
+    /** Where install keeps the URL it replaced, so remove can put it back. */
+    fun prevKey(key: String) = "RTOK_PREV_$key"
 
     /** `http://<bind>:<port>` (agents/mod.rs `anthropic_proxy_url`). */
     fun anthropic(cfg: Config) = "http://${cfg.proxy.bind}:${cfg.proxy.port}"
@@ -44,8 +48,12 @@ object ProxyEnv {
         val env = root[ENV] as? JsonObject ?: JsonObject(emptyMap())
         val prev = env[key]
         if (prev == JsonPrimitive(url)) return root to NO_CHANGES
-        val revert = (prev as? JsonPrimitive)?.takeIf { it.isString }?.let { "revert: set env.$key to ${it.content}" } ?: "revert: remove env.$key"
-        return JsonObject(root + (ENV to JsonObject(env + (key to JsonPrimitive(url))))) to "env.$key: $url\n$revert"
+        val old = (prev as? JsonPrimitive)?.takeIf { it.isString }?.content
+        val revert = old?.let { "revert: set env.$key to $it" } ?: "revert: remove env.$key"
+        // A URL on the proxy's own host is an earlier rtok port, not the user's: restoring it would point at nothing.
+        val keep = old != null && prevKey(key) !in env && old.substringBeforeLast(':') != url.substringBeforeLast(':')
+        val saved = if (keep) env + (prevKey(key) to JsonPrimitive(old)) else env
+        return JsonObject(root + (ENV to JsonObject(saved + (key to JsonPrimitive(url))))) to "env.$key: $url\n$revert"
     }
 
     private fun strip(
@@ -55,8 +63,13 @@ object ProxyEnv {
     ): Pair<JsonObject, String> {
         val env = root[ENV] as? JsonObject
         if (env == null || !ours(env, key, only)) return root to NO_CHANGES
-        val left = JsonObject(env - key)
-        return JsonObject(if (left.isEmpty()) root - ENV else root + (ENV to left)) to "- env.$key"
+        val prev = str(env, prevKey(key))
+        val left = JsonObject(env - key - prevKey(key))
+        return when {
+            prev != null -> JsonObject(root + (ENV to JsonObject(left + (key to JsonPrimitive(prev))))) to "env.$key: $prev (restored)"
+            left.isEmpty() -> JsonObject(root - ENV) to "- env.$key"
+            else -> JsonObject(root + (ENV to left)) to "- env.$key"
+        }
     }
 
     private fun ours(

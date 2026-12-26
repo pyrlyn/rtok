@@ -1,3 +1,10 @@
+---
+title: "Native C dependencies"
+tags:
+  - rtok
+  - reference
+---
+
 # Native C dependencies
 
 All native (non-Kotlin) code compiled into rtok is C. There is no C++, Rust, Objective-C or assembly in the build
@@ -12,7 +19,7 @@ Allowed for now, to move faster, when the Kotlin ecosystem has no equivalent.
 |---|---|---|---|
 | tree-sitter runtime + vendored grammars | `libs/treesitter-native` (built with CMake; grammars pinned in `grammars.json`, managed by `scripts/grammars.py`) | Parses source into syntax trees for tags/symbols, locals and highlights | tree-sitter and the generated grammar `parser.c` files exist only in C; there is no Kotlin rewrite of those generated C files |
 | zstd decoder | `libs/zstd-native` (release tarball pinned with sha256 in `zstd.json`; only `lib/common` + `lib/decompress` compiled, no asm, no threads) | Decompresses zstd data | No zstd library for Kotlin/Native; writing our own decoder is slow and risky |
-| SQLite | `pyrlyn.kit:db-room` (pyrlyn-kit) via `androidx.sqlite:sqlite-bundled` | The whole store, including FTS5 full-text search | SQLite is C; it ships prebuilt in the dependency, we don't compile it |
+| SQLite | `pyrlyn.kit:db-room` (pyrlyn-kit) via `androidx.sqlite:sqlite-bundled` (macOS/Linux); `pyrlyn.kit:db-native` via Conan `sqlite3` static build with FTS5 (Windows `mingwX64`) | The whole store, including FTS5 full-text search | SQLite is C; prebuilt on macOS/Linux and built statically via Conan on Windows |
 | libcurl (Linux only) | `libs/http-ktor` via `io.ktor:ktor-client-curl` | HTTP client on Linux | Ktor's only Kotlin/Native engine on Linux; macOS uses the Darwin engine (no C) |
 
 Memory HTTP embeddings (`plugins/memory/HttpEmbed.kt`, `provider = "http"`) use this same client. No new C library and no new dependency.
@@ -41,6 +48,14 @@ on Linux live in `platform.linux`; `clonefile`/`proc_pidinfo` are macOS-only and
 Replaceable by Kotlin/Native: yes — `expect`/`actual` per OS in `macosMain`/`linuxMain` using platform cinterop
 directly. Cost: the spawn code is written twice. Times and free space are trivial.
 
+### `rtok-sys/src/nativeInterop/cinterop/win_fs.def` (Windows `mingwX64` only, header-only)
+
+Inline Win32 filesystem, SDDL/DACL (`advapi32`), POSIX-semantics rename fallback, locking, reparse-point, process, and shell wrappers capturing `GetLastError()` immediately in C (so Kotlin/Native GC safepoints cannot overwrite the thread's last-error slot). Includes `sddl.h`, `aclapi.h`, `shellapi.h`, and `tlhelp32.h`, which are not all exposed by Kotlin/Native's `platform.windows` binding:
+
+- Filesystem/ACL/rename: `rtok_win_CreateFileW`, `CreateDirectoryW`, `DeleteFileW`, `RemoveDirectoryW`, `GetFileAttributesW`, `SetFileAttributesW`, `ReadFile`, `WriteFile`, `FlushFileBuffers`, `MoveFileExW`, `rename_posix`, `CreateHardLinkW`, `CreateSymbolicLinkW`, `FindFirstFileW`, `FindNextFileW`, `GetFileInformationByHandle`, `GetFinalPathNameByHandleW`, `GetFullPathNameW`, `GetEnvironmentVariableW`, `GetTempPathW`, `GetFileType`, `current_user_sid`, `owner_only_sd`, `apply_sddl`, `set_owner_only`, `is_owner_only`.
+- Locks/metadata/paths: `rtok_win_LockFileEx`, `UnlockFileEx`, `DeviceIoControl`, `SetFileTime`, `GetDiskFreeSpaceExW`, `GetCurrentDirectoryW`, `SetCurrentDirectoryW`, `GetModuleFileNameW`.
+- Processes/trash: `rtok_win_OpenProcess`, `GetExitCodeProcess`, `TerminateProcess`, `move_to_trash` (`SHFileOperationW`), `parent_pid` (`CreateToolhelp32Snapshot`).
+
 ### `libs/zstd-native/src/nativeInterop/c/rtok_zstd.c` / `.h`
 
 `rtok_zstd_decode_all` / `rtok_zstd_free`: streaming decode of every frame into one buffer with a size cap.
@@ -52,3 +67,8 @@ Replaceable: yes, easily — the same loop in Kotlin over the zstd cinterop.
 `rtok_ts_grammars` / `rtok_ts_grammar_count`: table of grammars (name, `language()` pointer, tags/locals/highlights
 queries). Why C: a bridge to grammars that are themselves C.
 Replaceable: yes — list grammars in Kotlin via cinterop and keep queries as Kotlin resources.
+
+## Tessera's terminal shim
+
+[Tessera](web.md#the-terminal-ui-on-tessera), which `rtok tui` runs on, links a C POSIX terminal shim from its own
+source checkout. It implements raw mode, terminal I/O, signal handling and window size. The shim is not vendored here.

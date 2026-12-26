@@ -112,7 +112,7 @@ internal class FileLock(
     private val fd: Int,
 ) : AutoCloseable {
     override fun close() {
-        platform.posix.close(fd)
+        rtok.sys.releaseLock(fd)
     }
 }
 
@@ -372,13 +372,13 @@ class FlushTrace private constructor(
     private val path: String?,
 ) : AutoCloseable {
     override fun close() {
-        path?.let { platform.posix.rename(it, it.removeSuffix(".run") + ".done") }
+        path?.let { rtok.sys.replaceFileAtomic(it, it.removeSuffix(".run") + ".done") }
     }
 
     companion object {
         fun start(): FlushTrace {
-            val dir = platform.posix.getenv("RTOK_OTEL_FLUSH_TRACE")?.toKString() ?: return FlushTrace(null)
-            val path = "$dir/${platform.posix.getpid()}.run"
+            val dir = rtok.sys.env("RTOK_OTEL_FLUSH_TRACE") ?: return FlushTrace(null)
+            val path = "$dir/${rtok.sys.pid()}.run"
             runCatching { rtok.sys.writeString(path, "") }
             return FlushTrace(path)
         }

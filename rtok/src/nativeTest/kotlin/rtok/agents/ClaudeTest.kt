@@ -96,13 +96,25 @@ class ClaudeTest {
         removeDirAll(s.dir)
     }
 
-    @Test fun removeLeavesAProxyUrlTheUserSet() {
+    @Test fun removeRestoresAProxyUrlTheUserSet() {
         val s = scratch("proxy")
         writeString(s.settings, """{"env":{"ANTHROPIC_BASE_URL":"https://example.test"}}""")
         assertEquals(NO_CHANGES, Claude.proxy(s.cfg, true))
         val set = Claude.proxy(s.cfg, false)
         assertTrue("revert: set env.ANTHROPIC_BASE_URL to https://example.test" in set, set)
         assertEquals(NO_CHANGES, Claude.proxy(s.cfg, false))
+        val restored = Claude.proxy(s.cfg, true)
+        assertEquals("env.ANTHROPIC_BASE_URL: https://example.test (restored)", restored)
+        assertEquals("""{"env":{"ANTHROPIC_BASE_URL":"https://example.test"}}""", readToString(s.settings).filterNot { it.isWhitespace() })
+        removeDirAll(s.dir)
+    }
+
+    @Test fun anEarlierRtokPortIsNotKeptAsTheUsersUrl() {
+        val s = scratch("proxy-port")
+        writeString(s.settings, """{"env":{"ANTHROPIC_BASE_URL":"${ProxyEnv.anthropic(s.cfg).substringBeforeLast(':')}:1"}}""")
+        Claude.proxy(s.cfg, false)
+        Claude.proxy(s.cfg, true)
+        assertFalse("ANTHROPIC_BASE_URL" in readToString(s.settings))
         removeDirAll(s.dir)
     }
 

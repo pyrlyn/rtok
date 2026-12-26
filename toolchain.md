@@ -9,6 +9,7 @@ come from Maven Central. The build system is Gradle.
 | IBM Plex Mono 2.5.0 (Regular, SemiBold; SIL OFL 1.1) | local (`rtok-web-compose/src/wasmJsMain/resources/fonts`) | https://github.com/IBM/plex | The Web Pyrlyn UI kit's typeface |
 | `pyrlyn.kit:semver`, `toml`, `toml-aot`, `yaml-aot`, `db`, `db-room`, `db-sqldelight` | local (included build, `KOTLIN_KIT_DIR` or `packages/pyrlyn-kit` above the checkout) | https://github.com/pyrlyn/packages (`pyrlyn-kit/`) | Version ordering, TOML and YAML reading and editing, the SQLite store driver and SQLDelight adapter, shared with ketch and backend |
 | `pyrlyn.taskboard:core`, `files` | local (included build, `KOTLIN_TASKBOARD_DIR` or `packages/pyrlyn-taskboard` above the checkout) | https://github.com/pyrlyn/packages (`pyrlyn-taskboard/`) | The task board engine and file store behind `rtok task`: revisions, leases, batches and the column-folder layout |
+| `io.github.pyrlyn:tessera-ui` | local (included build, `KOTLIN_TESSERA_DIR` or `tessera/` above the checkout) | https://github.com/pyrlyn/tessera | The terminal UI library `rtok tui` and the shell picker run on |
 | SQLDelight 2.4.1 | Gradle plugin, SQLite 3.38 dialect and runtime via `db-sqldelight` | https://github.com/sqldelight/sqldelight | Generates and checks typed note/file queries; uses the existing SQLite connection |
 
 ## Enable
@@ -22,7 +23,7 @@ mise run test-smart   # day-to-day tests; `mise run test` is the full host suite
 | Tool | Why |
 |---|---|
 | java (Temurin LTS) | runs Gradle and the Kotlin daemon |
-| kotlin | `kotlin` CLI for `release.main.kts` (the release workflow); same version as the Gradle plugin |
+| kotlin | `kotlin` CLI for `release.main.kts` (the release workflow); pinned separately from the Gradle plugin |
 | gradle | matches `gradle/wrapper/gradle-wrapper.properties` (the wrapper stays the entry point) |
 | python | `scripts/smart.py`, `coverage.py`, `size_check.py`, and `mise run test-scripts` |
 | rust | builds the Rust wasm demo guest used by WASM plugin tests |
@@ -54,6 +55,10 @@ Job order:
    has no `mingwX64` target yet, so the Kotlin/Native suite cannot run on Windows.
 4. `pipeline / gate` succeeds only when `linux`, `macos` and `windows` all succeeded.
 
+A failed job stops the rest. A pull request starts CI once, when it is opened or marked ready for
+review, not on drafts or later pushes; the comment `/ci` or `run ci` on it runs CI for the last commit
+(`.github/workflows/ci-command.yml`, generated from the same package).
+
 The release workflow is unchanged and still triggered by hand.
 
 ## Update
@@ -69,7 +74,7 @@ Without mise, install the same tools by hand; Gradle picks up `JAVA_HOME`.
 
 - **Kotlin**: Kotlin/Native 2.4 has no coverage instrumentation (the old `-Xcoverage` flags are gone), so
   Kover 0.9.11 measures a JVM target that only `-Prtok.coverage=true` adds, for the modules whose sources
-  are all common (`jvmCoverable` in the root `build.gradle.kts`). Native-only modules (`rtok`, `rtok-sys`,
+  are all common (`rtok.coverage.modules` in `gradle.properties`). Native-only modules (`rtok`, `rtok-sys`,
   `rtok-store`, …) are reported as n/a.
 - **C**: the tree-sitter runtime (`lib.c`) is built with `-fprofile-instr-generate -fcoverage-mapping`, the
   `:treesitter-native` test binary is linked with clang's profile runtime, and `llvm-cov` (Xcode) reports it.

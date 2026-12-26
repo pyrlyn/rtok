@@ -26,7 +26,7 @@ class HookLineTest {
 
     @Test fun shellQuoteBinQuotesPathsWithSpaces() {
         assertEquals("rtok", h.shellQuoteBin("rtok"))
-        val spaced = "C:\\Users\\Ivan Tuhai\\.ketch\\bin\\rtok.exe"
+        val spaced = "C:\\Users\\Ivan Tuhai\\bin\\rtok.exe"
         val quoted = h.shellQuoteBin(spaced)
         assertTrue(quoted.startsWith('"') && quoted.endsWith('"'), quoted)
         assertEquals(spaced, h.unquoteBin(quoted))
@@ -45,12 +45,12 @@ class HookLineTest {
         assertEquals("rtok", h.rtokHookBin())
     }
 
-    @Test fun hookResolverTriesPathThenKetchThenFailsOpen() {
+    @Test fun hookResolverUsesPathAndFailsOpenWithoutKetchBinding() {
         assertEquals(
-            "command -v rtok >/dev/null 2>&1 && exec rtok hook x; " +
-                "[ -x \"\$HOME/.ketch/bin/rtok\" ] && exec \"\$HOME/.ketch/bin/rtok\" hook x; true; exit 0",
+            "command -v rtok >/dev/null 2>&1 && exec rtok hook x; true; exit 0",
             h.hookResolver("hook x"),
         )
+        assertFalse(".ketch" in h.hookResolver("hook x"))
         assertTrue(h.hookResolver("hook x", "{\"a\":1}").endsWith("true && printf '%s' '{\"a\":1}'; exit 0"))
     }
 }

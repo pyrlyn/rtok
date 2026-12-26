@@ -117,5 +117,7 @@ class CompressTest {
         assertTrue(code === stripPleasantries(code), "untouched text is returned as is")
         assertEquals("The bug is in auth.\n    indented  line", stripPleasantries("Sure! I'd be happy to help. The bug is in auth.\n    indented  line"))
         assertEquals("Assure! The result.", stripPleasantries("Assure! The result."))
+        assertEquals("Sure!", stripPleasantries("Sure!"))
+        assertEquals("Of course.", stripPleasantries("Of course."))
     }
 }

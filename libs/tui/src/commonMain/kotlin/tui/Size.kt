@@ -1,6 +1,8 @@
 // Splitting a rect into rows or columns by constraints.
 package tui
 
+import tessera.core.Rect
+
 /** How much of the split one part takes. */
 sealed interface Size {
     /** Exactly [n] cells (less when the space runs out). */
@@ -49,11 +51,11 @@ fun lengths(
 /** [r] cut into rows top to bottom. */
 fun Rect.rows(vararg sizes: Size): List<Rect> {
     var yy = y
-    return lengths(h, sizes.toList()).map { n -> Rect(x, yy, w, n).also { yy += n } }
+    return lengths(height, sizes.toList()).map { n -> Rect(x, yy, width, n).also { yy += n } }
 }
 
 /** [r] cut into columns left to right. */
 fun Rect.cols(vararg sizes: Size): List<Rect> {
     var xx = x
-    return lengths(w, sizes.toList()).map { n -> Rect(xx, y, n, h).also { xx += n } }
+    return lengths(width, sizes.toList()).map { n -> Rect(xx, y, n, height).also { xx += n } }
 }

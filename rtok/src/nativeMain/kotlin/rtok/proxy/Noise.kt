@@ -16,13 +16,20 @@ object Noise {
         val body = SerdeJson.parse(original.decodeToString()) ?: return original
         val req = WireRequest(dialect, body)
         var changed = false
-        val refs: List<BodyRef> = req.toolResults() + req.liveBlobs()
         // Paths are resolved against the current body, so each ref is cleaned in turn.
-        for (r in refs) {
+        for (r in req.toolResults()) {
             val (clean, noise) = Sanitize.strings(r.content, Sanitize::terminalNoise)
             val (out, polite) = Sanitize.strings(clean, ::stripPleasantries)
             if (noise || polite) {
                 r.content = out
+                changed = true
+            }
+        }
+        // User text blocks keep their wording; only terminal escapes and invisible characters leave.
+        for (r in req.liveBlobs()) {
+            val (clean, noise) = Sanitize.strings(r.content, Sanitize::terminalNoise)
+            if (noise) {
+                r.content = clean
                 changed = true
             }
         }

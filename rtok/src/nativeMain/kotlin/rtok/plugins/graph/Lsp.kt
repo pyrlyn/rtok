@@ -18,11 +18,13 @@ import rtok.sys.PipedChild
 import rtok.sys.ProgressRunner
 import rtok.sys.ancestors
 import rtok.sys.canonicalize
+import rtok.sys.commandLocationOnPath
 import rtok.sys.components
 import rtok.sys.createDirAll
 import rtok.sys.createTempDir
 import rtok.sys.fileLen
 import rtok.sys.isFile
+import rtok.sys.isWindowsHost
 import rtok.sys.join
 import rtok.sys.parent
 import rtok.sys.pathStartsWith
@@ -69,24 +71,26 @@ object Lsp : LspBackend {
         return p.takeIf { it.isNotEmpty() && isFile(it) && !isMiseShim(it) }
     }
 
-    private fun firstRealBin(name: String): String? =
-        rtok.config
-            .envVar("PATH")
-            ?.split(':')
-            ?.filter { it.isNotEmpty() }
-            ?.map { join(it, name) }
-            ?.firstOrNull(::isRealBin)
-
-    private fun isRealBin(path: String) = isFile(path) && !isMiseShim(path) && !isRustupProxy(path)
+    private fun firstRealBin(name: String): String? {
+        val windows = isWindowsHost()
+        return commandLocationOnPath(name, rtok.config.envVar("PATH"), windows, rtok.config.envVar("PATHEXT")) { path ->
+            // For these native tool paths, Windows also accepts forward slashes.
+            val normalized = if (windows) path.replace('\\', '/') else path
+            isFile(path) && !isMiseShim(normalized) && !isRustupProxy(normalized, windows)
+        }
+    }
 
     /** mise puts a shim on PATH for every tool in `mise.toml`, installed or not. */
     internal fun isMiseShim(path: String): Boolean = components(path).let { "mise" in it && "shims" in it }
 
     /** rustup's component proxies sit beside the `rustup` binary and are that binary (same size). */
-    internal fun isRustupProxy(path: String): Boolean {
+    internal fun isRustupProxy(
+        path: String,
+        windows: Boolean = false,
+    ): Boolean {
         val dir = parent(path) ?: return false
         val bin = fileLen(path) ?: return false
-        val proxy = fileLen(join(dir, "rustup")) ?: return false
+        val proxy = fileLen(join(dir, if (windows) "rustup.exe" else "rustup")) ?: return false
         return bin == proxy
     }
 
@@ -231,7 +235,7 @@ object Lsp : LspBackend {
         while (true) {
             pickDef(s.request("workspace/symbol", query(name)), name, s.root)?.let { return it }
             if (deadline.hasPassedNow()) return null
-            platform.posix.usleep((POLL_MS * 1000).toUInt())
+            rtok.sys.sleepMillis(POLL_MS)
         }
     }
 
@@ -593,7 +597,7 @@ object Lsp : LspBackend {
                     if (text.isNotEmpty()) Tally.hit(root, "", listOf(path))
                     return@with finish(cx, "outline", t0, text.trimEnd().toString())
                 }
-                platform.posix.usleep((POLL_MS * 1000).toUInt())
+                rtok.sys.sleepMillis(POLL_MS)
             }
             @Suppress("UNREACHABLE_CODE")
             ""

@@ -10,212 +10,26 @@ import rtok.sys.spawn.rtok_open_dir_at
 import rtok.sys.spawn.rtok_type_at
 import rtok.sys.spawn.rtok_unlink_at
 
-/** Path components; a leading "/" is kept as its own component like Rust `Component::RootDir`. */
-fun components(path: String): List<String> {
-    val out = ArrayList<String>()
-    if (path.startsWith("/")) out += "/"
-    path.split('/').forEach { if (it.isNotEmpty() && it != ".") out += it }
-    return out
-}
-
-fun joinComponents(c: List<String>): String =
-    when {
-        c.isEmpty() -> ""
-        c[0] == "/" -> "/" + c.drop(1).joinToString("/")
-        else -> c.joinToString("/")
-    }
-
-/** Rust `Path::join`: an absolute [rel] replaces [base]. */
-fun join(
-    base: String,
-    rel: String,
-): String =
-    when {
-        rel.startsWith("/") -> rel
-        base.isEmpty() -> rel
-        base.endsWith("/") -> base + rel
-        else -> "$base/$rel"
-    }
-
-/** Lexical `base.join(rel)` with `.` and `..` folded (fs-kit `normalize`). */
-fun normalize(
-    base: String,
-    rel: String,
-): String {
-    val out = ArrayList<String>()
-    for (c in components(join(base, rel))) {
-        if (c == "..") {
-            if (out.isNotEmpty() && out.last() != "/" && out.last() != "..") {
-                out.removeAt(out.size - 1)
-            } else if (out.isEmpty()) {
-                out += c
-            }
-        } else {
-            out += c
-        }
-    }
-    return joinComponents(out).ifEmpty { "." }
-}
-
-/** realpath(3); null when the path does not exist. */
-fun canonicalize(path: String): String? =
-    memScoped {
-        val buf = allocArray<ByteVar>(PATH_MAX + 1)
-        realpath(path, buf)?.toKString()
-    }
-
 /** @throws IoException when the working directory is gone (removed under the process) or its path is too long. */
-fun cwd(): String =
+actual fun cwd(): String =
     memScoped {
         val b = allocArray<ByteVar>(PATH_MAX + 1)
         getcwd(b, (PATH_MAX + 1).convert())?.toKString() ?: throw IoException(ioKind(errno), "getcwd: errno $errno")
     }
 
-/** Canonical when it exists, otherwise lexically normalized against the cwd (fs-kit `canon`). */
-fun canon(path: String): String = canonicalize(path) ?: normalize(cwd(), path)
-
-/** Component-wise prefix test (fs-kit `path_starts_with`, Rust `Path::starts_with`). */
-fun pathStartsWith(
-    path: String,
-    prefix: String,
-): Boolean {
-    val a = components(path)
-    val b = components(prefix)
-    return a.size >= b.size && a.subList(0, b.size) == b
-}
-
-/** Rust `Path::ancestors`: the path itself, then each parent. */
-fun ancestors(path: String): List<String> {
-    val c = components(path)
-    return (c.size downTo 1).map { joinComponents(c.subList(0, it)) }
-}
-
-/** Rust `Path::strip_prefix`, component-wise; null when not a prefix. */
-fun stripPrefix(
-    path: String,
-    prefix: String,
-): String? {
-    val a = components(path)
-    val b = components(prefix)
-    if (a.size < b.size || a.subList(0, b.size) != b) return null
-    return a.drop(b.size).joinToString("/")
-}
-
-fun parent(path: String): String? {
-    val c = components(path)
-    return if (c.size <= 1) null else joinComponents(c.dropLast(1))
-}
-
-class IoException(
-    val kind: Kind,
-    message: String,
-) : Exception(message) {
-    enum class Kind { NotFound, PermissionDenied, InvalidInput, Other }
-}
-
-/** Whole file as UTF-8. */
-fun readToString(path: String): String = readBytes(path).decodeToString()
-
-/** Whole file. */
-fun readBytes(path: String): ByteArray {
-    val f = fopen(path, "rb") ?: throw IoException(if (errno == ENOENT) IoException.Kind.NotFound else IoException.Kind.Other, "$path: errno $errno")
-    try {
-        val st =
-            memScoped {
-                val s = alloc<stat>()
-                fstat(fileno(f), s.ptr)
-                s.st_mode.toInt() and S_IFMT
-            }
-        if (st == S_IFDIR) throw IoException(IoException.Kind.Other, "$path is a directory")
-        return readAllFrom(f)
-    } finally {
-        fclose(f)
-    }
-}
-
-/** Everything from [f]'s position to its end. */
-internal fun readAllFrom(f: CPointer<FILE>): ByteArray {
-    val chunks = ArrayList<ByteArray>()
-    memScoped {
-        val buf = allocArray<ByteVar>(65536)
-        while (true) {
-            val n = fread(buf, 1u, 65536u, f).toInt()
-            if (n <= 0) break
-            chunks += buf.readBytes(n)
-        }
-    }
-    // A read error must not pass for a short file.
-    if (ferror(f) != 0) throw IoException(IoException.Kind.Other, "read failed: errno $errno")
-    val total = chunks.sumOf { it.size }
-    val out = ByteArray(total)
-    var p = 0
-    for (c in chunks) {
-        c.copyInto(out, p)
-        p += c.size
-    }
-    return out
-}
-
-fun writeString(
-    path: String,
-    text: String,
-) = writeBytes(path, text.encodeToByteArray())
-
-/** Create or truncate [path] with [b]. */
-fun writeBytes(
-    path: String,
-    b: ByteArray,
-) {
-    val f = fopen(path, "wb") ?: throw IoException(IoException.Kind.Other, "$path: errno $errno")
-    // A full disk shows as a short fwrite or as a failed flush in fclose; either leaves a truncated file.
-    val wrote = b.isEmpty() || b.usePinned { fwrite(it.addressOf(0), 1u, b.size.convert(), f) }.toInt() == b.size
-    val err = errno
-    val closed = fclose(f) == 0
-    val failure =
-        when {
-            !wrote -> "short write, errno $err"
-            !closed -> "close failed, errno $errno"
-            else -> null
-        }
-    if (failure != null) throw IoException(IoException.Kind.Other, "$path: $failure")
-}
-
-/** `OpenOptions::new().write(true).create_new(true)` then `write_all`: fails when [path] exists. */
-fun createNewBytes(
-    path: String,
-    b: ByteArray,
-) {
-    val f = fopen(path, "wbx") ?: throw IoException(IoException.Kind.Other, "$path: errno $errno")
-    // As in [writeBytes], a full disk can surface only in the flush fclose does; ignored, a truncated file passed as
-    // written. The file is new and ours, so a failed one is removed rather than left to block the name.
-    val wrote = b.isEmpty() || b.usePinned { fwrite(it.addressOf(0), 1u, b.size.convert(), f) }.toInt() == b.size
-    val err = errno
-    val closed = fclose(f) == 0
-    val failure =
-        when {
-            !wrote -> "short write, errno $err"
-            !closed -> "close failed, errno $errno"
-            else -> null
-        }
-    if (failure != null) {
-        unlink(path)
-        throw IoException(IoException.Kind.Other, "$path: $failure")
-    }
-}
-
 /** Rust `Path::is_file`: exists (following links) and is a regular file. */
-fun isFile(p: String): Boolean =
+actual fun isFile(p: String): Boolean =
     memScoped {
         val st = alloc<stat>()
         stat(p, st.ptr) == 0 && (st.st_mode.toInt() and S_IFMT) == S_IFREG
     }
 
-fun removeFile(p: String) {
+actual fun removeFile(p: String) {
     if (unlink(p) != 0) throw IoException(if (errno == ENOENT) IoException.Kind.NotFound else IoException.Kind.Other, "$p: errno $errno")
 }
 
 /** `std::env::set_current_dir`. */
-fun setCwd(p: String) {
+actual fun setCwd(p: String) {
     if (chdir(p) != 0) throw IoException(IoException.Kind.Other, "$p: errno $errno")
 }
 
@@ -223,7 +37,7 @@ fun setCwd(p: String) {
  * `fs::create_dir_all`: [dir] and its missing parents (mode 0755 before the umask). An existing directory, or a
  * link to one, is fine. @throws IoException when a component cannot be made or is not a directory
  */
-fun createDirAll(dir: String) {
+actual fun createDirAll(dir: String) {
     if (dir.isEmpty() || isDir(dir) || mkdir(dir, DIR_MODE.convert()) == 0) return
     var err = errno
     if (err == ENOENT) {
@@ -236,14 +50,14 @@ fun createDirAll(dir: String) {
 
 private const val DIR_MODE = 0x1ed // 0o755
 
-fun exists(path: String) = access(path, F_OK) == 0
+actual fun exists(path: String) = access(path, F_OK) == 0
 
 /**
  * `rm -rf` without a shell: [path] and everything under it. A symlink is removed, never followed, so its target
  * survives; nothing at [path] is not an error, and an entry that vanishes meanwhile is skipped.
  * @throws IoException when an entry cannot be removed, or for `/`, `.` and `..`, which `rm` refuses too
  */
-fun removeDirAll(path: String) {
+actual fun removeDirAll(path: String) {
     if (path.isEmpty()) return
     // A trailing slash would make the stat follow a symlink root into its target.
     val root = path.trimEnd('/')
@@ -315,7 +129,7 @@ private fun removeContents(
 }
 
 /** `$TMPDIR` without trailing slashes; `/tmp` when it is unset, empty, the root or not a directory. */
-fun tempDir(): String =
+actual fun tempDir(): String =
     getenv("TMPDIR")
         ?.toKString()
         ?.trimEnd('/')
@@ -325,7 +139,7 @@ fun tempDir(): String =
  * A new private directory under [tempDir] named `<prefix>XXXXXX` (mkdtemp(3): a random name, mode 0700). Files
  * made inside it cannot be pre-created or swapped for a symlink by another user. @throws IoException
  */
-fun createTempDir(prefix: String): String =
+actual fun createTempDir(prefix: String): String =
     memScoped {
         val template = "${tempDir()}/${prefix}XXXXXX"
         mkdtemp(template.cstr.getPointer(this))?.toKString() ?: run {
@@ -334,33 +148,13 @@ fun createTempDir(prefix: String): String =
         }
     }
 
-/** Runs [block] on the path of a new file [name] holding [bytes] inside a fresh [createTempDir]; both go afterwards. */
-fun <T> withTempFile(
-    prefix: String,
-    name: String,
-    bytes: ByteArray,
-    block: (String) -> T,
-): T {
-    val dir = createTempDir(prefix)
-    try {
-        val path = join(dir, name)
-        writeBytes(path, bytes)
-        return block(path)
-    } finally {
-        runCatching { removeDirAll(dir) }
-    }
-}
-
-fun pid(): Int = getpid()
+actual fun pid(): Int = getpid()
 
 /** Entry names of a directory (no `.`/`..`), unsorted like `std::fs::read_dir`; every failure reads as NotFound. */
-fun listDir(path: String): List<String> = openDir(path) { IoException.Kind.NotFound }
-
-/** `read_dir(p).into_iter().flatten()`: the entry names, or none when the directory cannot be read. */
-fun listDirOrEmpty(path: String): List<String> = runCatching { listDir(path) }.getOrDefault(emptyList())
+actual fun listDir(path: String): List<String> = openDir(path) { IoException.Kind.NotFound }
 
 /** [listDir] whose failure carries the errno's kind (`io::Error::kind`), for walks that tell a denied read apart. */
-fun readDir(path: String): List<String> = openDir(path, ::ioKind)
+actual fun readDir(path: String): List<String> = openDir(path, ::ioKind)
 
 private fun openDir(
     path: String,
@@ -390,14 +184,14 @@ fun ioKind(err: Int): IoException.Kind =
     }
 
 /** `$HOME`, as `std::env::home_dir` reads it first. */
-fun homeDir(): String? =
+actual fun homeDir(): String? =
     platform.posix
         .getenv("HOME")
         ?.toKString()
         ?.takeIf { it.isNotEmpty() }
 
 /** A root no walk may cover: the filesystem root or the home directory (fs-kit `is_unwalkable_root`). */
-fun isUnwalkableRoot(
+actual fun isUnwalkableRoot(
     root: String,
     home: String?,
 ): Boolean {
@@ -406,25 +200,25 @@ fun isUnwalkableRoot(
 }
 
 /** fs-kit `same_path` on Unix: component-wise equality (`/a//b/` = `/a/b`), no disk access. */
-fun samePath(
+actual fun samePath(
     a: String,
     b: String,
 ): Boolean = a == b || components(a) == components(b)
 
 /** stat(2)-backed queries; null / false when the path does not exist. */
-fun isDir(p: String): Boolean =
+actual fun isDir(p: String): Boolean =
     memScoped {
         val st = alloc<stat>()
         stat(p, st.ptr) == 0 && (st.st_mode.toInt() and S_IFMT) == S_IFDIR
     }
 
-fun fileLen(p: String): Long? =
+actual fun fileLen(p: String): Long? =
     memScoped {
         val st = alloc<stat>()
         if (stat(p, st.ptr) == 0) st.st_size else null
     }
 
-fun fileMode(p: String): Int? =
+actual fun fileMode(p: String): Int? =
     memScoped {
         val st = alloc<stat>()
         if (stat(p, st.ptr) == 0) st.st_mode.toInt() and 0x1ff else null
@@ -434,7 +228,7 @@ fun fileMode(p: String): Int? =
 internal expect fun mtimeNanos(st: stat): Long
 
 /** `(mtime in nanoseconds since the epoch, size)`, as Rust `metadata().modified()` / `len()` give them; null when missing. */
-fun fileStat(p: String): Pair<Long, Long>? =
+actual fun fileStat(p: String): Pair<Long, Long>? =
     memScoped {
         val st = alloc<stat>()
         if (stat(p, st.ptr) != 0) null else mtimeNanos(st) to st.st_size
@@ -442,13 +236,13 @@ fun fileStat(p: String): Pair<Long, Long>? =
 
 /** Write [text] to stderr unbuffered (stdout stays Kotlin's `print`). */
 @OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
-fun eprint(text: String) {
+actual fun eprint(text: String) {
     platform.posix.fputs(text, platform.posix.stderr)
     platform.posix.fflush(platform.posix.stderr)
 }
 
 /** Everything readable from [fd] until EOF (stdin = 0); a read interrupted by a signal is retried, not taken for EOF. */
-fun readFd(fd: Int): ByteArray {
+actual fun readFd(fd: Int): ByteArray {
     val out = Bytes()
     val buf = ByteArray(65536)
     while (true) {
@@ -461,11 +255,11 @@ fun readFd(fd: Int): ByteArray {
     return out.toByteArray()
 }
 
-/** Writes all of [bytes] to [fd] (stdout = 1), flushing stdio first so ordering holds. */
-fun writeFd(
+/** Writes all of [bytes] to [fd] (stdout = 1), flushing stdio first so ordering holds; false on write failure. */
+actual fun tryWriteFd(
     fd: Int,
     bytes: ByteArray,
-) {
+): Boolean {
     fflush(null)
     var off = 0
     bytes.usePinned { p ->
@@ -473,10 +267,19 @@ fun writeFd(
             val n = write(fd, p.addressOf(off), (bytes.size - off).convert()).toInt()
             when {
                 n > 0 -> off += n
-                n == 0 || !retryWrite(fd) -> break
+                n == 0 || !retryWrite(fd) -> return false
             }
         }
     }
+    return true
+}
+
+/** Writes all of [bytes] to [fd] (stdout = 1), flushing stdio first so ordering holds. */
+actual fun writeFd(
+    fd: Int,
+    bytes: ByteArray,
+) {
+    tryWriteFd(fd, bytes)
 }
 
 /**
@@ -499,12 +302,12 @@ private fun waitWritable(fd: Int): Boolean =
     }
 
 /** At most [limit] bytes from the start of [path]; null when it cannot be opened or read (a directory, say). */
-fun readPrefix(
+actual fun readPrefix(
     path: String,
     limit: Long,
 ): ByteArray? {
     val f = fopen(path, "rb") ?: return null
-    try {
+    return try {
         val out = ArrayList<ByteArray>()
         var left = limit
         memScoped {
@@ -516,21 +319,24 @@ fun readPrefix(
                 left -= n
             }
         }
-        if (ferror(f) != 0) return null
-        val all = ByteArray(out.sumOf { it.size })
-        var p = 0
-        for (c in out) {
-            c.copyInto(all, p)
-            p += c.size
-        }
-        return all
+        if (ferror(f) != 0) null else mergePrefixChunks(out)
     } finally {
         fclose(f)
     }
 }
 
+private fun mergePrefixChunks(out: List<ByteArray>): ByteArray {
+    val all = ByteArray(out.sumOf { it.size })
+    var p = 0
+    for (c in out) {
+        c.copyInto(all, p)
+        p += c.size
+    }
+    return all
+}
+
 /** Appends [text] to [path], creating it (Rust `OpenOptions::new().create(true).append(true)`). */
-fun appendString(
+actual fun appendString(
     path: String,
     text: String,
 ) {
@@ -547,9 +353,27 @@ fun appendString(
     if (failure != null) throw IoException(IoException.Kind.Other, "$path: $failure")
 }
 
+actual fun appendPrivateString(
+    path: String,
+    text: String,
+) {
+    val fd = open(path, O_WRONLY or O_CREAT or O_APPEND, 0x180) // 0o600
+    if (fd < 0) throw IoException(ioKind(errno), "cannot open $path: errno $errno")
+    val bytes = text.encodeToByteArray()
+    try {
+        bytes.usePinned { p ->
+            if (bytes.isNotEmpty() && write(fd, p.addressOf(0), bytes.size.convert()) < 0) {
+                throw IoException(ioKind(errno), "append $path failed: errno $errno")
+            }
+        }
+    } finally {
+        close(fd)
+    }
+}
+
 /** Reads at most [limit] bytes from file descriptor [fd] (Rust `Read::take(limit).read_to_end`). */
 @OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
-fun readFdBounded(
+actual fun readFdBounded(
     fd: Int,
     limit: Long,
 ): ByteArray {
@@ -571,11 +395,4 @@ fun readFdBounded(
 }
 
 /** Last component, like Rust's `Path::file_name` (`None` for `..` and the root). */
-fun fileName(path: String): String? = components(path).lastOrNull()?.takeIf { it != ".." && it != "/" && it != "." }
-
-/** Rust's `Path::extension`: text after the last `.` of the file name, none for `.hidden` or `name.`-less names. */
-fun extension(path: String): String? {
-    val name = fileName(path) ?: return null
-    val dot = name.lastIndexOf('.')
-    return if (dot <= 0) null else name.substring(dot + 1)
-}
+actual fun fileName(path: String): String? = components(path).lastOrNull()?.takeIf { it != ".." && it != "/" && it != "." }

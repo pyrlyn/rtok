@@ -1,3 +1,10 @@
+---
+title: "docs plugin"
+tags:
+  - rtok
+  - module
+---
+
 # docs plugin
 
 Default off (`[plugins.docs] enabled = true`). MCP tools

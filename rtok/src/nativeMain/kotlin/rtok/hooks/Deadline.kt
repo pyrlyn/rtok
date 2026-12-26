@@ -3,10 +3,13 @@
 
 package rtok.hooks
 
-import platform.posix.*
+import rtok.sys.eprint
+import rtok.sys.sleepMillis
+import rtok.sys.writeStdout
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.native.concurrent.TransferMode
 import kotlin.native.concurrent.Worker
+import kotlin.system.exitProcess
 
 /** Who writes the answer: the first to [claim] prints; the other stays silent. */
 class Gate {
@@ -34,14 +37,15 @@ fun arm(
     val stop = AtomicBoolean(false)
     val w = Worker.start(name = "rtok-deadline")
     w.execute(TransferMode.SAFE, { Triple(stop, limitMs, expired) }) { (stop, limit, fire) ->
-        val end = now() + limit
+        val start = now()
+        val end = if (limit > 0 && limit > Long.MAX_VALUE - start) Long.MAX_VALUE else start + limit
         while (!stop.load()) {
             val left = end - now()
             if (left <= 0) {
                 if (!stop.load()) fire()
                 break
             }
-            usleep((minOf(left, 10L) * 1000).toUInt())
+            sleepMillis(minOf(left, 10L))
         }
     }
     return Armed(stop, w)
@@ -61,9 +65,8 @@ fun armStdout(
 ): Armed =
     arm(limitMs) {
         if (gate.claim()) {
-            fputs("rtok: hook $event passed its $limitMs ms deadline; failing open\n", stderr)
-            fputs("{}", stdout)
-            fflush(stdout)
-            exit(0)
+            eprint("rtok: hook $event passed its $limitMs ms deadline; failing open\n")
+            writeStdout("{}".encodeToByteArray())
+            exitProcess(0)
         }
     }

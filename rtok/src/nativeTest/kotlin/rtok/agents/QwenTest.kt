@@ -73,7 +73,7 @@ class QwenTest {
         assertEquals("Bash", before["matcher"]!!.jsonPrimitive.content)
         val hook = before["hooks"]!!.jsonArray[0].jsonObject
         val cmd = hook["command"]!!.jsonPrimitive.content
-        assertTrue("hook PreToolUse" in cmd && "--host" !in cmd, cmd)
+        assertTrue("hook PreToolUse --host qwen" in cmd, cmd)
         assertEquals(c.setup.hookTimeoutS.toString(), hook["timeout"]!!.jsonPrimitive.content)
         assertTrue(r["hooks"]!!.jsonObject["Notification"] is JsonArray)
         assertEquals(
@@ -123,7 +123,7 @@ class QwenTest {
                 .jsonArray[2]
                 .jsonPrimitive.content,
         )
-        assertEquals(listOf("mcp", "plugin"), qwen.installed(c, Kind.Cli))
+        assertEquals(listOf("hooks", "mcp", "plugin"), qwen.installed(c, Kind.Cli))
         removeDirAll(c.setup.qwen.dir)
     }
 

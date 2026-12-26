@@ -14,6 +14,7 @@ class LineReader(
     private val chunk = ByteArray(CHUNK)
     private var pos = 0
     private var len = 0
+    private var first = true
 
     private fun fill(): Boolean {
         if (pos < len) return true
@@ -22,7 +23,7 @@ class LineReader(
         return len > 0
     }
 
-    /** The next line with its `\n`, `null` at EOF. */
+    /** The next line with its `\n`, `null` at EOF. A BOM before the first line is dropped: .NET Framework clients write one. */
     fun next(): String? {
         val line = ByteArrayBuilder()
         var over = false
@@ -41,8 +42,8 @@ class LineReader(
         return when {
             !any -> null
             over -> "{"
-            else -> line.toByteArray().decodeToString()
-        }
+            else -> line.toByteArray().decodeToString().let { if (first) it.removePrefix("\uFEFF") else it }
+        }.also { first = false }
     }
 
     private class ByteArrayBuilder {

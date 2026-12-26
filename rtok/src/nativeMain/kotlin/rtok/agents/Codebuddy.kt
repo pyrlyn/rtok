@@ -21,7 +21,7 @@ class Codebuddy(
     private val onPath: (Config) -> Boolean = { Locate.cli(it, HOST) != null },
 ) : Agent {
     override val id = HOST
-    override val pluginSurfaces = listOf(Surface.Hook, Surface.Mcp)
+    override val pluginSurfaces = listOf(Surface.Hook)
 
     override fun files(
         cfg: Config,
@@ -32,12 +32,13 @@ class Codebuddy(
         cfg: Config,
         kind: Kind,
     ): List<String> {
+        val plugin = pluginInstalled(cfg, kind)
         val settings = settingsPath(cfg, kind)
-        val hooks = exists(settings) && " hook PreToolUse" in runCatching { readToString(settings) }.getOrDefault("")
+        val hooks = plugin || (exists(settings) && " hook PreToolUse" in runCatching { readToString(settings) }.getOrDefault(""))
         return listOfNotNull(
             "hooks".takeIf { hooks },
             "mcp".takeIf { McpEntries.hasEntry(mcpPath(cfg, kind), "mcpServers", NAME) },
-            "plugin".takeIf { pluginInstalled(cfg, kind) },
+            "plugin".takeIf { plugin },
         )
     }
 

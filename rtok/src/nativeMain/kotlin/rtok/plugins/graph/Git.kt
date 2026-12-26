@@ -13,7 +13,9 @@ internal object Git {
         args: List<String>,
     ): Result<ByteArray> =
         runCatching {
-            val (out, _) = ProgressRunner("", "git", listOf("-C", root) + args).quiet().runCapped(CAP)
+            val (out, dropped) = ProgressRunner("", "git", listOf("-C", root) + args).quiet().runCapped(CAP)
+            // A cut listing or diff would pass for a complete one: files missing from it read as added or unchanged.
+            if (dropped > 0) error("git output over $CAP bytes")
             if (out.exitCode != 0) {
                 val err = out.stderr.decodeToString().trim()
                 error("git diff failed: ${err.ifEmpty { "git failed" }}")

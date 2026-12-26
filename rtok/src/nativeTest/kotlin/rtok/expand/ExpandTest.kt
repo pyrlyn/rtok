@@ -243,4 +243,8 @@ class ExpandTest {
         assertEquals(100, out.lines().count { "lines omitted" !in it })
         assertTrue("50 lines omitted (expand arc123)" in out, out)
     }
+
+    @Test fun maxLinesAboveIntMaxDoesNotCrashOrTruncate() {
+        assertEquals("a\nb\nc", renderLines("a\nb\nc", "arc123", null, null, 0, UInt.MAX_VALUE))
+    }
 }

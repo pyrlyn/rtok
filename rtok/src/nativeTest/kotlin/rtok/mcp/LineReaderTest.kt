@@ -31,4 +31,9 @@ class LineReaderTest {
         val r = LineReader(source("a\nb".encodeToByteArray()))
         assertEquals(listOf("a\n", "b"), generateSequence { r.next() }.toList())
     }
+
+    @Test fun aByteOrderMarkBeforeTheFirstLineIsDropped() {
+        val r = LineReader(source("\uFEFF{\"id\":1}\n\uFEFFb\n".encodeToByteArray()))
+        assertEquals(listOf("{\"id\":1}\n", "\uFEFFb\n"), generateSequence { r.next() }.toList())
+    }
 }

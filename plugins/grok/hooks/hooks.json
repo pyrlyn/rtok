@@ -1,0 +1,40 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [{ "type": "command", "command": "command -v rtok >/dev/null 2>&1 && exec rtok hook PreToolUse --host grok; exit 0", "timeout": 5 }]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [{ "type": "command", "command": "command -v rtok >/dev/null 2>&1 && exec rtok hook PostToolUse --host grok; exit 0", "timeout": 5 }]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [{ "type": "command", "command": "command -v rtok >/dev/null 2>&1 && exec rtok hook UserPromptSubmit --host grok; exit 0", "timeout": 5 }]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [{ "type": "command", "command": "command -v rtok >/dev/null 2>&1 && exec rtok hook SessionStart --host grok; exit 0", "timeout": 5 }]
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [{ "type": "command", "command": "command -v rtok >/dev/null 2>&1 && exec rtok hook PreCompact --host grok; exit 0", "timeout": 5 }]
+      }
+    ],
+    "PostCompact": [
+      {
+        "hooks": [{ "type": "command", "command": "command -v rtok >/dev/null 2>&1 && exec rtok hook PostCompact --host grok; exit 0", "timeout": 5 }]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [{ "type": "command", "command": "command -v rtok >/dev/null 2>&1 && exec rtok hook SessionEnd --host grok; exit 0", "timeout": 5 }]
+      }
+    ]
+  }
+}

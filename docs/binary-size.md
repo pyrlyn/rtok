@@ -1,3 +1,10 @@
+---
+title: "Release binary size"
+tags:
+  - rtok
+  - reference
+---
+
 # Release binary size
 
 Measured 2026-10-30 on Apple Silicon (macosArm64), Kotlin/Native 2.4.21, Gradle 9.8.2, Xcode ld 27037.1, tree

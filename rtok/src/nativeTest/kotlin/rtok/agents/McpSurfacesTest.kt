@@ -225,8 +225,9 @@ class McpSurfacesTest {
     }
 
     @Test fun resolveMcpCommandPrefersAnAbsolutePathBin() {
-        assertEquals("/opt/bin/rtok", resolveMcpCommand("/opt/bin/rtok", "/nonexistent"))
-        assertEquals("rtok", resolveMcpCommand("rtok", "/nonexistent"))
+        assertEquals("/opt/bin/rtok", resolveMcpCommand("/opt/bin/rtok"))
+        assertEquals("rtok", resolveMcpCommand("rtok"))
+        assertEquals("rtok", resolveMcpCommand(null))
         assertTrue(isRtokBin("/x/RTOK.exe"))
         assertFalse(isRtokBin("rtok-extra"))
     }

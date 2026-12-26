@@ -1,3 +1,10 @@
+---
+title: "Configuration (rtok-config)"
+tags:
+  - rtok
+  - reference
+---
+
 # Configuration (`rtok-config`)
 
 ## How it works
@@ -6,10 +13,10 @@ Config is assembled from ordered layers; later layers win, tables deep-merge, ar
 1. `default` – embedded `default.toml` and struct defaults
 2. `user` – `<home>/config.toml` (or `--config FILE`)
 3. `project` – `<checkout>/.rtok.toml` (git root or linked worktree root). Security-sensitive keys
-   (otel, proxy upstreams, memory embed/extract, core paths, read allow_paths, cmd shell, tasks URLs,
+   (hook host and fail-open, otel, proxy upstreams, memory embed/extract, core paths, read allow_paths, cmd shell, tasks URLs,
    dashboard/mcp, compress llm, log path, wasm dir, setup paths) are dropped and shown as `ignored (project)`.
 4. legacy fold – `dashboard.port` → `web.port`, `core.log_level` → `log.level`, sourced as the layer they came from
-5. `dotenv` – `RTOK_*` lines from `<cwd>/.env` up to the checkout root, then `<home>/.env` (project .env cannot set restricted keys or aliases; malformed lines warn and stop that file)
+5. `dotenv` – `RTOK_*` lines from `<cwd>/.env` up to the checkout root, then `<home>/.env` (a quoted value may span lines; project .env cannot set restricted keys or aliases; malformed lines warn and stop that file)
 6. `env` – `RTOK_*` process env (plus aliases such as `RTOK_UPSTREAM`)
 7. `flag` – CLI flags
 

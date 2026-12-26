@@ -1,3 +1,10 @@
+---
+title: "Experiment: binary + static libraries instead of one monolithic link"
+tags:
+  - rtok
+  - research
+---
+
 # Experiment: binary + static libraries instead of one monolithic link
 
 Branch `experiment/binary-split`, measured 2026-10-26 on Ivan's Mac (Apple Silicon, macosArm64), Kotlin/Native 2.4.21, Gradle 9.8.2.

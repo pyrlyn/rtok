@@ -1,0 +1,11 @@
+{
+  "name": "rtok",
+  "version": "0.20.1",
+  "description": "rtok hooks and MCP server for Devin CLI and Devin Desktop",
+  "author": {
+    "name": "listepo"
+  },
+  "homepage": "https://github.com/pyrlyn/rtok",
+  "repository": "https://github.com/pyrlyn/rtok",
+  "keywords": ["tokens", "hooks", "mcp"]
+}

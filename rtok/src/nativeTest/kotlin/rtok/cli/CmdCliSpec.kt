@@ -16,6 +16,16 @@ class CmdCliSpec :
                 r.out shouldNotContain "Changes not staged"
             }
         }
+        test("filter --cmd preserves a compound shell hint") {
+            withHome("filter-shell-hint") {
+                val hint = """cd "/repo | fixtures" && git status"""
+                val body = "On branch main\nChanges not staged for commit:\n\tmodified:   a.rs\n"
+                val r = cli("filter", "--cmd", hint, "--no-ref", stdin = body)
+                r.code shouldBe 0
+                r.out shouldContain " M a.rs"
+                r.out shouldNotContain "Changes not staged"
+            }
+        }
         test("filter --no-ref never appends the pointer") {
             withHome("filter-noref") {
                 val body = (0 until 200).joinToString("\n") { "line $it" }

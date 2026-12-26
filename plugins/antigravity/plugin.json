@@ -1,0 +1,13 @@
+{
+  "name": "rtok",
+  "displayName": "rtok",
+  "version": "0.20.1",
+  "description": "Lossless token reduction, guardrails, and lifecycle hooks for Antigravity CLI and Desktop",
+  "logo": "assets/logo.svg",
+  "author": {
+    "name": "listepo",
+    "url": "https://github.com/listepo"
+  },
+  "homepage": "https://github.com/pyrlyn/rtok",
+  "repository": "https://github.com/pyrlyn/rtok"
+}

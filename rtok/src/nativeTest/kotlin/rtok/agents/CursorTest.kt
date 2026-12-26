@@ -116,6 +116,21 @@ class CursorTest {
         removeDirAll(s.dir)
     }
 
+    @Test fun applySyncsShippedSkills() {
+        val dir = join(tempDir(), "rtok-cursor-skills-${kotlin.random.Random.nextLong().toULong()}").also(::createDirAll)
+        val asked = mutableListOf<String>()
+        val s = Config().setup
+        val cfg = Config().copy(setup = s.copy(dryRun = true, backup = false, cursor = s.cursor.copy(hooksPath = join(dir, "hooks.json"))))
+        Cursor { rel ->
+            asked += rel
+            join(dir, "missing/$rel")
+        }.apply(cfg, Kind.Cli, Mode.Install)
+        for (skill in Skills.SKILLS) {
+            assertTrue("skills/$skill" in asked, "expected Cursor.apply to sync skills/$skill, got $asked")
+        }
+        removeDirAll(dir)
+    }
+
     @Test fun dryRunNamesThePluginAndWritesNothing() {
         val s = scratch("dry", dry = true)
         val lines = s.cursor.apply(s.cfg, Kind.Cli, Mode.Install)

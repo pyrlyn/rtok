@@ -381,8 +381,8 @@
 [setup.mimo]
 # config_path   = "~/.config/mimocode/mimocode.json" # mcp (OpenCode-fork shape)
 [setup.antigravity]
-# plugins_path     = "~/.gemini/config/plugins"          # Antigravity 2.0 / IDE: plugins/antigravity linked here
-# cli_plugins_path = "~/.gemini/antigravity-cli/plugins" # agy plugin install stages here; read only
+# plugins_path     = "~/.gemini/config/plugins"          # Antigravity CLI (`agy`) and Desktop / IDE share ~/.gemini/config/{plugins,hooks.json,mcp_config.json,skills}
+# cli_plugins_path = "~/.gemini/antigravity-cli/plugins" # legacy CLI store; detected if already populated
 [setup.devin]
 # config_path   = "~/.config/devin/config.json"  # mcp_config.json is read beside it; Windows: %APPDATA%\devin\
 [setup.roo]

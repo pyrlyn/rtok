@@ -160,6 +160,7 @@ internal fun dispatchOwnedStrict(
     val grok = host == "grok" || env("GROK_HOOK_EVENT") != null
     val h = if (grok) "grok" else host
     when (h) {
+        "antigravity" -> input.adaptAntigravity(event)
         "grok" -> input.adaptGrok(event)
         "cursor" -> input.adaptCursor(event)
         "copilot" -> input.adaptCopilot(event)
@@ -171,7 +172,7 @@ internal fun dispatchOwnedStrict(
         else -> if (input.hookEventName.isEmpty()) input.hookEventName = event
     }
     // The call row keeps an adapted host's input in Claude's field names (T262.5); Claude's stays byte-identical.
-    val adapted = h in setOf("grok", "copilot", "cursor", "gemini", "codewhale", "cline", "devin")
+    val adapted = h in setOf("antigravity", "grok", "copilot", "cursor", "gemini", "codewhale", "cline", "devin", "commandcode")
     val stored = if (adapted) input.encode().encodeToByteArray() else stdin
     val session = resolveSession(input.sessionId, cfg.core.sessionEnv, env)
     val wait = if (env(DEFERRED_ENV) != null) LockWait.STEADY else HOOK_LOCK_WAIT
@@ -190,6 +191,7 @@ internal fun dispatchOwnedStrict(
 
         fun parsed() = runCatching { HookOutput.parse(out.decodeToString()) }.getOrDefault(HookOutput())
         when (h) {
+            "antigravity" -> antigravityOutput(parsed(), input.hookEventName)
             "copilot" -> copilotOutput(parsed())
             "cursor" -> cursorOutput(parsed())
             "gemini" -> geminiOutput(parsed(), input.hookEventName)
@@ -465,8 +467,11 @@ internal fun deferSessionEnd(
             if (cfg.home.isNotEmpty()) put("RTOK_HOME", cfg.home)
             Trace.childEnv()?.let { (k, v) -> put(k, v) }
         }
-    rtok.sys.spawnDetached(exe, listOf("hook", "SessionEnd"), extra, stdin)
+    rtok.sys.spawnDetached(exe, deferredArgs(cfg), extra, stdin)
 }
+
+/** The re-run keeps the host: under the default `claude` it would end a session the real host never had. */
+internal fun deferredArgs(cfg: Config) = listOf("hook", "SessionEnd", "--host", cfg.hook.host)
 
 private fun preTool(
     input: HookInput,

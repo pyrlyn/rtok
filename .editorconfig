@@ -14,3 +14,7 @@ ktlint_standard_mixed-condition-operators = disabled
 [**/build.gradle.kts]
 # Modules configured only from the root script keep an empty build file.
 ktlint_standard_no-empty-file = disabled
+
+[libs/http-ktor/build/generated/ksp/mingwX64/mingwX64Test/kotlin/io/kotest/framework/runtime/kotest.kt]
+# Kotest KSP owns these imports; handwritten Windows sources retain the rule.
+ktlint_standard_import-ordering = disabled

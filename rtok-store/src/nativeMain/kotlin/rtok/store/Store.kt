@@ -5,8 +5,6 @@
 package rtok.store
 
 import db.*
-import kotlinx.cinterop.*
-import platform.posix.*
 import rtok.sys.*
 import kotlin.math.exp
 import kotlin.math.max
@@ -46,7 +44,7 @@ internal const val HOOK_BODY_BATCH = 5_000L
 private const val OPEN_RETRY_DELAY_MS = 100L
 
 /** Unix seconds; same value `rtok_log::now` returns. */
-fun unixNow(): Long = time(null)
+fun unixNow(): Long = rtok.sys.unixNow()
 
 fun hexSha256(bytes: ByteArray): String = Sha256.hex(bytes)
 
@@ -64,7 +62,7 @@ fun <T> retryLocked(
         } catch (e: Throwable) {
             if (tried < n && isLocked(e)) {
                 tried++
-                usleep((pauseMs * 1000).toUInt())
+                sleepMillis(pauseMs)
             } else {
                 throw e
             }
@@ -110,26 +108,24 @@ internal fun ageDays(
     ts: Long,
 ): Double = max((now - ts).toDouble() / 86_400.0, 0.0)
 
-/** A recursive mutex: one connection, one caller at a time (Rust `Mutex<SqliteConnection>`). */
+/**
+ * A recursive mutex: one connection, one caller at a time (Rust `Mutex<SqliteConnection>`).
+ *
+ * The native mutex is freed by a cleaner once this lock is unreachable, not by [closeWith].
+ * Background work (for example proxy bookkeeping started before a response was sent) can still
+ * enter [with] after `Store.close()`; locking or unlocking freed mutex memory corrupts the heap
+ * (glibc `corrupted size vs. prev_size`). Once unreachable, no thread can call [with] any more.
+ */
 internal class ConnLock {
-    private val m = nativeHeap.alloc<pthread_mutex_t>()
+    private val mutex = RecursiveLock()
+    private val closed = kotlin.concurrent.AtomicInt(0)
 
-    init {
-        memScoped {
-            val a = alloc<pthread_mutexattr_t>()
-            pthread_mutexattr_init(a.ptr)
-            pthread_mutexattr_settype(a.ptr, PTHREAD_MUTEX_RECURSIVE.convert())
-            pthread_mutex_init(m.ptr, a.ptr)
-            pthread_mutexattr_destroy(a.ptr)
-        }
-    }
+    inline fun <T> with(body: () -> T): T = mutex.with(body)
 
-    inline fun <T> with(body: () -> T): T {
-        pthread_mutex_lock(m.ptr)
-        try {
-            return body()
-        } finally {
-            pthread_mutex_unlock(m.ptr)
+    /** Runs [body] once under the lock. The native mutex stays valid for callers that arrive later. */
+    fun closeWith(body: () -> Unit) {
+        with {
+            if (closed.compareAndSet(0, 1)) body()
         }
     }
 }
@@ -146,7 +142,7 @@ class Store private constructor(
 
     internal fun <T> conn(body: (Db) -> T): T = lock.with { body(db) }
 
-    override fun close() = db.close()
+    override fun close() = lock.closeWith { db.close() }
 
     companion object {
         private var longMigrate: ((String, () -> Int) -> Int)? = null
@@ -172,7 +168,7 @@ class Store private constructor(
                     return connect(path, wait).also { restrictDbFiles(path) }
                 } catch (e: Throwable) {
                     if (isLocked(e) && attempt + 1 < attempts) {
-                        usleep((OPEN_RETRY_DELAY_MS * 1000).toUInt())
+                        sleepMillis(OPEN_RETRY_DELAY_MS)
                         continue
                     }
                     throw StoreException("$path: ${e.message}", e)
@@ -276,41 +272,21 @@ class Store private constructor(
         }
 }
 
-/** `dir` and missing parents, owner-only (0700). An existing directory keeps its mode. */
-fun createPrivateDir(dir: String) {
-    if (dir.isEmpty() || isDir(dir)) return
-    parent(dir)?.let { if (!isDir(it)) createPrivateDir(it) }
-    if (mkdir(dir, 0x1c0u) != 0 && !isDir(dir)) throw IoException(IoException.Kind.Other, "cannot create $dir")
-}
+/** `dir` and missing parents, owner-only (0700 on POSIX, protected owner DACL on Windows). An existing directory keeps its mode. */
+fun createPrivateDir(dir: String) = rtok.sys.createPrivateDir(dir)
 
 /** Owner-only read/write for the database and its WAL/SHM siblings; best effort. */
 private fun restrictDbFiles(path: String) {
     for (p in listOf(path, "$path-wal", "$path-shm")) {
-        val m = fileMode(p) ?: continue
-        if (m and 0x3f != 0) chmod(p, 0x180u)
+        restrictPrivateFile(p)
     }
 }
 
-/** `write` with mode 0600: archived bodies are prompts and tool output. */
+/** `write` with owner-only permissions: archived bodies are prompts and tool output. */
 internal fun writePrivate(
     path: String,
     body: ByteArray,
-) {
-    val fd = open(path, O_WRONLY or O_CREAT or O_TRUNC, 0x180)
-    if (fd < 0) throw IoException(IoException.Kind.Other, "cannot write $path")
-    try {
-        var off = 0
-        body.usePinned { p ->
-            while (off < body.size) {
-                val n = write(fd, p.addressOf(off), (body.size - off).convert())
-                if (n <= 0) throw IoException(IoException.Kind.Other, "short write $path")
-                off += n.toInt()
-            }
-        }
-    } finally {
-        close(fd)
-    }
-}
+) = writePrivateFile(path, body)
 
 // Atomic: two threads of one process (the MCP server and its watcher) must not share a temp name.
 private val archiveSeq = kotlin.concurrent.AtomicLong(0)
@@ -322,14 +298,14 @@ internal fun writeArchiveFile(
     body: ByteArray,
 ): Pair<String, Boolean> {
     createPrivateDir(dir)
-    val path = "$dir/$sha"
+    val path = join(dir, sha)
     val created = !exists(path)
-    val tmp = "$dir/.$sha.tmp-${pid()}-${archiveSeq.getAndIncrement()}"
+    val tmp = join(dir, ".$sha.tmp-${pid()}-${archiveSeq.getAndIncrement()}")
     try {
         writePrivate(tmp, body)
-        if (rename(tmp, path) != 0) throw IoException(IoException.Kind.Other, "rename $tmp")
+        replaceFileAtomic(tmp, path)
     } catch (e: Throwable) {
-        unlink(tmp)
+        runCatching { removeFile(tmp) }
         throw e
     }
     return path to created

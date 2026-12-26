@@ -1,3 +1,10 @@
+---
+title: "Guard plugin"
+tags:
+  - rtok
+  - module
+---
+
 # Guard plugin
 
 Code: `rtok/src/nativeMain/kotlin/rtok/plugins/guard/`.

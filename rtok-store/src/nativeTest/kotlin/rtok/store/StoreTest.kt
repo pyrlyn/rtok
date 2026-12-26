@@ -7,6 +7,10 @@ import rtok.sys.*
 import kotlin.test.*
 
 /** Port of tests_store.rs. */
+private const val STORE_REOPEN_ROUNDS = 50
+private const val HEAP_CHURN_ALLOCATIONS = 256
+private const val HEAP_CHURN_BYTES = 64
+
 class StoreTest {
     @Test fun noteSearchTreatsQueryTextLiterally() {
         val s = Store.openInMemory()
@@ -67,7 +71,7 @@ class StoreTest {
                 .start()
         val release =
             w.execute(kotlin.native.concurrent.TransferMode.SAFE, { holder }) { h ->
-                platform.posix.usleep(1_200_000u)
+                sleepMillis(1_200)
                 h.exec("COMMIT")
                 h.close()
             }
@@ -479,5 +483,23 @@ class StoreTest {
         assertEquals(listOf(newer), ids("p", paths.drop(1), 5u))
         assertEquals(listOf(other), ids("q", paths, 5u))
         assertTrue(ids("p", emptyList(), 5u).isEmpty())
+    }
+
+    @Test fun storeCloseIsIdempotent() {
+        val s = Store.openInMemory()
+        s.close()
+        s.close()
+    }
+
+    @Test fun storeCallsAfterCloseDoNotCorruptTheHeap() {
+        // Proxy bookkeeping can reach the store after ProxyState.close(); the connection lock must stay valid.
+        repeat(STORE_REOPEN_ROUNDS) {
+            val s = Store.openInMemory()
+            s.close()
+            runCatching { s.sessionHasSubagent("late-session") }
+            s.close()
+            // Churn the native heap so a freed-then-reused mutex allocation is more likely to be detected.
+            List(HEAP_CHURN_ALLOCATIONS) { ByteArray(HEAP_CHURN_BYTES) }.forEach { it[0] = 1 }
+        }
     }
 }

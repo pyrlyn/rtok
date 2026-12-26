@@ -3,7 +3,7 @@
 
 Kotlin/Native 2.4 has no coverage instrumentation (the old -Xcoverage flags were removed), so:
   * Kotlin: Kover over a JVM target that only `-Prtok.coverage=true` adds, for the modules whose
-    sources are all common (root build.gradle.kts `jvmCoverable`). Native-only modules are listed as n/a.
+    sources are all common (`rtok.coverage.modules` in gradle.properties). Native-only modules are listed as n/a.
   * C (vendored tree-sitter runtime + grammars): llvm-cov over an instrumented librtok_ts build
     exercised by the :treesitter-native test binary (--c, needs Xcode's llvm-cov / llvm-profdata).
 Prints a per-module and total line-coverage table; HTML under build/reports/coverage/.
@@ -23,9 +23,12 @@ def jacoco_lines(path):
     return (int(c.get("covered")), int(c.get("covered")) + int(c.get("missed"))) if c is not None else (0, 0)
 
 def modules():
-    import re
-    s = open(os.path.join(ROOT, "build.gradle.kts")).read()
-    return re.findall(r'"([\w-]+)"', re.search(r"val jvmCoverable = setOf\(([^)]*)\)", s).group(1))
+    """The modules `-Prtok.coverage=true` gives a JVM target: `rtok.coverage.modules` in gradle.properties."""
+    for line in open(os.path.join(ROOT, "gradle.properties")):
+        key, _, value = line.partition("=")
+        if key.strip() == "rtok.coverage.modules":
+            return [m.strip() for m in value.split(",") if m.strip()]
+    sys.exit("coverage: rtok.coverage.modules is not set in gradle.properties")
 
 def kotlin():
     mods = modules()

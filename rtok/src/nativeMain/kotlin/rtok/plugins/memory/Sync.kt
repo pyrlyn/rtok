@@ -64,7 +64,10 @@ object Sync {
         if (r == null || r.first != 0 || r.last + 1 != block.length) error("generated memory block is malformed")
     }
 
-    /** Replace or remove the managed block; bytes outside the markers are unchanged. */
+    /**
+     * Replace or remove the managed block; bytes outside the markers are unchanged, but a block that stands on its own
+     * lines goes with the line end it was written with: kept, it would add an empty line on every sync and remove.
+     */
     fun splice(
         file: String,
         block: String?,
@@ -85,7 +88,10 @@ object Sync {
             }
 
             else -> {
-                file.substring(0, r.first) + (block ?: "") + file.substring(r.last + 1)
+                val before = file.substring(0, r.first)
+                val after = file.substring(r.last + 1)
+                val ownLines = before.isEmpty() || before.endsWith('\n')
+                before + (block ?: "") + if (block == null && ownLines) after.removePrefix("\n") else after
             }
         }
     }

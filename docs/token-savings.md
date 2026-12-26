@@ -1,3 +1,10 @@
+---
+title: "Token savings"
+tags:
+  - rtok
+  - reference
+---
+
 # Token savings
 
 rtok reduces the tokens a coding agent sends and reads with 15 mechanisms. They sit at different
@@ -391,7 +398,7 @@ paragraph, the saving, where the code is, and the page with the details.
   context-editing docs as checked in #321), and the six-turn fixture is about 34.6k tokens. With the
   switch on, local archive gives up at least 8,000 estimated tokens. It can pay only on sessions past
   100,000 input tokens.
-- **Where in code:** `rtok/src/nativeMain/kotlin/rtok/proxy/AnthropicWire.kt` (`applyContextEdits`),
+- **Where in code:** `rtok-provider-wire/src/commonMain/kotlin/rtok/proxy/AnthropicWire.kt` (`applyContextEdits`),
   `Shape.kt` (`contextEdits`). Details: [context-management.md](context-management.md).
 - **Limits:** Anthropic only; OpenAI and Gemini bodies are unchanged. A clear invalidates the prompt
   cache from the cleared point.
@@ -460,3 +467,38 @@ paragraph, the saving, where the code is, and the page with the details.
   `rtok/src/nativeMain/kotlin/rtok/cli/StatsCmd.kt`, `CalibrateClient.kt`. Details:
   [tokens.md](tokens.md).
 - **Limits:** One network call per probe; estimates only for the measured model.
+
+## Offline pilot: avoid the wrong-tool shortlist retry
+
+The first catalog-sizing pilot tested deliberately wrong choices, not model behavior. On the
+GitHub fixture a full catalog was 4,863 estimated tokens. Its wrong shortlist was 511; when an
+omitted tool forced a second request with the full catalog, the two catalogs cost 5,374
+(+10.5%, roughly +11%). With 120 **synthetic** extra tokens retained from the failed exchange,
+the comparison is 5,494 (+13.0%). This estimate adds that extra retry history once; it does not
+assume earlier tool definitions appear a third time or include normal shared request context,
+provider billing, or cache credits.
+
+The [offline guard](../scripts/bench_tool_budget.py) only narrows a **single explicit route supplied
+by the caller**. It accepts the declared source-read or pull-request-read scopes, keeps descriptions
+and schemas intact, and retains an expansion tool. Missing, unknown, ambiguous, or multiple scopes,
+catalog mismatches, and no size gain use the full catalog from the first request. No text classifier
+or fixture answer labels are inputs to this decision. A caller falsely claiming one known route can
+still omit a needed tool; the negative control charges both catalogs and the extra retry history.
+This is a proposed offline policy, not a proxy setting or a changed runtime default.
+
+| Fixture | Full catalog | With explicit-route guard | Outcome |
+| --- | ---: | ---: | --- |
+| Read source | 4,863 | 814 | Required tools present on first attempt |
+| Inspect PR | 4,863 | 1,203 | Required tools present on first attempt |
+| Ambiguous/wrong shortlist | 4,863 | 4,863 | Full fallback before any retry |
+
+Before considering a runtime trial, use held-out requests with known, unseen, ambiguous, and
+contradictory scopes, plus one intentionally wrong single-route claim, catalog drift, and a
+shortlist that is not smaller. Verify first-choice tool availability, byte-for-byte unchanged
+schemas and descriptions, full fallback on uncertainty, permission parity, expansion semantics
+and successful task completion. Replay full-catalog and guarded modes with the same initial
+context. Count the whole input of **each** attempt (including retained messages and catalog),
+output tokens, retries and re-reads, cache reads/writes, completion rate, and latency. An ambiguous
+or unknown scope should add no retries relative to the full baseline; known-route wins must persist
+without reducing completion or increasing retry rate on held-out inputs. Provider-reported usage
+and actual charges need separate measurements; synthetic estimates establish neither.

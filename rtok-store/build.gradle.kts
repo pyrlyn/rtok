@@ -1,5 +1,6 @@
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
+import org.jetbrains.kotlin.konan.target.KonanTarget
 
 plugins { id("app.cash.sqldelight") version "2.4.1" }
 
@@ -37,7 +38,7 @@ val genMigrations by tasks.registering {
                 .replace("\n", "\\n")
                 .replace("\r", "\\r")
         val sb = StringBuilder("// GENERATED from migrations/ — do not edit.\npackage rtok.store\n\n")
-        dirs.forEachIndexed { i, d -> sb.append("private const val M$i: String = \"${esc(File(d, "up.sql").readText())}\"\n") }
+        dirs.forEachIndexed { i, d -> sb.append("private const val M$i: String = \"${esc(File(d, "up.sql").readText().replace("\r\n", "\n"))}\"\n") }
         sb.append("\ninternal val EMBEDDED_MIGRATIONS: List<Pair<String, String>> = listOf(\n")
         dirs.forEachIndexed { i, d -> sb.append("    \"${d.name}\" to M$i,\n") }
         sb.append(")\n")
@@ -46,7 +47,25 @@ val genMigrations by tasks.registering {
         f.writeText(sb.toString())
     }
 }
+val windowsStore = providers.gradleProperty("rtok.storeWindows").orNull == "true" || providers.gradleProperty("rtok.windowsExe").orNull == "true"
 configure<KotlinMultiplatformExtension> {
+    if (windowsStore) mingwX64()
+    targets.withType<KotlinNativeTarget>().configureEach {
+        val windows = konanTarget == KonanTarget.MINGW_X64
+        compilations.named("main") {
+            defaultSourceSet.apply {
+                if (!windows) kotlin.srcDir("src/roomMain/kotlin")
+                dependencies {
+                    implementation(if (windows) "pyrlyn.kit:db-native" else "pyrlyn.kit:db-room")
+                }
+            }
+        }
+        compilations.named("test") {
+            defaultSourceSet.apply {
+                if (!windows) kotlin.srcDir("src/roomTest/kotlin")
+            }
+        }
+    }
     sourceSets.commonMain {
         kotlin.srcDir(genMigrations.map { genDir.get() })
         dependencies {
@@ -60,10 +79,12 @@ configure<KotlinMultiplatformExtension> {
 }
 // schema.rs + schema_snapshot.txt copied from the Rust crate: the drift test checks the Kotlin-migrated
 // database against the same golden files, so both builds keep one on-disk schema.
-// Tests run on the same adapter the app installs; store code itself sees only rtok.db.
-configure<KotlinMultiplatformExtension> { sourceSets.commonTest.dependencies { implementation("pyrlyn.kit:db-room") } }
+// Tests install the same platform adapter as the CLI; store queries only use db.Db.
 val storeFixtures =
     layout.projectDirectory
         .dir("src/nativeTest/fixtures")
         .asFile.absolutePath
 tasks.withType<org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeTest>().configureEach { environment("RTOK_FIXTURES", storeFixtures) }
+tasks.withType<org.gradle.api.tasks.testing.AbstractTestTask>().matching { it.name == "mingwX64Test" }.configureEach {
+    testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+}

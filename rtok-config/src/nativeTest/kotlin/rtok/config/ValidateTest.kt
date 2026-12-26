@@ -122,6 +122,24 @@ class ValidateTest {
         removeDirAll(home)
     }
 
+    @Test fun aSymlinkedConfigIsWrittenAtItsTarget() {
+        val home = tmp("symlink")
+        val dotfiles = tmp("symlink-target")
+        val target = "$dotfiles/rtok.toml"
+        writeString(target, "[proxy]\nport = 8801\n")
+        val path = Config.pathFor(home)
+        symlink(target, path)
+        set(home, "proxy.port", "9999", false)
+        assertEquals(EntryKind.Symlink, entryKind(path))
+        assertTrue(readToString(target).contains("9999"), readToString(target))
+        Config.init(home, true)
+        assertEquals(EntryKind.Symlink, entryKind(path))
+        assertEquals(DEFAULT_TOML, readToString(target))
+        assertEquals(listOf("rtok.toml"), readDir(dotfiles))
+        removeDirAll(home)
+        removeDirAll(dotfiles)
+    }
+
     @Test fun aTspinValueOutsideTheSetIsRejectedByName() {
         val d = tmp("tspin")
         val p = "$d/c.toml"

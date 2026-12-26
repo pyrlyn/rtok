@@ -143,7 +143,7 @@ class Tracer(
     private val warned = AtomicInt(0)
 
     private val resource =
-        Resource(listOf(s("service.name", settings.serviceName), s("service.version", VERSION), i("process.pid", platform.posix.getpid().toLong())))
+        Resource(listOf(s("service.name", settings.serviceName), s("service.version", VERSION), i("process.pid", rtok.sys.pid().toLong())))
 
     /** The innermost running span on this thread, else the process's parent from `TRACEPARENT`. */
     fun current(): TraceParent? =

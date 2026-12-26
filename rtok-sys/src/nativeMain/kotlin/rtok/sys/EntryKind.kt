@@ -7,11 +7,8 @@ package rtok.sys
 import kotlinx.cinterop.*
 import platform.posix.*
 
-/** What `lstat(2)` finds at a path: the link itself, never its target. */
-enum class EntryKind { File, Dir, Symlink, Other }
-
 /** `symlink_metadata().file_type()`; null when nothing (not even a dangling link) is there. */
-fun entryKind(p: String): EntryKind? =
+actual fun entryKind(p: String): EntryKind? =
     memScoped {
         val st = alloc<stat>()
         if (lstat(p, st.ptr) != 0) return null
@@ -24,7 +21,7 @@ fun entryKind(p: String): EntryKind? =
     }
 
 /** `fs::read_link`: the target as written; null when [p] is not a link. */
-fun readLink(p: String): String? =
+actual fun readLink(p: String): String? =
     memScoped {
         val buf = allocArray<ByteVar>(PATH_MAX + 1)
         val n = readlink(p, buf, PATH_MAX.convert()).toInt()
@@ -32,7 +29,7 @@ fun readLink(p: String): String? =
     }
 
 /** `os::unix::fs::symlink(target, link)`. */
-fun symlink(
+actual fun symlink(
     target: String,
     link: String,
 ) {
@@ -40,7 +37,7 @@ fun symlink(
 }
 
 /** Copy one file's bytes and permission bits (`fs::copy`), following links on the source side. */
-fun copyFile(
+actual fun copyFile(
     src: String,
     dest: String,
 ) {

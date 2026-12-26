@@ -38,10 +38,23 @@ includeBuild(extra["pyrlynKitDir"] as String)
 // The task board engine behind `rtok task` (docs/design/task-board.md): a checkout of pyrlyn-taskboard
 // (github.com/pyrlyn/packages, pyrlyn-taskboard/).
 includeBuild(extra["pyrlynTaskboardDir"] as String)
+// Tessera draws `rtok tui`. It is not on Maven Central yet, so the build takes a checkout of github.com/pyrlyn/tessera,
+// found like the shared builds: KOTLIN_TESSERA_DIR, or `tessera/` beside any ancestor (docs/Build.md).
+val tesseraCheckout =
+    System.getenv("KOTLIN_TESSERA_DIR")?.let(settingsDir::resolve)
+        ?: generateSequence(settingsDir.parentFile) { it.parentFile }
+            .map { it.resolve("tessera") }
+            .firstOrNull { it.resolve("settings.gradle.kts").isFile }
+        ?: error("tessera not found above $settingsDir; set KOTLIN_TESSERA_DIR")
+includeBuild(tesseraCheckout) {
+    dependencySubstitution {
+        substitute(module("io.github.pyrlyn:tessera-ui")).using(project(":tessera-ui"))
+    }
+}
 // Remote build cache on Cloudflare R2 (docs/build-speed.md). Approved by Ivan 2026-10-26.
 // Repositories + R2 remote build cache (docs/build-speed.md), approved by Ivan 2026-10-26; logic in shared.settings.
 plugins { id("com.github.burrunan.s3-build-cache") version "1.9.10"; id("shared.settings") }
-include(":humantime", ":treesitter", ":treesitter-native", ":toml-ktoml", ":rtok-plugin-sdk", ":rtok-config", ":rtok-log", ":rtok-hook", ":rtok-store", ":rtok-sys", ":rtok-mcp", ":rtok-agent-sdk", ":rtok", ":rtok-e2e", ":http", ":http-ktor", ":http-server", ":http-server-ktor", ":zstd", ":zstd-native", ":globset", ":json-strict", ":tui", ":rtok-web", ":rtok-web-model", ":rtok-web-ui", ":rtok-web-compose")
+include(":humantime", ":treesitter", ":treesitter-native", ":toml-ktoml", ":rtok-plugin-sdk", ":rtok-shaping", ":rtok-provider-wire", ":rtok-config", ":rtok-log", ":rtok-hook", ":rtok-store", ":rtok-sys", ":rtok-mcp", ":rtok-agent-sdk", ":rtok", ":rtok-e2e", ":http", ":http-ktor", ":http-server", ":http-server-ktor", ":zstd", ":zstd-native", ":globset", ":json-strict", ":tui", ":rtok-web", ":rtok-web-model", ":rtok-web-ui", ":rtok-web-compose")
 if (wasmPlugins) include(":rtok-wasm")
 listOf("humantime", "treesitter", "treesitter-native", "toml-ktoml", "http", "http-ktor", "http-server", "http-server-ktor", "zstd", "zstd-native", "globset", "json-strict", "tui").forEach { project(":$it").projectDir = file("libs/$it") }
 

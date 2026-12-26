@@ -12,7 +12,7 @@ val HOOK =
         "Run one agent hook event: host JSON on stdin, hook JSON on stdout (fail open)",
         options =
             listOf(
-                OptSpec.Value("host", "Overlay `[hook] host` (`claude` | `cursor` | `copilot` | `devin` | `cline`)", "HOST"),
+                OptSpec.Value("host", "Overlay `[hook] host` (`antigravity` | `claude` | `cursor` | `copilot` | `devin` | `cline` | `grok` | `gemini` | `codewhale` | `commandcode` | `codebuddy` | `codex` | `kimi` | `qwen` | `zcode`)", "HOST"),
                 OptSpec.Flag("serve", "Run the resident hook process `rtok-hook` talks to"),
             ),
         args = listOf(ArgSpec("event", "Hook event name, e.g. PreToolUse", required = false)),
@@ -28,7 +28,7 @@ val HOOK =
         val gate = Gate()
         armStdout(event, rtok.hook.deadline { rtok.config.envVar(it) }, gate).use {
             val cfg = Config.loadLenient(inv.configFile, Layers.hookHostFlag(inv.value("host")))
-            cfg.hookClientPid = platform.posix.getpid().toUInt()
+            cfg.hookClientPid = rtok.sys.pid().toUInt()
             val out = rtok.hooks.run(event, { limit -> rtok.sys.readFdBounded(0, limit) }, cfg)
             if (gate.claim()) inv.io.writeBytes(out)
         }

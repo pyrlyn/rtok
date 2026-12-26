@@ -9,7 +9,23 @@ val defaultRules = embedText("genDefaultRules", "rules/default.toml", "rtok.plug
 // -Prtok.wasm=true (docs/wasm-plugins.md): Kotlin has no conditional compilation, so the flag picks a source dir.
 val wasmPlugins = providers.gradleProperty("rtok.wasm").orNull == "true"
 val wasmDir = if (wasmPlugins) "wasmPlugins" else "noWasmPlugins"
+val windowsExe = providers.gradleProperty("rtok.windowsExe").orNull == "true"
 configure<KotlinMultiplatformExtension> {
+    if (windowsExe) {
+        mingwX64()
+        applyDefaultHierarchyTemplate()
+        val posixAppMain =
+            sourceSets.create("posixAppMain") {
+                dependsOn(sourceSets.getByName("nativeMain"))
+            }
+        sourceSets
+            .matching { it.name == "macosMain" || it.name == "linuxMain" }
+            .configureEach { dependsOn(posixAppMain) }
+    } else {
+        sourceSets
+            .matching { it.name == "macosMain" || it.name == "linuxMain" }
+            .configureEach { kotlin.srcDir("src/posixAppMain/kotlin") }
+    }
     targets.withType<KotlinNativeTarget>().configureEach {
         binaries.executable {
             entryPoint = "rtok.main"
@@ -35,6 +51,8 @@ configure<KotlinMultiplatformExtension> {
     sourceSets.nativeTest { kotlin.srcDir("src/${wasmDir}Test/kotlin") }
     sourceSets.commonMain.dependencies {
         implementation(project(":rtok-plugin-sdk"))
+        implementation(project(":rtok-shaping"))
+        implementation(project(":rtok-provider-wire"))
         implementation(project(":rtok-config"))
         implementation(project(":rtok-sys"))
         implementation("pyrlyn.kit:semver")
@@ -48,7 +66,6 @@ configure<KotlinMultiplatformExtension> {
         implementation(project(":rtok-agent-sdk"))
         implementation(project(":rtok-mcp"))
         implementation(project(":rtok-store"))
-        implementation("pyrlyn.kit:db-room")
         implementation(project(":rtok-log"))
         implementation(project(":http"))
         implementation(project(":http-ktor"))
@@ -89,24 +106,25 @@ val cliPattern = "rtok.cli.*"
 val hostTarget =
     when (org.jetbrains.kotlin.konan.target.HostManager.host) {
         org.jetbrains.kotlin.konan.target.KonanTarget.LINUX_X64 -> "linuxX64"
+        org.jetbrains.kotlin.konan.target.KonanTarget.MINGW_X64 -> "mingwX64"
         else -> "macosArm64"
     }
-tasks.named<org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeHostTest>("${hostTarget}Test") {
-    filter.excludeTestsMatching(cliPattern)
-    environment("KOTEST_TAGS", "!Cli")
+val hostTestTask = tasks.findByName("${hostTarget}Test") as? org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeHostTest
+if (hostTestTask != null) {
+    hostTestTask.filter.excludeTestsMatching(cliPattern)
+    hostTestTask.environment("KOTEST_TAGS", "!Cli")
+    tasks.register<org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeHostTest>("cliTest") {
+        group = "verification"
+        description = "Runs the Kotest CLI specs (rtok.cli.*) of :rtok."
+        dependsOn("linkDebugTest${hostTarget.replaceFirstChar(Char::uppercase)}")
+        executableProperty.set(hostTestTask.executableProperty)
+        environment("RTOK_FIXTURES", fixtures)
+        targetName = hostTestTask.targetName
+        filter.includeTestsMatching(cliPattern)
+        environment("KOTEST_TAGS", "Cli")
+        reports.html.outputLocation.set(layout.buildDirectory.dir("reports/tests/cliTest"))
+        reports.junitXml.outputLocation.set(layout.buildDirectory.dir("test-results/cliTest"))
+        binaryResultsDirectory.set(layout.buildDirectory.dir("test-results/cliTest/binary"))
+    }
+    tasks.named("check") { dependsOn("cliTest") }
 }
-tasks.register<org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeHostTest>("cliTest") {
-    group = "verification"
-    description = "Runs the Kotest CLI specs (rtok.cli.*) of :rtok."
-    val unit = tasks.named<org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeHostTest>("${hostTarget}Test").get()
-    dependsOn("linkDebugTest${hostTarget.replaceFirstChar(Char::uppercase)}")
-    executableProperty.set(unit.executableProperty)
-    environment("RTOK_FIXTURES", fixtures)
-    targetName = unit.targetName
-    filter.includeTestsMatching(cliPattern)
-    environment("KOTEST_TAGS", "Cli")
-    reports.html.outputLocation.set(layout.buildDirectory.dir("reports/tests/cliTest"))
-    reports.junitXml.outputLocation.set(layout.buildDirectory.dir("test-results/cliTest"))
-    binaryResultsDirectory.set(layout.buildDirectory.dir("test-results/cliTest/binary"))
-}
-tasks.named("check") { dependsOn("cliTest") }

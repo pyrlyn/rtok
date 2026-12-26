@@ -118,6 +118,22 @@ class QueueTest {
             assertIs<Queue.Admit.Seen>(q.admit("a"))
             assertEquals(1, q.running, "only the running job holds a slot")
         }
+
+    @Test fun closingTheQueueClosesItsHttpClient() =
+        withRuntime("queue-close", llmOn(1u)) { r ->
+            var closed = false
+            val http =
+                object : HttpClient {
+                    override suspend fun post(req: HttpRequest) = anthropic("x")
+
+                    override fun close() {
+                        closed = true
+                    }
+                }
+            val q = Queue(assertNotNull(Compressor.create(r.config) { http }), r.store, 1u)
+            q.close()
+            assertTrue(closed)
+        }
 }
 
 class CompressorTest {

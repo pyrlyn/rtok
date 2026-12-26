@@ -47,6 +47,13 @@ class DiffsTest {
         assertEquals(listOf("-p", "+q"), parsed.files[1].hunks[0].body)
     }
 
+    @Test fun bigDiffKeepsAPathUnderADirectoryNamedA() {
+        val raw = big() + file("a/x.rs", "@@ -1 +1 @@\n-p\n+q\n")
+        val got = Diffs.tiered(raw)!!
+        assertTrue(got.contains("a/x.rs +1 -1"), got)
+        assertFalse(got.contains("->"), got)
+    }
+
     @Test fun bigDiffListsEveryPathWithCountsAndHunkHeaders() {
         val raw = big()
         assertTrue(raw.rustLines().size > Diffs.SMALL)

@@ -777,4 +777,27 @@ command = "/h/never-looked-at.sh"
         val found = Hooks.check(c, m.probes())
         assertTrue(found.isEmpty(), "$found")
     }
+
+    @Test fun antigravityNamedGroupHooksJsonIsCheckedAndDisabledGroupsSkipped() {
+        val base = cfg()
+        val c = base.copy(setup = base.setup.copy(antigravity = base.setup.antigravity.copy(pluginsPath = "/h/.gemini/config/plugins")))
+        val m = Mock()
+        m.script("/h/ok.sh", true)
+        m.files["/h/.gemini/config/hooks.json"] =
+            """{
+                "rtok": {
+                    "PreToolUse": [{"matcher": "run_command", "hooks": [{"type": "command", "command": "/h/gone.sh"}]}],
+                    "SessionStart": [{"type": "command", "command": "/h/ok.sh"}]
+                },
+                "disabled-group": {
+                    "enabled": false,
+                    "Stop": [{"type": "command", "command": "/h/never-checked.sh"}]
+                }
+            }"""
+        val found = Hooks.check(c, m.probes()).filter { it.agent == "antigravity" }
+        assertEquals(1, found.size, "$found")
+        assertEquals("broken-hook", found[0].kind)
+        assertEquals("PreToolUse", found[0].event)
+        assertEquals("rtok.PreToolUse[0].hooks[0]", found[0].path)
+    }
 }

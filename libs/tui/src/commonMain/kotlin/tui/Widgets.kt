@@ -1,52 +1,44 @@
-// Small widgets drawn straight into a [Buffer]: a bordered block, lines of spans, tabs, a table and a sparkline.
+// rtok's own look drawn on a Tessera [Canvas]: a bordered block, lines, tabs, a table and a sparkline.
 package tui
+
+import tessera.core.BorderStyle
+import tessera.core.Canvas
+import tessera.core.Line
+import tessera.core.Rect
+import tessera.core.Span
+import tessera.core.Style
+import tessera.core.graphemeWidth
+import tessera.core.graphemes
+import tessera.core.padDisplayEnd
+import tessera.core.padDisplayStart
+import tessera.core.truncateToWidth
 
 private const val TITLE_MIN = 4
 
-/** A run of text in one style. */
-data class Span(
-    val text: String,
-    val style: Style = Style.Default,
-)
-
-/** A line of spans. */
-typealias Line = List<Span>
-
 /** A rounded border with [title] in the top edge; returns the inner rect. */
-fun Buffer.block(
+fun Canvas.block(
     r: Rect,
     title: String = "",
     style: Style = Style.Default,
     titleStyle: Style = style.copy(bold = true),
 ): Rect {
-    if (r.w < 2 || r.h < 2) return Rect(r.x, r.y, 0, 0)
-    put(r.x, r.y, "╭" + "─".repeat(r.w - 2) + "╮", style)
-    for (yy in r.y + 1 until r.bottom - 1) {
-        put(r.x, yy, "│", style)
-        put(r.right - 1, yy, "│", style)
-    }
-    put(r.x, r.bottom - 1, "╰" + "─".repeat(r.w - 2) + "╯", style)
-    if (title.isNotEmpty() && r.w > TITLE_MIN) put(r.x + 2, r.y, truncate(" $title ", r.w - TITLE_MIN), titleStyle)
-    return r.inner()
+    if (r.width < 2 || r.height < 2) return Rect(r.x, r.y, 0, 0)
+    border(r, BorderStyle.Rounded, style)
+    if (title.isNotEmpty() && r.width > TITLE_MIN) text(r.x + 2, r.y, " $title ".truncateToWidth(r.width - TITLE_MIN), titleStyle)
+    return r.inset(1)
 }
 
 /** Draws [lines] into [r] from line [scroll]; each is cut at the right edge. */
-fun Buffer.paragraph(
+fun Canvas.paragraph(
     r: Rect,
     lines: List<Line>,
     scroll: Int = 0,
 ) {
-    lines.drop(scroll).take(r.h).forEachIndexed { i, line ->
-        var x = r.x
-        for (s in line) {
-            if (x >= r.right) break
-            x = put(x, r.y + i, s.text, s.style, r.right - x)
-        }
-    }
+    lines.drop(scroll).take(r.height).forEachIndexed { i, l -> line(r.x, r.y + i, l, maxWidth = r.width) }
 }
 
 /** One row of tabs; [selected] is reversed. Returns nothing: tabs past the edge are cut. */
-fun Buffer.tabs(
+fun Canvas.tabs(
     r: Rect,
     titles: List<String>,
     selected: Int,
@@ -56,8 +48,8 @@ fun Buffer.tabs(
     var x = r.x
     titles.forEachIndexed { i, t ->
         if (x >= r.right) return
-        x = put(x, r.y, " $t ", if (i == selected) selectedStyle else style, r.right - x)
-        x = put(x, r.y, "│", style.copy(dim = true), r.right - x)
+        x += text(x, r.y, " $t ", if (i == selected) selectedStyle else style, r.right - x)
+        x += text(x, r.y, "│", style.copy(dim = true), r.right - x)
     }
 }
 
@@ -78,11 +70,18 @@ fun colWidths(
         cols.map { if (it.width > 0) Size.Fixed(it.width) else Size.Fill() },
     )
 
+/** [text] cut or padded to exactly [w] cells. */
+private fun fit(
+    text: String,
+    w: Int,
+    right: Boolean,
+): String = text.truncateToWidth(w).let { if (right) it.padDisplayStart(w) else it.padDisplayEnd(w) }
+
 /**
  * A header row and [rows] (cell texts) from row [scroll]; row [selected] is highlighted. [cellStyle] colours one cell
  * of an unselected row (row index, column index), null for the row's own style.
  */
-fun Buffer.table(
+fun Canvas.table(
     r: Rect,
     cols: List<Col>,
     rows: List<List<String>>,
@@ -92,8 +91,8 @@ fun Buffer.table(
     highlight: Style = Style(reverse = true),
     cellStyle: (Int, Int) -> Style? = { _, _ -> null },
 ) {
-    if (r.h <= 0) return
-    val ws = colWidths(r.w, cols)
+    if (r.height <= 0) return
+    val ws = colWidths(r.width, cols)
 
     fun row(
         y: Int,
@@ -102,14 +101,14 @@ fun Buffer.table(
     ) {
         var x = r.x
         cols.forEachIndexed { i, c ->
-            put(x, y, fit(cells.getOrElse(i) { "" }, ws[i], c.right), st(i), ws[i])
+            text(x, y, fit(cells.getOrElse(i) { "" }, ws[i], c.right), st(i), ws[i])
             x += ws[i] + 1
         }
     }
     row(r.y, cols.map { it.header }) { header }
-    rows.drop(scroll).take(r.h - 1).forEachIndexed { i, cells ->
+    rows.drop(scroll).take(r.height - 1).forEachIndexed { i, cells ->
         val idx = i + scroll
-        if (idx == selected) fill(Rect(r.x, r.y + 1 + i, r.w, 1), highlight)
+        if (idx == selected) fill(Rect(r.x, r.y + 1 + i, r.width, 1), style = highlight)
         row(r.y + 1 + i, cells) { c -> if (idx == selected) highlight else cellStyle(idx, c) ?: Style.Default }
     }
 }
@@ -148,22 +147,22 @@ fun wrap(
     val out = mutableListOf<Line>()
     var row = mutableListOf<Span>()
     var used = 0
-    for (s in line) {
+    for (s in line.spans) {
         val cur = StringBuilder()
-        for (cp in codePoints(s.text)) {
-            val w = cpWidth(cp)
+        for (g in s.text.graphemes()) {
+            val w = graphemeWidth(g)
             if (used + w > cols && used > 0) {
                 if (cur.isNotEmpty()) row += Span(cur.toString(), s.style)
-                out += row
+                out += Line(row)
                 row = mutableListOf()
                 cur.clear()
                 used = 0
             }
-            cur.append(cpString(cp))
+            cur.append(g)
             used += w
         }
         if (cur.isNotEmpty()) row += Span(cur.toString(), s.style)
     }
-    out += row
+    out += Line(row)
     return out
 }

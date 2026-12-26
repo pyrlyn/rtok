@@ -1,6 +1,7 @@
 package rtok.store
 
 import db.*
+import rtok.sys.removeDirAll
 import kotlin.test.*
 
 /** The store reaches SQLite only through `Db.driver`; a wrapping driver sees every connection the store opens. */
@@ -20,5 +21,22 @@ class DriverTest {
             Db.driver = real
         }
         assertEquals(listOf(":memory:"), opened)
+    }
+
+    @Test fun thePlatformDriverReopensMigratedWalWithFtsIndex() {
+        val path = tmpDir("sqlite-driver")
+        try {
+            Store.open("$path/rtok.db").use { store ->
+                assertEquals("wal", store.conn { it.stringOf("PRAGMA journal_mode") })
+                assertEquals(1L, store.conn { it.longOf("PRAGMA foreign_keys") })
+                store.upsertNote("rtok", "decision", "Portable SQLite", "native driver persists searchable notes")
+            }
+            Store.open("$path/rtok.db").use { store ->
+                assertEquals(0, store.migrate())
+                assertEquals("Portable SQLite", store.searchNotes("searchable", 1u).single().title)
+            }
+        } finally {
+            removeDirAll(path)
+        }
     }
 }

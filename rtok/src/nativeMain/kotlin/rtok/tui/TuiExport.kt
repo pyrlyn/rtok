@@ -7,11 +7,12 @@ package rtok.tui
 import rtok.plugins.graph.Export
 import rtok.plugins.graph.ExportFormat
 import rtok.plugins.graph.ExportLevel
-import tui.Color
+import tessera.core.Color
+import tessera.core.Line
+import tessera.core.Span
+import tessera.core.Style
+import tessera.terminal.KeyEvent
 import tui.Key
-import tui.Line
-import tui.Span
-import tui.Style
 
 /** Rows of nodes the view lists; the file has them all. */
 private const val NODES_SHOWN = 40
@@ -47,10 +48,10 @@ data class ExportForm(
                 "redact" to if (redact) "on" else "off: home, user name and absolute paths are written",
                 "file" to if (at == PATH_FIELD) "$path▏" else path,
             )
-        return listOf(listOf(Span("export the graph of $project", Style(bold = true)))) +
-            rows.mapIndexed { i, (name, value) -> listOf(Span("${if (i == at) "▸ " else "  "}${name.padEnd(NAME_PAD)}$value")) } +
-            listOf(listOf(Span("svg and png draw the 200 best connected nodes. File and symbol names are included; source text never is.", MUTED))) +
-            (if (note.isEmpty()) emptyList() else listOf(listOf(Span(note, WARN_STYLE))))
+        return listOf(Line("export the graph of $project", Style(bold = true))) +
+            rows.mapIndexed { i, (name, value) -> Line("${if (i == at) "▸ " else "  "}${name.padEnd(NAME_PAD)}$value") } +
+            listOf(Line("svg and png draw the 200 best connected nodes. File and symbol names are included; source text never is.", MUTED)) +
+            (if (note.isEmpty()) emptyList() else listOf(Line(note, WARN_STYLE)))
     }
 }
 
@@ -66,26 +67,29 @@ class TuiExport :
         private set
     private var input = ""
 
+    /** The form's choices are keys, not text: a pasted space would change one. */
+    override val takesText: Boolean get() = typing && (stage != PanelStage.Prompt(ExportAsk.FORM) || form.at == PATH_FIELD)
+
     /** The registry id handed to the export, and the name the panel calls it by. */
     private var project = "" to ""
 
     override fun open(
-        k: Key,
+        k: KeyEvent,
         target: Pair<Int, String>?,
     ): PanelStage<ExportAsk>? =
         when {
-            k == Key.Char("e") && target == null -> {
+            k == Key.char("e") && target == null -> {
                 PanelStage.Shown(errorLines("no project to export"))
             }
 
             // The choices stay, as a second export of the same graph differs in one field; the name does not.
-            k == Key.Char("e") && target != null -> {
+            k == Key.char("e") && target != null -> {
                 project = target.first.toString() to target.second
                 form = form.copy(at = PATH_FIELD, path = "", note = "")
                 PanelStage.Prompt(ExportAsk.FORM)
             }
 
-            k == Key.Char("v") -> {
+            k == Key.char("v") -> {
                 input = ""
                 PanelStage.Prompt(ExportAsk.OPEN)
             }
@@ -97,7 +101,7 @@ class TuiExport :
 
     override fun prompt(
         ask: ExportAsk,
-        k: Key,
+        k: KeyEvent,
         actions: TuiActions,
     ): PanelStage<ExportAsk>? =
         if (ask == ExportAsk.FORM) {
@@ -111,7 +115,7 @@ class TuiExport :
         }
 
     private fun formKey(
-        k: Key,
+        k: KeyEvent,
         actions: TuiActions,
     ): PanelStage<ExportAsk>? {
         val f = form
@@ -121,8 +125,8 @@ class TuiExport :
             k == Key.Esc -> next = PanelStage.Closed
             k == Key.Up -> form = f.copy(at = (f.at - 1).coerceAtLeast(0))
             k == Key.Down -> form = f.copy(at = (f.at + 1).coerceAtMost(PATH_FIELD))
-            !onPath && (k == Key.Left || k == Key.Right || k == Key.Char(" ")) -> form = f.cycle()
-            onPath && (k == Key.Backspace || k is Key.Char) -> form = f.copy(path = edit(f.path, k))
+            !onPath && (k == Key.Left || k == Key.Right || k == Key.char(" ")) -> form = f.cycle()
+            onPath && (k == Key.Backspace || k.isPrintable) -> form = f.copy(path = edit(f.path, k))
             k == Key.Enter && f.path.isBlank() -> form = f.copy(note = "name the file to write, for example graph.json")
             k == Key.Enter -> next = shown { exportWritten(actions.writeExport(project.first, f), f) }
         }
@@ -134,8 +138,8 @@ class TuiExport :
             form.lines(project.second)
         } else {
             listOf(
-                listOf(Span("view the saved export: $input▏")),
-                listOf(Span("the path of a JSON file `rtok graph export` wrote; it is only read", MUTED)),
+                Line("view the saved export: $input▏"),
+                Line("the path of a JSON file `rtok graph export` wrote; it is only read", MUTED),
             )
         }
 }
@@ -144,7 +148,7 @@ private fun banner(
     glyph: String,
     msg: String,
     c: Color,
-): Line = listOf(Span("$glyph ", Style(fg = c, bold = true)), Span(msg, Style(bold = true)))
+): Line = Line(listOf(Span("$glyph ", Style(fg = c, bold = true)), Span(msg, Style(bold = true))))
 
 /** exporter.rs `write`'s answer: the bytes written, and a warning when redaction was off. */
 private fun exportWritten(
@@ -155,7 +159,7 @@ private fun exportWritten(
         if (f.redact) {
             emptyList()
         } else {
-            listOf(listOf(Span("redaction was off: the file holds the home directory, the user name and absolute paths.", WARN_STYLE)))
+            listOf(Line("redaction was off: the file holds the home directory, the user name and absolute paths.", WARN_STYLE))
         }
 
 /** exporter.rs `lines`: the saved export, read-only. */
@@ -166,27 +170,25 @@ fun exportViewLines(
     val name = { id: Int -> e.projects.find { it.id == id }?.name ?: id.toString() }
     val m = e.meta
     val yes = { b: Boolean -> if (b) "yes" else "no" }
-    val head = { title: String, n: Int -> listOf(Span("$title ($n)", Style(bold = true))) }
+    val head = { title: String, n: Int -> Line("$title ($n)", Style(bold = true)) }
     val focus = m.focus?.let { " of $it" }.orEmpty()
     val out =
         mutableListOf(
             banner("ℹ", "viewing export from $path (read-only)", Color.Cyan),
-            listOf(
-                Span(
-                    "${m.level}$focus · scope ${m.scope.joinToString(", ")} · exported ${rtok.log.stamp(m.exportedAt)} UTC · " +
-                        "rtok ${m.rtokVersion} · redacted ${yes(m.redacted)} · partial ${yes(m.partial)}",
-                ),
+            Line(
+                "${m.level}$focus · scope ${m.scope.joinToString(", ")} · exported ${rtok.log.stamp(m.exportedAt)} UTC · " +
+                    "rtok ${m.rtokVersion} · redacted ${yes(m.redacted)} · partial ${yes(m.partial)}",
             ),
             head("projects", e.projects.size),
         )
-    e.projects.forEach { out += listOf(Span("  ${it.name}  ${it.backend}  ${it.health}  ${it.root}")) }
+    e.projects.forEach { out += Line("  ${it.name}  ${it.backend}  ${it.health}  ${it.root}") }
     out += head("links", e.links.size)
-    e.links.forEach { out += listOf(Span("  ${name(it.from)} → ${name(it.to)} (${it.kind}, ${it.references} references)")) }
+    e.links.forEach { out += Line("  ${name(it.from)} → ${name(it.to)} (${it.kind}, ${it.references} references)") }
     out += head("nodes", e.nodes.size)
-    e.nodes.take(NODES_SHOWN).forEach { out += listOf(Span("  ${it.kind}  ${it.name}  ${it.path}:${it.line}  (${name(it.project)})")) }
+    e.nodes.take(NODES_SHOWN).forEach { out += Line("  ${it.kind}  ${it.name}  ${it.path}:${it.line}  (${name(it.project)})") }
     val more = (e.nodes.size - NODES_SHOWN).coerceAtLeast(0)
-    if (more > 0) out += listOf(Span("$more more nodes are in the file; `rtok graph export --from` draws them.", MUTED))
+    if (more > 0) out += Line("$more more nodes are in the file; `rtok graph export --from` draws them.", MUTED)
     out += head("edges", e.edges.size)
-    m.notes.forEach { out += listOf(Span(it, MUTED)) }
+    m.notes.forEach { out += Line(it, MUTED) }
     return out
 }

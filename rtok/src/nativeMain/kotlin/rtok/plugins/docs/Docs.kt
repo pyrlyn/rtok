@@ -28,15 +28,15 @@ object DocsPlugin : Plugin {
         listOf(
             ToolDef(
                 "docs_resolve",
-                "Exact crate name and version from Cargo.lock for a dependency name.",
+                "Resolve crate name and version from Cargo.lock.",
                 StrictJson.parse("""{"type":"object","properties":{"name":{"type":"string"}},"required":["name"]}"""),
             ),
             ToolDef(
                 "docs_query",
-                "FTS snippets for one cached crate version; ids only, docs_get loads a body.",
-                StrictJson.parse("""{"type":"object","properties":{"name":{"type":"string"},"version":{"type":"string"},"query":{"type":"string"},"question":{"type":"string","description":"alias of query"},"userQuery":{"type":"string","description":"alias of query"}},"required":["name"],"anyOf":[{"required":["query"]},{"required":["question"]},{"required":["userQuery"]}]}"""),
+                "Search cached crate docs (returns ids for docs_get).",
+                StrictJson.parse("""{"type":"object","properties":{"name":{"type":"string"},"version":{"type":"string"},"query":{"type":"string"},"question":{"type":"string"},"userQuery":{"type":"string"}},"required":["name"],"anyOf":[{"required":["query"]},{"required":["question"]},{"required":["userQuery"]}]}"""),
             ),
-            ToolDef("docs_get", "One cached doc item by id.", StrictJson.parse("""{"type":"object","properties":{"id":{"type":"integer"}},"required":["id"]}""")),
+            ToolDef("docs_get", "Get cached doc item by id.", StrictJson.parse("""{"type":"object","properties":{"id":{"type":"integer"}},"required":["id"]}""")),
         )
 }
 

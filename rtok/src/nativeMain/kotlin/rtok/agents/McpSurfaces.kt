@@ -352,17 +352,11 @@ object McpEntries {
 /** True for any path to the rtok binary (`rtok`, `/opt/bin/rtok`, `rtok.exe`), or the running executable. */
 fun isRtokBin(bin: String): Boolean = bin == rtok.sys.currentExe() || cmdStem(bin).equals("rtok", ignoreCase = true)
 
-/** agents/mod.rs `resolve_mcp_command`: an absolute rtok on PATH, else `~/.ketch/bin/rtok` when installed, else `rtok`. */
-fun resolveMcpCommand(
-    onPath: String?,
-    home: String,
-): String {
-    val ketch = "$home/.ketch/bin/rtok"
-    return onPath?.takeIf { it.startsWith('/') } ?: ketch.takeIf { home.isNotEmpty() && isFile(it) } ?: RTOK.command
-}
+/** An absolute rtok on PATH, else bare `rtok` (never bind an installer-specific path such as `~/.ketch/bin/rtok`). */
+fun resolveMcpCommand(onPath: String?): String = onPath?.takeIf { it.startsWith('/') } ?: RTOK.command
 
 /** The command a host's MCP entry should run on this machine. */
-fun rtokMcpCommand(): String = resolveMcpCommand(HostBins.findOnPath(RTOK.command), McpPaths.home())
+fun rtokMcpCommand(): String = resolveMcpCommand(HostBins.findOnPath(RTOK.command))
 
 /** The read-only disk status goes through. */
 object DiskFs : McpFs {

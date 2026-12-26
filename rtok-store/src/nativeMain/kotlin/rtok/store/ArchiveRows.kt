@@ -2,7 +2,6 @@
 package rtok.store
 
 import db.*
-import platform.posix.unlink
 import rtok.plugin.sdk.ArchiveDecision
 import rtok.plugin.sdk.Measurement
 import rtok.sys.*
@@ -142,7 +141,7 @@ internal fun Store.writeCallIo(
                 )
             }
         } catch (e: Throwable) {
-            for (p in created) unlinkUnlessReferenced(db, p, p.substringAfterLast('/'))
+            for (p in created) unlinkUnlessReferenced(db, p, fileName(p) ?: p)
             throw e
         }
     }
@@ -200,7 +199,7 @@ private fun unlinkUnlessReferenced(
         } catch (_: Throwable) {
             true
         }
-    if (!referenced) unlink(path)
+    if (!referenced) runCatching { removeFile(path) }
 }
 
 /** `(id, turns since archived)` when `sha` was archived in `session` for `agentId` (null = main context). */

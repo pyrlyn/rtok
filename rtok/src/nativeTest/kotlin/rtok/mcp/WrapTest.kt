@@ -204,4 +204,16 @@ class WrapTest {
             assertNull(Wrap.shortenResult(cx, Settings.fromConfig(cx.config), "s", "t", result, "cmd", "wrap"))
         }
     }
+
+    @Test fun shortenResultSkipsCutsWhoseTrailerWouldInflateOutput() {
+        withRuntime("wrap-no-inflate") { cx ->
+            val settings = Settings.fromConfig(cx.config)
+            val maxLines = settings.pick("mcp").maxLines.toInt()
+            // Distinct 1-char lines: the head/tail cut alone is shorter, but adding the expand trailer inflates it.
+            val chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+            val text = (0 until (maxLines + 5)).joinToString("") { "${chars[it % chars.length]}\n" }
+            val result = obj("""{"content":[{"type":"text","text":${Json.encodeToString(text)}}]}""").jsonObject
+            assertNull(Wrap.shortenResult(cx, settings, "s", "t", result, "cmd", "wrap"))
+        }
+    }
 }
