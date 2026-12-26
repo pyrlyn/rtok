@@ -71,3 +71,14 @@ notes live in `docs/` and start from `docs/Home.md`.
   code and test links, distinguish implemented behavior from plans, and never commit private
   Obsidian workspace state. See [vault conventions](docs/vault.md).
 - Run `mise run test-scripts` to validate documentation links and vault navigation.
+
+## CI workflows
+
+`.github/workflows/*.yml` are generated from the CUE package in `ci/cue`, which takes the shared
+rules from [pyrlyn/ci](https://github.com/pyrlyn/ci). Edit the CUE, never the YAML:
+
+```bash
+bash ci/cue/gen.sh         # write the workflows
+bash ci/cue/gen.sh check   # fail when they differ
+bash ci/cue/gen.sh update  # take the newest pyrlyn/ci, then write them
+```

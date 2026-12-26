@@ -6,14 +6,14 @@ min_version = "2026.12.8"
 
 [tools]
 java = "temurin-25.0.5+8.0.LTS"   # JDK for Gradle and the Kotlin daemon
-kotlin = "2.5.0"                 # CLI compiler for release.main.kts; matches the Gradle plugin
+kotlin = "2.5.0"                 # ci:konan-bootstrap and the release build with it; matches the Gradle plugin
 gradle = "9.9.4"                  # same as the wrapper
 python = "3.15.3"                # scripts/smart.py, coverage, size_check, and scripts unit tests
 rust = "1.100.1"                   # builds the Rust wasm demo guest (wasm32-unknown-unknown) used by WASM plugin tests
 cmake = "4.5.1"                   # native C builds (tree-sitter grammars, zstd)
 ninja = "1.13.2"
 tree-sitter = "0.27.3"            # tree-sitter CLI: regenerates grammar parser.c where needed
-cue = "0.18.0"                    # CUE CLI: ci/cue -> .github/workflows/ci.yml (mise run ci:gen)
+cue = "0.18.0"                    # CUE CLI: ci/cue -> .github/workflows/*.yml (mise run ci:gen)
 conan = "2.33.0"                  # builds static FTS5 sqlite3 for pyrlyn.kit:db-native on Windows (mingwX64)
 
 # Smart runs (scripts/smart.py): FULL or AFFECTED, decided from the git diff; see AGENTS.md.
@@ -61,13 +61,13 @@ run = "python3 scripts/size_check.py"
 description = "Unit tests of scripts/smart.py"
 run = "python3 -m unittest discover -s scripts"
 
-# CI (ci/cue, toolchain.md). ci.yml is generated from CUE; these are also the commands the CI jobs run.
+# CI (ci/cue, toolchain.md). The workflows are generated from CUE; these are also the commands the CI jobs run.
 [tasks."ci:gen"]
-description = "Vet ci/cue and regenerate .github/workflows/ci.yml and ci-command.yml"
-run = "bash scripts/ci/cue-ci.sh gen"
+description = "Vet ci/cue and regenerate .github/workflows"
+run = "bash ci/cue/gen.sh gen"
 [tasks."ci:check"]
-description = "Vet ci/cue, regenerate both workflows and fail when one differs from the committed file"
-run = "bash scripts/ci/cue-ci.sh check"
+description = "Vet ci/cue, regenerate the workflows and fail when one differs from the committed file"
+run = "bash ci/cue/gen.sh check"
 # buildSrc CrossCc needs Kotlin/Native's clang and sysroot in ~/.konan while the build is still configuring, and
 # only linking a Kotlin/Native target downloads them, so a throwaway project does that first (a no-op once cached).
 [tasks."ci:konan-bootstrap"]

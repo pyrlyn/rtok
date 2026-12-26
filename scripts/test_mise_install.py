@@ -16,7 +16,7 @@ class MiseInstallContractTest(unittest.TestCase):
         self.assertEqual("latest", tool["version"])
         targets = {"macos-arm64": "macosArm64", "linux-x64": "linuxX64", "windows-x64": "mingwX64"}
         workflow = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
-        matrix = set(re.findall(r"(?m)^ +target: '([^']+)'$", workflow))
+        matrix = set(re.findall(r"(?m)^ +target: (\w+)$", workflow))
         self.assertEqual(set(targets.values()), matrix)
         self.assertIn('name="rtok-$TAG-$TARGET"', workflow)
         self.assertIn('(cd "$RUNNER_TEMP/stage" && tar -czf "../dist/$name.tar.gz" "$name")', workflow)

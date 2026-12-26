@@ -23,30 +23,30 @@ mise run test-smart   # day-to-day tests; `mise run test` is the full host suite
 | Tool | Why |
 |---|---|
 | java (Temurin LTS) | runs Gradle and the Kotlin daemon |
-| kotlin | `kotlin` CLI for `release.main.kts` (the release workflow); pinned separately from the Gradle plugin |
+| kotlin | version of the project that prepares the Kotlin/Native toolchain in CI (`mise current kotlin`); pinned separately from the Gradle plugin |
 | gradle | matches `gradle/wrapper/gradle-wrapper.properties` (the wrapper stays the entry point) |
 | python | `scripts/smart.py`, `coverage.py`, `size_check.py`, and `mise run test-scripts` |
 | rust | builds the Rust wasm demo guest used by WASM plugin tests |
 | cmake, ninja | native C builds (tree-sitter grammars, zstd) |
 | tree-sitter | CLI to regenerate a grammar's `parser.c` when needed |
-| cue | CUE CLI: generates `.github/workflows/ci.yml` from `ci/cue/` (`mise run ci:gen`) |
+| cue | CUE CLI: generates `.github/workflows/*.yml` from `ci/cue/` (`mise run ci:gen`) |
 
 Not in mise: zstd has no mise package; its C sources are built by Gradle cinterop.
 mold and rust-lld are not part of this toolchain.
 
 ## CI
 
-`.github/workflows/ci.yml` is generated from the CUE package in `ci/cue/` with `mise run ci:gen`
-(`cue vet`, then `cue export`; do not edit the YAML by hand). The package checks the workflow
+`.github/workflows/*.yml` are generated from the CUE package in `ci/cue/` with `mise run ci:gen`
+(`cue vet`, then `cue export`; do not edit the YAML by hand). The package checks the workflows
 against the official `cue.dev/x/githubactions` schema; actions are pinned to commit SHAs in
 the shared module [`github.com/pyrlyn/ci`](https://github.com/pyrlyn/ci) (`steps/actions.cue`), which also
-provides the checkout, mise install and cache steps (see the README's CI section for how it is resolved). Each job installs the pinned tools with `jdx/mise-action` (`mise install`)
+provides the CI rules every repository shares and the checkout, mise install and cache steps (see the README's CI section). Each job installs the pinned tools with `jdx/mise-action` (`mise install`)
 and runs every command through mise (`mise run ci:*` tasks or `mise exec -- ...`). Gradle itself comes from the wrapper, under the mise environment;
 `gradle/actions/setup-gradle` is not used.
 
 Job order:
 
-1. `check_yaml_consistency` (`mise run ci:check`: CUE vet, regenerate, fail on a diff) and then `check_release_yaml_consistency` (Linux).
+1. `check_yaml_consistency` (`mise run ci:check`: CUE vet, regenerate, fail on a diff; Linux).
 2. `linux` (`ubuntu-latest`): prepares the Kotlin/Native toolchain, then
    `linuxX64Test cliTest e2eTest` with `-Prtok.allTargets=true`. This job is the platform gate.
 3. `macos` (`macos-15`) and `windows` (`windows-latest`) start only after `linux` is green, and
