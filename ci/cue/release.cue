@@ -87,7 +87,7 @@ workflows: release: {
 			description: "Run checks, verify and build only; never tag or create a release."
 			type:        "boolean"
 			required:    false
-			default:     "true"
+			default:     true
 		}
 	}
 	permissions: contents: "read"
