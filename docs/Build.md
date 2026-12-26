@@ -68,7 +68,7 @@ Other tasks defined in `mise.toml`:
 | `size-check` | links the release binary and fails over the size budget ([binary size](binary-size.md)) |
 | `coverage` | `scripts/coverage.py --c`: Kover for common-only modules plus llvm-cov for the tree-sitter C |
 | `test-scripts` | `python3 -m unittest discover -s scripts` |
-| `ci:gen`, `ci:check` | regenerate `ci.yml` from CUE; fail when it differs from the committed file |
+| `ci:gen`, `ci:check` | regenerate `ci.yml` and `ci-command.yml` from CUE; fail when one differs from the committed file |
 | `ci:konan-bootstrap` | download the Kotlin/Native toolchain for the Linux targets |
 | `ci:test-linux`, `ci:test-macos` | the suites the CI jobs run |
 
@@ -114,6 +114,10 @@ generated only on request with `./gradlew dokkaGenerate` ([API docs](api-docs.md
 2. `linux`: `mise run ci:konan-bootstrap`, then `mise run ci:test-linux`.
 3. `macos` (`mise run ci:test-macos`) and `windows` (`mise run test-scripts`), after `linux`.
 4. `gate`, which succeeds only when the three platform jobs did.
+
+A failed job stops the rest of the run. A pull request starts CI once, when it is opened or marked
+ready for review; drafts and later pushes start nothing. Comment `/ci` or `run ci` on the pull
+request to run it for the last commit.
 
 The Windows job runs the isolated WinHTTP adapter suite and Python scripts, which include documentation checks in
 [`scripts/test_docs.py`](../scripts/test_docs.py): relative Markdown links in `README.md`,

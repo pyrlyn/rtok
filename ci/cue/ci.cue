@@ -1,4 +1,4 @@
-// CI for rtok. .github/workflows/ci.yml is generated from this package with `mise run ci:gen`;
+// CI for rtok. .github/workflows/ci.yml and ci-command.yml are generated from this package with `mise run ci:gen`;
 // never edit the YAML by hand. The `check_yaml_consistency` job fails when it is out of date.
 package ci
 
@@ -33,6 +33,17 @@ tesseraRepo: {
 	ref:        "97147471ab455f5dad08554b5e63b2baf3e0f555"
 	path:       "tessera"
 }
+
+// Shared CI actions and reusable workflows of github.com/pyrlyn/ci. Pinned commit; not the CUE module, which
+// scripts/ci/cue-ci.sh pins.
+_sharedCI: "6ef9d2e4bb1b1e1bcd3b33fad962d0de7e29d106"
+
+// Last step of a job that has another job beside it: stops the whole run when this one fails.
+_stopRun:            {if: "failure()", uses: "pyrlyn/ci/.github/actions/stop-run@\(_sharedCI)"}
+_stopRunPermissions: {contents: "read", actions: "write"}
+
+// A draft pull request starts no job; the jobs after the first are skipped through `needs`.
+_notDraft: "github.event_name != 'pull_request' || !github.event.pull_request.draft"
 
 // Absolute, since the included pyrlyn-wasm build reads the same variables relative to its own directory.
 // KOTLIN_KIT_DIR and KOTLIN_TASKBOARD_DIR are read once settings.gradle.kts includes their builds.
@@ -95,24 +106,34 @@ _setUp: [commonSteps.checkout, commonSteps.packages, commonSteps.tessera, common
 	...
 }
 
+// Order: the generated-file checks, then Linux, then macOS and Windows; a failed job stops the rest. A pull request
+// starts CI once, when it is opened or marked ready for review. Drafts and later pushes start nothing: comment `/ci`
+// or `run ci` on the pull request to run it for the last commit (workflow ci-command below).
 workflows: ci: githubactions.#Workflow & {
 	name: "CI"
 	// workflow_dispatch lets CI run on any branch by hand (`gh workflow run ci.yml --ref <branch>`).
 	on: {
-		push: branches: ["main"]
-		pull_request:      {}
+		push: branches:      ["main"]
+		pull_request: types: ["opened", "reopened", "ready_for_review"]
 		workflow_dispatch: {}
 	}
 	permissions: contents: "read"
+	// Every push to main keeps its own run. A pull request and the manual runs on its branch share a group, so a new
+	// run replaces the old one.
+	concurrency: {
+		group:                "ci-${{ github.event_name == 'push' && github.sha || github.event.pull_request.head.label || format('{0}:{1}', github.repository_owner, github.ref_name) }}"
+		"cancel-in-progress": "${{ github.event_name != 'push' }}"
+	}
 
 	jobs: {
 		check_yaml_consistency: {
 			name:      "Check YAML consistency"
+			if:        _notDraft
 			"runs-on": runners.linux
 			steps: [
 				commonSteps.checkout,
 				commonSteps.mise,
-				{name: "Vet and regenerate ci.yml from CUE", run: "mise run ci:check"},
+				{name: "Vet and regenerate ci.yml and ci-command.yml from CUE", run: "mise run ci:check"},
 			]
 		}
 		// release.yml is generated from release.main.kts; it only runs by hand, so its own consistency check lives here.
@@ -138,17 +159,20 @@ workflows: ci: githubactions.#Workflow & {
 			]
 		}
 		macos: #KotlinNativeJob & {
-			"runs-on": runners.macos
-			needs:     ["linux"]
+			"runs-on":   runners.macos
+			needs:       ["linux"]
+			permissions: _stopRunPermissions
 			steps: [
 				for s in _setUp {s},
 				{name: "macOS tests and lint", run: "mise run ci:test-macos"},
+				_stopRun,
 			]
 		}
 		// Native Windows build and verification of full rtok.exe plus Win32, SQLite, WinHTTP and installer checks.
 		windows: {
 			"runs-on":         runners.windows
 			needs:             ["linux"]
+			permissions:       _stopRunPermissions
 			env:               sharedBuilds
 			"timeout-minutes": timeouts.windows
 			steps: [
@@ -188,13 +212,14 @@ workflows: ci: githubactions.#Workflow & {
 					echo PASS Windows CMD launcher forwarded the argument and returned 23
 					exit /b 0
 					"""#},
+				_stopRun,
 			]
 		}
 		gate: {
 			name:      "pipeline / gate"
 			"runs-on": runners.linux
 			needs:     ["linux", "macos", "windows"]
-			if:        "always()"
+			if:        "always() && (\(_notDraft))"
 			steps: [{
 				name: "All required jobs passed"
 				run: """
@@ -204,5 +229,37 @@ workflows: ci: githubactions.#Workflow & {
 					"""
 			}]
 		}
+		// GitHub does not count a manual run on the pull request, so this copies its result to the commit.
+		"manual-result": {
+			name:  "manual result"
+			needs: ["check_yaml_consistency", "check_release_yaml_consistency", "linux", "macos", "windows", "gate"]
+			if:    "always() && github.event_name == 'workflow_dispatch'"
+			permissions: statuses: "write"
+			uses: "pyrlyn/ci/.github/workflows/ci-report.yml@\(_sharedCI)"
+			with: needs: "${{ toJSON(needs) }}"
+		}
+	}
+}
+
+// Comment `/ci`, `run ci` or `запусти ci` on a pull request to run ci.yml for its last commit. Needs write access to
+// the repository; the shared workflow checks that and never runs code of the pull request. GitHub starts this workflow
+// from the default branch.
+workflows: "ci-command": githubactions.#Workflow & {
+	name: "CI command"
+	on: issue_comment: types: ["created"]
+	permissions: {}
+	// One group per comment, so that a later comment never drops the command.
+	concurrency: {
+		group:                "ci-command-${{ github.event.comment.id }}"
+		"cancel-in-progress": true
+	}
+	jobs: command: {
+		permissions: {
+			actions:         "write"
+			contents:        "read"
+			"pull-requests": "write"
+			statuses:        "write"
+		}
+		uses: "pyrlyn/ci/.github/workflows/ci-command.yml@\(_sharedCI)"
 	}
 }
