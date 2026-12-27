@@ -5,6 +5,5 @@ deps: {
 		v:       "v0.12.0"
 		default: true
 	}
-	// Shared step fragments and action pins (https://github.com/pyrlyn/ci).
 	"github.com/pyrlyn/ci@v0": v: "v0.1.0"
 }

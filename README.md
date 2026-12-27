@@ -106,26 +106,15 @@ validated against the official GitHub Actions schema (`cue.dev/x/githubactions`)
 timeouts and SHA-pinned actions are named once and reused, so a typo or a wrong type fails before
 anything runs.
 
-- Source: `ci/cue/` (`ci.cue` for the workflow, `cue.mod/module.cue` for the module). The CUE CLI
-  is pinned in `mise.toml`.
-- Shared parts: the checkout, mise install and cache steps and their SHA-pinned actions come from
-  the shared module [`github.com/pyrlyn/ci@v0`](https://github.com/pyrlyn/ci) (`import
-  "github.com/pyrlyn/ci/steps"`: `#Checkout`, `#MiseInstall`, `#Cache`). Runners, the jobs, the
-  Kotlin/Native toolchain, cache keys and tests stay in `ci.cue`. Bump an action in pyrlyn/ci.
-- How the shared module is resolved: CUE fetches dependencies from an OCI registry, and the module
-  is not published yet. Until then `ci/cue/cue.mod/local-module.cue` replaces it with a checkout of
-  pyrlyn/ci at the commit pinned in `scripts/ci/cue-ci.sh`, which the script fetches into
-  `ci/cue/.deps/` (git-ignored). Once `v0.1.0` is on GHCR, the replace and the fetch go away and
-  `mise.toml` sets `CUE_REGISTRY=github.com/pyrlyn=ghcr.io/pyrlyn,registry.cue.works`.
-- Output: `.github/workflows/ci.yml` and `ci-command.yml`. They are generated; never edit them by hand.
-- Regenerate after changing the CUE or the pinned pyrlyn/ci commit: `mise run ci:gen` (it fetches
-  the shared module, runs `cue vet` and `cue export` for each workflow in `ci/cue`; see `scripts/ci/cue-ci.sh`).
-  Commit the source and the output.
-- The `check_yaml_consistency` job runs `mise run ci:check` and fails when a generated file does
-  not match the CUE source.
-
-A standalone, table-driven illustration of the same Linux-gate then macOS+Windows pipeline lives in
-[`ci/cue-example/`](ci/cue-example/). It is its own CUE module, takes its
-steps from the same shared module, and is not used to generate `ci.yml`.
+- Source: `ci/cue/` (`ci.cue`, `ci-command.cue` and `release.cue`). The CUE CLI is pinned in `mise.toml`.
+- Shared parts: when CI starts, concurrency, the stop and manual-result jobs, the `/ci` comment, the
+  checkout, mise install and cache steps and the SHA-pinned actions come from
+  [`github.com/pyrlyn/ci`](https://github.com/pyrlyn/ci) (packages `pipeline` and `steps`), the same
+  for every repository. Runners, the jobs, the Kotlin/Native toolchain, cache keys and tests stay here.
+- `ci/cue/revision` pins the pyrlyn/ci commit, which `ci/cue/gen.sh` fetches into `ci/cue/.deps/`
+  (git-ignored). `bash ci/cue/gen.sh update` moves it to the newest commit and regenerates.
+- Output: `.github/workflows/*.yml`. They are generated; never edit them by hand.
+- Regenerate after changing the CUE: `mise run ci:gen`. Commit the source and the output. The
+  `check_yaml_consistency` job fails when a generated file does not match the CUE source.
 
 Details: [toolchain.md](toolchain.md#ci).

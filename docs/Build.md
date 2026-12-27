@@ -19,13 +19,13 @@ Pinned in `mise.toml`:
 | Tool | Version | Used for |
 | --- | --- | --- |
 | java | `temurin-25.0.5+8.0.LTS` | Gradle and the Kotlin daemon |
-| kotlin | `2.5.0` | the `kotlin` CLI for `release.main.kts` |
+| kotlin | `2.5.0` | version of the CI project that prepares the Kotlin/Native toolchain |
 | gradle | `9.9.3` | mise-managed `gradle`; `./gradlew` uses the separately pinned [wrapper](../gradle/wrapper/gradle-wrapper.properties) (`9.8.2`) |
 | python | `3.12.15` | `scripts/smart.py`, coverage, size check, script tests |
 | rust | `1.99.1` | the Rust wasm demo guest used by WASM plugin tests |
 | cmake, ninja | `4.5.1`, `1.13.2` | native C builds (tree-sitter grammars, zstd) |
 | tree-sitter | `0.27.2` | regenerating a grammar's `parser.c` |
-| cue | `0.18.0` | generating `.github/workflows/ci.yml` from `ci/cue` |
+| cue | `0.18.0` | generating `.github/workflows/*.yml` from `ci/cue` |
 
 The Gradle plugins are pinned in the root [`build.gradle.kts`](../build.gradle.kts): Kotlin
 Multiplatform `2.4.21`, KSP `2.3.12`, Kotest `6.2.6`, Compose Multiplatform `1.12.2`, Dokka `2.2.0`,
@@ -44,7 +44,7 @@ out at a pinned commit.
 
 [Tessera](https://github.com/pyrlyn/tessera), the library behind [`rtok tui`](web.md#the-terminal-ui-on-tessera),
 is found the same way: a `tessera/` checkout beside any ancestor, or `KOTLIN_TESSERA_DIR`. Use the commit pinned as
-`tesseraRepo` in [`ci/cue/ci.cue`](../ci/cue/ci.cue); the release workflow pins the same one.
+`_tesseraRepo` in [`ci/cue/ci.cue`](../ci/cue/ci.cue); the release workflow uses the same one.
 
 ## Commands
 
@@ -68,7 +68,7 @@ Other tasks defined in `mise.toml`:
 | `size-check` | links the release binary and fails over the size budget ([binary size](binary-size.md)) |
 | `coverage` | `scripts/coverage.py --c`: Kover for common-only modules plus llvm-cov for the tree-sitter C |
 | `test-scripts` | `python3 -m unittest discover -s scripts` |
-| `ci:gen`, `ci:check` | regenerate `ci.yml` and `ci-command.yml` from CUE; fail when one differs from the committed file |
+| `ci:gen`, `ci:check` | regenerate the workflows from CUE; fail when one differs from the committed file |
 | `ci:konan-bootstrap` | download the Kotlin/Native toolchain for the Linux targets |
 | `ci:test-linux`, `ci:test-macos` | the suites the CI jobs run |
 
@@ -110,7 +110,7 @@ generated only on request with `./gradlew dokkaGenerate` ([API docs](api-docs.md
 [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) is generated from
 [`ci/cue/`](../ci/cue/); never edit it by hand. Jobs, in order:
 
-1. `check_yaml_consistency` (`mise run ci:check`) and `check_release_yaml_consistency`.
+1. `check_yaml_consistency` (`mise run ci:check`).
 2. `linux`: `mise run ci:konan-bootstrap`, then `mise run ci:test-linux`.
 3. `macos` (`mise run ci:test-macos`) and `windows` (`mise run test-scripts`), after `linux`.
 4. `gate`, which succeeds only when the three platform jobs did.
@@ -145,7 +145,7 @@ simulate a real TCP connection deadline.
 ## Release
 
 [`.github/workflows/release.yml`](../.github/workflows/release.yml) is generated from
-[`release.main.kts`](../.github/workflows/release.main.kts) by `scripts/ci/gen-release.sh` and is
+[`ci/cue/release.cue`](../ci/cue/release.cue) with `mise run ci:gen` and is
 started by hand (`workflow_dispatch`). It computes the next version, updates `Version.kt`, the shipped plugin stamps and manifests, and `CHANGELOG.md`, runs
 the tests, links the release binary for `macosArm64` and `linuxX64`, smoke-tests it, and packages
 `rtok-<tag>-<target>.tar.gz` (the binary, `README.md`, `CHANGELOG.md`, `plugins/`, `skills/`) with a
