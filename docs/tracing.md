@@ -34,7 +34,7 @@ passes on, e.g. `export RTOK_TRACE=1` before starting the host.
 | `RTOK_TRACE` | unset | `1`, `true`, `on` or `yes` turns tracing on |
 | `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` | — | Full traces URL, used as is |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | `http://localhost:4318` | Base URL; `/v1/traces` is appended |
-| `OTEL_EXPORTER_OTLP_HEADERS` | — | `k=v,k2=v2`, e.g. an ingestion key |
+| `OTEL_EXPORTER_OTLP_HEADERS` | — | `k=v,k2=v2`, e.g. an ingestion key; percent-encoded keys and values are decoded (`Authorization=Basic%20…`) |
 | `OTEL_EXPORTER_OTLP_TIMEOUT` | `2000` | POST timeout, ms; short so a missing collector cannot stall a hook |
 | `OTEL_BSP_SCHEDULE_DELAY` | `5000` | Flush interval of long-lived processes (`mcp`, `proxy`, `demon`, `web`), ms |
 | `OTEL_SERVICE_NAME` | `rtok` | `service.name` of the resource |

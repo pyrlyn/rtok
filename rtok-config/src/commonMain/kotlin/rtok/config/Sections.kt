@@ -647,10 +647,46 @@ data class Endpoint(
                 .split(',')
                 .mapNotNull { kv ->
                     val at = kv.indexOf('=')
-                    if (at < 0) null else kv.substring(0, at).trim() to kv.substring(at + 1).trim()
+                    if (at < 0) null else percentDecode(kv.substring(0, at).trim()) to percentDecode(kv.substring(at + 1).trim())
                 }.filter { it.first.isNotEmpty() }
         return Endpoint(url, hs)
     }
+}
+
+private const val HEX_RADIX = 16
+private const val HEX_LETTER_BASE = 10
+private const val ESCAPE_LEN = 3
+
+/**
+ * OTLP header lists use the W3C Baggage format, whose keys and values are percent-encoded: the usual
+ * `Authorization=Basic%20<token>` must reach the collector as `Basic <token>`. A `%` not followed by two hex
+ * digits stays as written, so a header spelled without encoding keeps working.
+ */
+internal fun percentDecode(s: String): String {
+    if ('%' !in s) return s
+
+    fun hex(c: Byte): Int =
+        when (c.toInt().toChar()) {
+            in '0'..'9' -> c - '0'.code.toByte()
+            in 'a'..'f' -> c - 'a'.code.toByte() + HEX_LETTER_BASE
+            in 'A'..'F' -> c - 'A'.code.toByte() + HEX_LETTER_BASE
+            else -> -1
+        }
+    val src = s.encodeToByteArray()
+    val out = ByteArray(src.size)
+    var n = 0
+    var i = 0
+    while (i < src.size) {
+        val hi = if (src[i] == '%'.code.toByte() && i + 2 < src.size) hex(src[i + 1]) else -1
+        val lo = if (hi >= 0) hex(src[i + 2]) else -1
+        if (lo >= 0) {
+            out[n++] = (hi * HEX_RADIX + lo).toByte()
+            i += ESCAPE_LEN
+        } else {
+            out[n++] = src[i++]
+        }
+    }
+    return out.copyOf(n).decodeToString()
 }
 
 @Serializable data class Plugins(
