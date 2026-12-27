@@ -105,6 +105,22 @@ class ConfigTest {
         assertEquals(listOf("signoz-ingestion-key" to "k"), e2.headers)
     }
 
+    /** OTLP headers are W3C Baggage: `Basic%20…` must reach the collector as `Basic …`, or every export gets a 401. */
+    @Test fun otelHeadersArePercentDecoded() {
+        val env = { k: String ->
+            when (k) {
+                "OTEL_EXPORTER_OTLP_ENDPOINT" -> "https://otlp.example"
+                "OTEL_EXPORTER_OTLP_HEADERS" -> "Authorization=Basic%20dXNlcjpwdw%3D%3D, x%2Dteam=caf%C3%A9"
+                else -> null
+            }
+        }
+        val e = Otel().resolveWith(env)!!
+        assertEquals(listOf("Authorization" to "Basic dXNlcjpwdw==", "x-team" to "café"), e.headers)
+        // A `%` that starts no escape is kept as written.
+        assertEquals("100% sure %zz %4", percentDecode("100% sure %zz %4"))
+        assertEquals("plain", percentDecode("plain"))
+    }
+
     @Test fun defaultTomlIsTheDefaults() {
         for ((n, line) in DEFAULT_TOML.lines().withIndex()) {
             val t = line.trim()
