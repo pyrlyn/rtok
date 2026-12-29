@@ -78,7 +78,7 @@ command without `rtok run`) is the off switch, as for the other formatters. Test
   `rust_trace` is the golden fixture's own command stem.
 - `cat <code file>` uses the `[cat]` rule instead of a tree-sitter outline, and the re-read delta for
   `cat` is skipped.
-- Windows-only paths (cmd.exe raw args, PowerShell runs) exist as pure functions only; no Windows
-  target is built.
+- Windows-only paths (cmd.exe raw args, PowerShell runs) are unit-tested as pure functions; Windows CI
+  checks only a plain `rtok run -- echo` on the built `rtok.exe`.
 - The spinner is a simple stderr spinner drawn from the capture loop; parsed progress bars are not
   drawn.

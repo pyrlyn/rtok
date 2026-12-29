@@ -16,5 +16,5 @@ started under other config is not reused. Frames follow the hook protocol docume
 `expandWith` resolves `~/.rtok/…` to `RTOK_HOME` and `~/…` to the user home.
 **Enable / disable.** Deadline: `RTOK_HOOK_DEADLINE_MS` (default 3000). Resident server side lands with `src/hooks`.
 **Test.** `./gradlew :rtok-hook:macosArm64Test`.
-**Limitations.** Unix sockets only (no Windows named pipe yet); `sockaddr_un` is laid out by hand for
+**Limitations.** Unix sockets, or an owner-only named pipe on Windows; `sockaddr_un` is laid out by hand for
 Darwin/Linux because the posix klib does not expose it. No socket round-trip test yet.

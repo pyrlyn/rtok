@@ -8,7 +8,7 @@ tags:
 # Install RTOK with mise
 
 Use a recent [mise](https://mise.jdx.dev/) and the public GitHub release backend. The
-published archives support Apple Silicon macOS and x86-64 Linux. No central mise
+published archives support Apple Silicon macOS, x86-64 Linux and, after 0.20.1, x86-64 Windows. No central mise
 registry entry or GitHub token is needed.
 
 ## Add RTOK to a project
@@ -23,7 +23,7 @@ mise exec -- rtok --version
 
 The per-platform patterns select the correct archive for each supported OS and
 architecture. Do not omit them: automatic selection may pick a different platform's
-archive. Use `version = "0.20.0"` to pin this release. With `version = "latest"`,
+archive. Use `version = "0.20.1"` to pin this release. With `version = "latest"`,
 mise discovers future stable GitHub releases without a separate registry update,
 subject to mise's minimum release-age policy. If the project commits a mise lockfile,
 use `mise lock --bump --platform linux-x64,macos-arm64` to refresh it deliberately.
@@ -34,9 +34,9 @@ Run only the line for your platform in the target project:
 
 ```sh
 # macOS / Apple Silicon
-mise use 'github:pyrlyn/rtok[asset_pattern=rtok-v0.20.0-macosArm64.tar.gz]@0.20.0'
+mise use 'github:pyrlyn/rtok[asset_pattern=rtok-v0.20.1-macosArm64.tar.gz]@0.20.1'
 # Linux / x86-64
-mise use 'github:pyrlyn/rtok[asset_pattern=rtok-v0.20.0-linuxX64.tar.gz]@0.20.0'
+mise use 'github:pyrlyn/rtok[asset_pattern=rtok-v0.20.1-linuxX64.tar.gz]@0.20.1'
 mise exec -- rtok --version
 ```
 

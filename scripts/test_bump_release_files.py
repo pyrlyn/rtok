@@ -12,7 +12,9 @@ import unittest
 ROOT = Path(__file__).resolve().parent.parent
 VERSION_FILE = Path("rtok/src/commonMain/kotlin/rtok/Version.kt")
 PARITY_TEST = Path("rtok/src/nativeTest/kotlin/rtok/agents/PluginManifestsTest.kt")
-bump = runpy.run_path(str(ROOT / "scripts/ci/bump-release-files.py"))["bump"]
+SCRIPT = runpy.run_path(str(ROOT / "scripts/ci/bump-release-files.py"))
+bump = SCRIPT["bump"]
+PINNED_DOCS = SCRIPT["PINNED_DOCS"]
 
 
 class ReleaseFileBumpTest(unittest.TestCase):
@@ -52,6 +54,44 @@ class ReleaseFileBumpTest(unittest.TestCase):
         for rel, original in self.before.items():
             if self.plugins / rel != path:
                 self.assertEqual(original, (self.plugins / rel).read_bytes())
+
+    def copy_docs(self):
+        docs = [self.scratch / p for p in PINNED_DOCS]
+        for source, copy in zip(PINNED_DOCS, docs):
+            copy.parent.mkdir(exist_ok=True)
+            shutil.copy2(ROOT / source, copy)
+        return docs
+
+    def test_stable_release_moves_every_pinned_install_command(self):
+        docs = self.copy_docs()
+        bump(self.version_file, self.plugins, "42.20.0", docs)
+        for doc in docs:
+            with self.subTest(doc=doc.name):
+                text = doc.read_text(encoding="utf-8")
+                pins = re.findall(r"rtok-v([^\]\s]+?)-(?:macosArm64|linuxX64|mingwX64)\.tar\.gz\]@([^\s'`]+)", text)
+                self.assertTrue(pins)
+                self.assertEqual({("42.20.0", "42.20.0")}, set(pins))
+                self.assertRegex(text, r'(to pin version |version = ")42\.20\.0')
+
+    def test_prerelease_keeps_the_stable_install_commands(self):
+        docs = self.copy_docs()
+        before = [d.read_bytes() for d in docs]
+        bump(self.version_file, self.plugins, "42.20.1-alpha.1", docs)
+        self.assertEqual(before, [d.read_bytes() for d in docs])
+
+    def test_a_doc_without_a_pin_fails_before_any_update(self):
+        docs = self.copy_docs()
+        docs[1].write_text("# no pins here\n", encoding="utf-8")
+        version_before = self.version_file.read_bytes()
+        with self.assertRaisesRegex(ValueError, "no pinned install command"):
+            bump(self.version_file, self.plugins, "42.20.0", docs)
+        self.assertEqual(version_before, self.version_file.read_bytes())
+
+    def test_the_release_patch_carries_every_file_the_bump_changes(self):
+        workflow = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
+        paths = re.search(r"git diff --binary -- (.+) > ", workflow)[1].split()
+        for doc in PINNED_DOCS:
+            self.assertIn(doc.as_posix(), paths)
 
 
 if __name__ == "__main__":

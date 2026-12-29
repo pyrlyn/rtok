@@ -92,7 +92,7 @@ jobs:
           mv "$RUNNER_TEMP/CHANGELOG.md" CHANGELOG.md
           # A visible patch preserves all files under hidden plugin paths in the artifact.
           mkdir -p "$RUNNER_TEMP/bump"
-          git diff --binary -- CHANGELOG.md "$VERSION_FILE" plugins > "$RUNNER_TEMP/bump/bump.patch"
+          git diff --binary -- CHANGELOG.md README.md docs/mise-install.md "$VERSION_FILE" plugins > "$RUNNER_TEMP/bump/bump.patch"
           test -s "$RUNNER_TEMP/bump/bump.patch"
           git diff --stat
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -141,7 +141,7 @@ jobs:
         run: git apply "$RUNNER_TEMP/bump/bump.patch"
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
-          version: "2026.12.8"
+          version: "2026.12.15"
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           cache-read-only: "true"
@@ -209,7 +209,7 @@ jobs:
         run: git apply "$RUNNER_TEMP/bump/bump.patch"
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
-          version: "2026.12.8"
+          version: "2026.12.15"
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           cache-read-only: "true"

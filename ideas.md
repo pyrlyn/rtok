@@ -38,4 +38,4 @@ An idea the creator approved keeps its row, marked **Promoted to T<n>**; the tas
 | I-8 | docs | **Withdrawn.** The old per-file status table is no longer kept. | — |
 | I-9 | docs | **Promoted to T3.** Bring `README.md` up to date: the TUI and web UI are no longer excluded, and fixed items were still listed as open. | Before T3, `README.md` said TUI and web UI were excluded, but `libs/tui` and `rtok-web*` modules exist; items fixed by #246, #248 and #249 were still listed as open. |
 | I-10 | plan layout | **Promoted to T3.** Move open work into `roadmap.md` and `plan/<id>/task.md` folders, and move `docs/toolchain.md` to the project root, as the workspace layout requires. | Before T3 the repo root had no `plan/`, `roadmap.md` or `toolchain.md`. |
-| I-11 | targets | Windows `mingwX64` target. Easier after I-5 and I-6: `pyrlyn.kit:fs` already supports Win32. | The Windows `mingwX64` target is absent. |
+| I-11 | targets | **Done.** Windows `mingwX64` target. | #386 builds and checks a native `rtok.exe` in CI; the release workflow packages it. |
