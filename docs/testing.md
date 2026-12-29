@@ -152,3 +152,11 @@ LIMA_VM=rtok-linux LIMA_MOUNT=~/lima-rtok scripts/lima-test.sh            # all 
 ```
 
 Results land in the `build/lima-results/` directory created by `scripts/lima-test.sh`.
+
+## MCP restart end-to-end checks
+
+The `mcp -- <server> wrapper` tests in `rtok-e2e/src/nativeTest/kotlin/rtok/e2e/CliE2eSpec.kt`
+wait for markers from the test server before sending the next request and before closing the client.
+One case delays server startup by 1.5 seconds to cover slow runners. If a marker never appears, the
+wait stops after 10 seconds and the test fails with the captured output. Run the suite with
+`mise exec -- ./gradlew e2eTest`.
