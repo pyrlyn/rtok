@@ -58,6 +58,27 @@ function Invoke-Exe {
     }
 }
 
+# A host may wait for the process to exit and only then read its stdout. Output that fits the pipe
+# buffer must not keep the process alive.
+function Assert-ExitsBeforeRead {
+    param([string]$File, [string]$ArgumentLine, [string]$Expected)
+    $psi = New-Object System.Diagnostics.ProcessStartInfo
+    $psi.FileName = $File
+    $psi.Arguments = $ArgumentLine
+    $psi.UseShellExecute = $false
+    $psi.CreateNoWindow = $true
+    $psi.RedirectStandardOutput = $true
+    $p = [System.Diagnostics.Process]::Start($psi)
+    try {
+        $exited = $p.WaitForExit(30000)
+        if (-not $exited) { $p.Kill() }
+        Assert-True $exited "rtok.exe $ArgumentLine exits before its stdout is read"
+        Assert-True ($p.StandardOutput.ReadToEnd() -match $Expected) "rtok.exe $ArgumentLine left its whole output in the pipe"
+    } finally {
+        $p.Dispose()
+    }
+}
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $fullExe = (Resolve-Path -LiteralPath $ExePath).Path
 
@@ -102,6 +123,9 @@ try {
 
     $runRes = Invoke-Exe -File $fullExe -Arguments @('run', '--', 'echo', 'rtok-win-ok')
     Assert-True ($runRes.ExitCode -eq 0 -and $runRes.Stdout -match 'rtok-win-ok') "rtok.exe run executed child process (exit $($runRes.ExitCode), stdout: $($runRes.Stdout.Trim()), stderr: $($runRes.Stderr.Trim()))"
+
+    Assert-ExitsBeforeRead $fullExe '--version' '^rtok [0-9]'
+    Assert-ExitsBeforeRead $fullExe 'run -- echo rtok-win-late' 'rtok-win-late'
 
     $dbFiles = @(Get-ChildItem -LiteralPath $homeDir -Recurse -Filter '*.db' -File -ErrorAction SilentlyContinue)
     Assert-True ($dbFiles.Count -ge 1) "SQLite DB file created under RTOK_HOME ($($dbFiles.Name -join ', '))"

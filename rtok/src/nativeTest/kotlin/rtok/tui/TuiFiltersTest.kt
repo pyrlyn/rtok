@@ -93,6 +93,18 @@ class TuiFiltersTest {
         assertEquals(Effect.QUIT, a.key(Key.char("q")), "closed, q quits again")
     }
 
+    @Test fun backspaceRemovesAWholeEmojiOrAccentedLetter() {
+        val f = LineFilter()
+        listOf("/", "a", "\uD83D\uDE00", "e\u0301").forEach { f.key(Key.char(it)) }
+        f.key(Key.Backspace)
+        assertEquals("a\uD83D\uDE00", f.text, "the letter goes with its accent")
+        f.key(Key.Backspace)
+        assertEquals("a", f.text, "half a surrogate pair is not text")
+        repeat(2) { f.key(Key.Backspace) }
+        assertEquals("", f.text)
+        assertTrue(f.typing)
+    }
+
     @Test fun eOpensTheArchivePaneAndSlashFiltersIt() {
         val dir = tmpDir("tui-expand")
         val cfg = Config.loadFrom(dir).also { it.home = dir }

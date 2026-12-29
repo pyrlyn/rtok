@@ -40,9 +40,9 @@ actual fun isTty(fd: Int): Boolean {
         }
 }
 
+/** C stdio only, as on POSIX: FlushFileBuffers on a pipe never returns for a host that reads after we exit. */
 actual fun flushStdout() {
-    val h = GetStdHandle(STD_OUTPUT_HANDLE)
-    if (h != null && h != INVALID_HANDLE_VALUE) FlushFileBuffers(h)
+    platform.posix.fflush(null)
 }
 
 actual fun writeStdout(bytes: ByteArray) {
