@@ -260,7 +260,9 @@ class CliE2eSpec :
             test("a server that crashes under a connected client is restarted and handed the client's handshake") {
                 Sandbox("mcp-wrap-restart").use { s ->
                     val wrap = s.wrap(crashing(firstToolCall, silent = true), "restart_interval_ms = 50")
-                    s.shell("{ ${print(initialize, initialized, call(2))}; sleep 1; ${print(call(3))}; } | $wrap").also {
+                    // Stays connected past the crash however slowly the server starts: a client that hung up gets no restart.
+                    val feed = "${print(initialize, initialized, call(2))}; ${until(s.mark())}; sleep 0.2; ${print(call(3))}; sleep 1"
+                    s.shell("{ $feed; } | $wrap").also {
                         it.code shouldBe 0
                         it.out.lines().filter(String::isNotEmpty) shouldBe
                             listOf(
