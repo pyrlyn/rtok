@@ -99,7 +99,8 @@ actual fun tryWriteFd(
     val h = winStdHandle(fd) ?: return false
     var okAll = true
     if (bytes.isNotEmpty()) {
-        if (fd == 1) FlushFileBuffers(h)
+        // Order after C stdio, as on POSIX. FlushFileBuffers would wait until a pipe reader has read everything.
+        platform.posix.fflush(null)
         var off = 0
         memScoped {
             val put = alloc<DWORDVar>()
