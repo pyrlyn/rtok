@@ -112,7 +112,8 @@ generated only on request with `./gradlew dokkaGenerate` ([API docs](api-docs.md
 
 1. `check_yaml_consistency` (`mise run ci:check`).
 2. `linux`: `mise run ci:konan-bootstrap`, then `mise run ci:test-linux`.
-3. `macos` (`mise run ci:test-macos`) and `windows` (`mise run test-scripts`), after `linux`.
+3. `macos` (`mise run ci:test-macos`) and `windows` (library tests, `rtok.exe` checks, installers,
+   `mise run test-scripts`), after `linux`.
 4. `gate`, which succeeds only when the three platform jobs did.
 
 A failed job stops the rest of the run. A pull request starts CI once, when it is opened or marked
@@ -146,8 +147,9 @@ simulate a real TCP connection deadline.
 
 [`.github/workflows/release.yml`](../.github/workflows/release.yml) is generated from
 [`ci/cue/release.cue`](../ci/cue/release.cue) with `mise run ci:gen` and is
-started by hand (`workflow_dispatch`). It computes the next version, updates `Version.kt`, the shipped plugin stamps and manifests, and `CHANGELOG.md`, runs
-the tests, links the release binary for `macosArm64` and `linuxX64`, smoke-tests it, and packages
+started by hand (`workflow_dispatch`). It computes the next version, updates `Version.kt`, the shipped plugin stamps and manifests, `CHANGELOG.md` and, for a
+stable release, the pinned install commands in `README.md` and [the mise guide](mise-install.md), runs the tests,
+links the release binary for `macosArm64`, `linuxX64` and `mingwX64`, smoke-tests it, and packages
 `rtok-<tag>-<target>.tar.gz` (the binary, `README.md`, `CHANGELOG.md`, `plugins/`, `skills/`) with a
 SHA-256 file. The Linux x86-64 build also ships `.deb` and `.rpm` assets from the same
 staged binary, plugins and skills. [The package script](../scripts/ci/package-linux.sh)

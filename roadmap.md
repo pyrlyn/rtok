@@ -12,7 +12,7 @@ Work the creator approved that is not in `plan/` yet. Unapproved ideas live in [
 - `rtok doctor`.
 - Worktree removal in junk.
 - continue and goose hosts (a YAML library decision is needed first).
-- Windows `mingwX64` target (absent).
+- Windows: run the full `:rtok` test suite on `mingwX64`; CI covers the libraries and the built `rtok.exe`.
 
 ## Linux hardening (P3)
 

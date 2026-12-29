@@ -43,8 +43,10 @@ truth for the version in the tree.
 - The CLI has 32 top-level commands, two of them deprecated spellings (`setup`, `dashboard`); the
   list is in [usage](Usage.md#commands).
 - Built and tested targets: `macosArm64` (the local host target) and `linuxX64`; `linuxArm64` is
-  cross-built and run in a Lima VM ([testing](testing.md#linux)). The release workflow packages
-  `macosArm64` and `linuxX64`. Windows runs script checks only; there is no native Windows release.
+  cross-built and run in a Lima VM ([testing](testing.md#linux)). `mingwX64` builds a native Windows
+  `rtok.exe`: Windows CI runs its library tests and checks the executable end to end, not the full
+  suite. The release workflow packages `macosArm64`, `linuxX64` (also as `.deb` and `.rpm`) and
+  `mingwX64`; releases up to 0.20.1 have no Windows archive.
 - The web UI and the TUI read one shared operator model. [web.md](web.md) lists which steps of that
   work are done and which are in progress. The TUI runs on
   [Tessera](web.md#the-terminal-ui-on-tessera).
@@ -52,8 +54,7 @@ truth for the version in the tree.
 
 ## Planned, not done
 
-Native Windows (`mingwX64`) binaries, universal host skill sync and Linux
-hardening remain tracked in the [roadmap](../roadmap.md). The implemented
+Universal host skill sync and Linux hardening remain tracked in the [roadmap](../roadmap.md). The implemented
 `rtok doctor`, task, worktree, batch, demon and bench commands are described
 in [operator workflows](operator-workflows.md); support varies by host and surface. Tasks that were claimed live in [`plan/`](../plan/README.md); unapproved ideas are
 in [ideas.md](../ideas.md).

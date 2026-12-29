@@ -49,10 +49,10 @@ Job order:
 1. `check_yaml_consistency` (`mise run ci:check`: CUE vet, regenerate, fail on a diff; Linux).
 2. `linux` (`ubuntu-latest`): prepares the Kotlin/Native toolchain, then
    `linuxX64Test cliTest e2eTest` with `-Prtok.allTargets=true`. This job is the platform gate.
-3. `macos` (`macos-15`) and `windows` (`windows-latest`) start only after `linux` is green, and
+3. `macos` (`macos-26`) and `windows` (`windows-latest`) start only after `linux` is green, and
    run in parallel. macOS runs `macosArm64Test cliTest e2eTest` (this is also the lint job).
-   Windows runs `mise run test-scripts` (`python3 -m unittest discover -s scripts`). The product
-   has no `mingwX64` target yet, so the Kotlin/Native suite cannot run on Windows.
+   Windows runs the `mingwX64` library tests, builds `rtok.exe` and checks it end to end
+   (`scripts/ci/verify-windows-exe.ps1`), then runs the installer checks and `mise run test-scripts`.
 4. `pipeline / gate` succeeds only when `linux`, `macos` and `windows` all succeeded.
 
 A failed job stops the rest. A pull request starts CI once, when it is opened or marked ready for

@@ -8,11 +8,10 @@ tags:
 # Install RTOK on Windows
 
 These launchers install the latest stable native Windows x64 build from
-[GitHub Releases](https://github.com/pyrlyn/rtok/releases). The latest release
-does not necessarily include a Windows archive. If it does not, both entry
+[GitHub Releases](https://github.com/pyrlyn/rtok/releases). Releases up to
+0.20.1 have no Windows archive. If the latest release has none, both entry
 points exit nonzero without downloading an asset, replacing your binary or
-changing PATH. A Windows installer is not evidence that a Windows build has
-been released.
+changing PATH.
 
 Keep the two files together when using the Command Prompt launcher.
 Run from the repository root or adapt the script path to the download location:

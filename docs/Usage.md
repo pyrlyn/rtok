@@ -16,7 +16,7 @@ tags:
 - **From a [GitHub release](https://github.com/pyrlyn/rtok/releases)**: check the archive against
   `SHA256SUMS`. The archive `rtok-<tag>-<target>.tar.gz` holds the binary, host packages in
   `plugins/` and skills in `skills/` (see [build](Build.md#release)). Releases target Apple
-  Silicon macOS and x86-64 Linux. Windows CI runs script checks, not a native binary.
+  Silicon macOS, x86-64 Linux and, after 0.20.1, x86-64 Windows ([Windows guide](install-windows.md)).
 - **From source**: `mise install`, then `mise run release`; the binary is
   `rtok/build/bin/macosArm64/releaseExecutable/rtok.kexe` ([build](Build.md)).
 
