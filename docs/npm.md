@@ -7,12 +7,12 @@ tags:
 
 # npm packages
 
-rtok releases are published to npm, so the native binary can be installed with:
+rtok releases after 0.20.1 are published to npm, so the native binary can be installed with:
 
-`sh
+```sh
 npm i -g rtok
 rtok --version
-`
+```
 
 ## How it works
 
@@ -38,20 +38,18 @@ The Python script `scripts/ci/npm-packages.py` copies the templates, writes the 
 version into every `package.json` (and into the `optionalDependencies` of `rtok`) and
 copies each binary out of the release archive `rtok-v<version>-<target>.tar.gz`.
 
-In the `release` workflow, the `npm` job runs after the `build` jobs produced the
-archives and the `release` job staged the draft GitHub release. It checks that the draft
-release exists, stages the packages, checks on Linux that the installed launcher prints
-`rtok <version>`, and publishes the platform packages first and `rtok` last, each with
-`npm publish --provenance --access public` and the `NPM_TOKEN` secret. A release
-workflow dry run (`dry-run: true`, the default) or a failed release publishes nothing.
+The `release` workflow only stages a draft GitHub release and never touches npm. When the
+draft is published by hand after review, the `npm publish` workflow
+(`.github/workflows/npm-publish.yml`) starts. It downloads the archives of that release and
+checks them against `SHA256SUMS`, stages the packages, checks on Linux that the installed
+launcher prints `rtok <version>`, and publishes the platform packages first and `rtok` last,
+each with `npm publish --provenance --access public` and the `NPM_TOKEN` secret. A version
+published to npm can never be reused, so a draft that is discarded leaves nothing there.
 
 A package whose version is already on npm is skipped, so re-running the job is safe.
 Stable versions are published under the `latest` dist-tag; prereleases such as
 `0.21.0-alpha.1` go under `next`, so `npm i -g rtok` keeps installing the latest stable
 release.
-
-Note that the release workflow stages a draft GitHub release, which is published by hand
-after review. The npm packages are published when the draft is staged.
 
 ## Enable and disable
 
@@ -59,30 +57,32 @@ Publishing is enabled when this change is merged; there is no flag to set. It ne
 organization secret `NPM_TOKEN`, which is visible to this repository, with publish rights
 for `rtok` and the platform packages.
 
-To disable it, remove the `npm` job from `ci/cue/release.cue` and regenerate the
-workflows with `mise run ci:gen`. A release whose `npm` job is skipped or fails still
-keeps its draft GitHub release; fix the cause and publish the packages by re-running the
-failed job, which skips versions that are already on npm.
+To disable it, remove `npm-publish` from `ci/cue/npm.cue`, delete
+`.github/workflows/npm-publish.yml` and regenerate the workflows with `mise run ci:gen`.
+
+If the workflow fails, the GitHub release stays published. Fix the cause, then re-run the
+failed job or start `npm publish` by hand with the release tag; versions that are already on
+npm are skipped, and a tag without a published release is refused.
 
 ## Test
 
 Unit tests of the staging and publishing logic:
 
-`sh
+```sh
 python3 -m unittest scripts/test_npm_packages.py
-`
+```
 
 Local dry run with the archives of a release (no publishing, no token needed):
 
-`sh
+```sh
 gh release download v0.20.1 --pattern 'rtok-*.tar.gz' --dir /tmp/rtok-dist
 python3 scripts/ci/npm-packages.py stage --dist /tmp/rtok-dist --version v0.20.1 --out /tmp/rtok-npm --stub-missing
 python3 scripts/ci/npm-packages.py smoke --packages /tmp/rtok-npm
 python3 scripts/ci/npm-packages.py publish --packages /tmp/rtok-npm --dry-run
-`
+```
 
 `--stub-missing` is only for dry runs: v0.20.1 has no Windows archive, so the dry run
-uses a placeholder `rtok.exe`. The release job never uses it and fails if an archive is
+uses a placeholder `rtok.exe`. The `npm publish` workflow never uses it and fails if an archive is
 missing.
 
 On every pull request and on manual dispatch, the `npm dry run` workflow
@@ -100,5 +100,3 @@ four packages.
 - Installing with `--omit=optional` or `--no-optional` skips the platform package, and
   the launcher then reports that the binary is missing.
 - npm provenance requires the workflow to run in GitHub Actions with `id-token: write`.
-- The packages are published when the draft GitHub release is staged, before it is
-  published by hand.

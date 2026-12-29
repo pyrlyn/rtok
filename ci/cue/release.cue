@@ -15,8 +15,6 @@ import (
 //   release -> only if everything above is green, under the
 //              `release` environment: commits the bump on a release/<tag> branch, pushes
 //              a tag for legacy prereleases, stages a DRAFT release, opens a PR for the bump
-//   npm     -> after the draft release exists: publish the binaries to npm as rtok and
-//              one package per platform, with the release version (docs/npm.md)
 //
 // A red verify or build stops the run before the `release` job; nothing is tagged or published.
 // `dry-run: true` (default) stops after build.
@@ -358,66 +356,6 @@ workflows: release: {
 					  --body "CLI version, plugin manifests and changelog for draft release $TAG." \\
 					  || echo "::warning title=release::Actions may not open PRs here; open one by hand: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$branch"
 					echo "Draft release $TAG created; publish it by hand after review." >> "$GITHUB_STEP_SUMMARY"
-
-					"""
-			}]
-		}
-		// npm packages with the release binaries (docs/npm.md). Runs only after the `release`
-		// job staged the draft GitHub release; a dry run or a failed release publishes nothing.
-		npm: {
-			"runs-on": "ubuntu-latest"
-			needs: [
-				"checks",
-				"build",
-				"release",
-			]
-			if: "${{ !inputs.dry-run && needs.release.result == 'success' && needs.build.result == 'success' }}"
-			permissions: {
-				contents:   "read"
-				"id-token": "write"
-			}
-			"timeout-minutes": 20
-			env: TAG: "${{ needs.checks.outputs.tag }}"
-			steps: [{
-				uses: shared.#Actions.checkout.ref
-				with: "persist-credentials": "false"
-			}, {
-				uses: shared.#Actions.downloadArtifact.ref
-				with: {
-					pattern:          "release-*"
-					path:             "dist"
-					"merge-multiple": "true"
-				}
-			}, {
-				uses: shared.#Actions.setupNode.ref
-				with: {
-					"node-version": "24"
-					"registry-url": "https://registry.npmjs.org"
-				}
-			}, {
-				name: "Check that the draft GitHub release exists"
-				env: GH_TOKEN: "${{ github.token }}"
-				run: """
-					gh release view "$TAG" --json isDraft,assets --jq '"draft=\\(.isDraft) assets=\\([.assets[].name] | join(","))"'
-
-					"""
-			}, {
-				name: "Stage npm packages"
-				run: """
-					python3 scripts/ci/npm-packages.py stage --dist dist --version "$TAG" --out "$RUNNER_TEMP/npm"
-
-					"""
-			}, {
-				name: "Check the launcher on Linux"
-				run: """
-					python3 scripts/ci/npm-packages.py smoke --packages "$RUNNER_TEMP/npm"
-
-					"""
-			}, {
-				name: "Publish to npm"
-				env: NODE_AUTH_TOKEN: "${{ secrets.NPM_TOKEN }}"
-				run: """
-					python3 scripts/ci/npm-packages.py publish --packages "$RUNNER_TEMP/npm"
 
 					"""
 			}]

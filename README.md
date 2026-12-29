@@ -17,7 +17,7 @@ npm i -g rtok
 rtok --version
 ```
 
-See the [npm guide](docs/npm.md) for supported platforms and how the packages are published.
+Releases after 0.20.1 are on npm. See the [npm guide](docs/npm.md) for supported platforms and how the packages are published.
 
 ### Homebrew (Apple Silicon macOS and Linux x86-64)
 

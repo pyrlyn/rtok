@@ -83,6 +83,16 @@ class NpmPackagesTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "invalid release version"):
             npm_packages["normalize_version"]("latest")
 
+    def test_only_a_published_github_release_reaches_npm(self):
+        workflows = Path(__file__).resolve().parents[1] / ".github" / "workflows"
+        real = "npm-packages.py publish --packages \"$RUNNER_TEMP/npm\"\n"
+        publishing = [path for path in sorted(workflows.glob("*.yml")) if real in path.read_text(encoding="utf-8")]
+        self.assertEqual(["npm-publish.yml"], [path.name for path in publishing])
+        text = publishing[0].read_text(encoding="utf-8")
+        self.assertIn('"on":\n  release:\n    types:\n      - published\n  workflow_dispatch:', text)
+        self.assertLess(text.index("--jq .draft"), text.index(real))
+        self.assertNotIn("--stub-missing", text)
+
     def test_publish_order_and_skip_existing(self):
         self.release()
         npm_packages["stage"](self.dist, "0.21.0", self.out)
