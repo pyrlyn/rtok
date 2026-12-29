@@ -1,5 +1,6 @@
 package rtok.e2e
 
+import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -257,11 +258,36 @@ class CliE2eSpec :
                 writeString("$home/config.toml", "[mcp]\n$mcp\n")
                 return listOf(RTOK, "mcp", "--", "python3", "$root/srv.py", mark(), "$root/methods.log").joinToString(" ") { q(it) }
             }
-            test("a server that crashes under a connected client is restarted and handed the client's handshake") {
-                Sandbox("mcp-wrap-restart").use { s ->
-                    val wrap = s.wrap(crashing(firstToolCall, silent = true), "restart_interval_ms = 50")
-                    s.shell("{ ${print(initialize, initialized, call(2))}; sleep 1; ${print(call(3))}; } | $wrap").also {
-                        it.code shouldBe 0
+
+            fun runCrashRestart(delayed: Boolean) {
+                Sandbox(if (delayed) "mcp-wrap-restart-slow" else "mcp-wrap-restart").use { s ->
+                    val ready = "${s.root}/restart-ready"
+                    val done = "${s.root}/restart-done"
+                    val base = crashing(firstToolCall, silent = true)
+                    val logged = "    if 'method' not in m: continue\n"
+                    val output = "        print(json.dumps({'jsonrpc':'2.0','id':m['id'],'result':{}}),flush=True)\n"
+                    check(base.contains(logged) && base.contains(output))
+                    val script =
+                        (if (delayed) "import time\ntime.sleep(1.5)\n" else "") +
+                            base
+                                .replace(
+                                    logged,
+                                    "    if m.get('method')=='notifications/initialized' and os.path.exists(mark):\n" +
+                                        "        open('$ready','w').close()\n" +
+                                        logged,
+                                ).replace(
+                                    output,
+                                    output + "        if m['id']==3: open('$done','w').close()\n",
+                                )
+                    val wrap = s.wrap(script, "restart_interval_ms = 50")
+                    // Keep the client connected until the restarted server is ready and has answered,
+                    // rather than assuming that a fixed sleep is long enough on a slow runner.
+                    val feed =
+                        "${print(initialize, initialized, call(2))}; ${until(ready)}; ${print(call(3))}; ${until(done)}"
+                    s.shell("{ $feed; } | $wrap").also {
+                        withClue("stdout: ${it.out}\nstderr: ${it.err}\n") {
+                            it.code shouldBe 0
+                        }
                         it.out.lines().filter(String::isNotEmpty) shouldBe
                             listOf(
                                 answer(1),
@@ -272,6 +298,12 @@ class CliE2eSpec :
                     }
                     s.methods() shouldBe listOf("initialize", "notifications/initialized", "tools/call", "initialize", "notifications/initialized", "tools/call")
                 }
+            }
+            test("a server that crashes under a connected client is restarted and handed the client's handshake") {
+                runCrashRestart(delayed = false)
+            }
+            test("the restart check waits for a slow server instead of closing the client after a fixed time") {
+                runCrashRestart(delayed = true)
             }
             test("frames the client writes while the server is down reach the new server once, after the handshake") {
                 Sandbox("mcp-wrap-held").use { s ->
