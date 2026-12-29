@@ -163,6 +163,7 @@ current cycle when the version in the tree is already tagged. After tests and bu
 the release job commits the bump on a release branch and stages a draft. A stable draft
 targets the exact release commit; publishing it creates the tag. Prereleases keep their
 existing flow and create the tag before staging the draft.
+Publishing either draft also publishes the [npm packages](npm.md).
 
 Before publishing, check the draft's target, archive checksums and contents, and confirm the
 tag is still unused for a stable release. If staging was interrupted, rerun the same checked

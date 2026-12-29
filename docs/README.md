@@ -11,6 +11,7 @@ tags:
 
 - [Install with mise](mise-install.md)
 - [Install on Windows](install-windows.md)
+- [npm packages](npm.md)
 
 ## Build and develop
 
