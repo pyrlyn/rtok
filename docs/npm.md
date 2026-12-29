@@ -72,6 +72,10 @@ Unit tests of the staging and publishing logic:
 python3 -m unittest scripts/test_npm_packages.py
 ```
 
+The tests run on Linux, macOS and Windows. On every platform they check that staging
+requests mode 0755 for each binary; on Linux and macOS they also check the resulting
+file permissions. Windows has no POSIX execute bits for extensionless files.
+
 Local dry run with the archives of a release (no publishing, no token needed):
 
 ```sh

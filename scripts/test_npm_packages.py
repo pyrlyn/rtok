@@ -2,6 +2,8 @@
 
 import io
 import json
+import os
+import stat
 from pathlib import Path
 import runpy
 import tarfile
@@ -53,9 +55,33 @@ class NpmPackagesTest(unittest.TestCase):
         self.assertEqual(b"mac", (self.out / "darwin-arm64/bin/rtok").read_bytes())
         self.assertEqual(b"linux", (self.out / "linux-x64/bin/rtok").read_bytes())
         self.assertEqual(b"windows", (self.out / "win32-x64/bin/rtok.exe").read_bytes())
-        self.assertTrue((self.out / "linux-x64/bin/rtok").stat().st_mode & 0o111)
+        # Windows does not store POSIX execute bits for extensionless files.
+        if os.name == "posix":
+            expected_execute = stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH
+            for platform_dir in ("darwin-arm64", "linux-x64", "win32-x64"):
+                binary = "rtok.exe" if platform_dir == "win32-x64" else "rtok"
+                mode = (self.out / platform_dir / "bin" / binary).stat().st_mode
+                self.assertEqual(expected_execute, mode & expected_execute)
         self.assertEqual(["glibc"], self.package("linux-x64")["libc"])
         self.assertEqual(["win32"], self.package("win32-x64")["os"])
+
+    def test_stage_requests_executable_mode_for_every_binary(self):
+        self.release()
+        calls = []
+        original = Path.chmod
+
+        def record(path, mode, *args, **kwargs):
+            calls.append((path, mode))
+            return original(path, mode, *args, **kwargs)
+
+        with mock.patch.object(Path, "chmod", record):
+            npm_packages["stage"](self.dist, "v0.21.0", self.out)
+        expected_mode = stat.S_IRWXU | stat.S_IRGRP | stat.S_IXGRP | stat.S_IROTH | stat.S_IXOTH
+        self.assertEqual([
+            (self.out / "darwin-arm64/bin/rtok", expected_mode),
+            (self.out / "linux-x64/bin/rtok", expected_mode),
+            (self.out / "win32-x64/bin/rtok.exe", expected_mode),
+        ], calls)
 
     def test_templates_keep_placeholder_version(self):
         templates = Path(__file__).resolve().parents[1] / "npm"
