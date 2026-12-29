@@ -1,5 +1,7 @@
 <h1><picture><source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg"><img src="assets/logo.svg" width="32" height="32" align="absmiddle" alt=""></picture> rtok</h1>
 
+Installation steps for the latest stable release are in [docs/Status.md](docs/Status.md).
+
 Token-reduction CLI for AI coding agents, written in Kotlin Multiplatform / Kotlin/Native.
 
 rtok sits between coding agents and their tools: it installs host hooks, can run as an MCP server,

@@ -1,5 +1,6 @@
 """Run the release bump on the real shipped plugin tree without changing it."""
 
+from datetime import date
 import json
 from pathlib import Path
 import re
@@ -72,6 +73,26 @@ class ReleaseFileBumpTest(unittest.TestCase):
                 self.assertTrue(pins)
                 self.assertEqual({("42.20.0", "42.20.0")}, set(pins))
                 self.assertRegex(text, r'(to pin version |version = ")42\.20\.0')
+
+    def test_status_page_names_the_new_release_and_its_date(self):
+        docs = self.copy_docs()
+        bump(self.version_file, self.plugins, "42.20.0", docs, date(2027, 1, 5))
+        text = (self.scratch / "docs/Status.md").read_text(encoding="utf-8")
+        self.assertIn("\nrelease_tag: v42.20.0\n", text)
+        self.assertIn("[rtok 42.20.0](https://github.com/pyrlyn/rtok/releases/tag/v42.20.0) (January 5, 2027)", text)
+
+    def test_stable_release_preserves_crlf_in_status_page(self):
+        docs = self.copy_docs()
+        status = self.scratch / "docs/Status.md"
+        status.write_bytes(status.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
+        bump(self.version_file, self.plugins, "42.20.0", docs, date(2027, 1, 5))
+        content = status.read_bytes()
+        self.assertIn(b"\r\nrelease_tag: v42.20.0\r\n", content)
+        self.assertIn(
+            b"[rtok 42.20.0](https://github.com/pyrlyn/rtok/releases/tag/v42.20.0) (January 5, 2027)",
+            content,
+        )
+        self.assertNotIn(b"\n", content.replace(b"\r\n", b""))
 
     def test_prerelease_keeps_the_stable_install_commands(self):
         docs = self.copy_docs()
