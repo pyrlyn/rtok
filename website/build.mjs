@@ -5,6 +5,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
+import { rewriteSiteCanonicals } from "./canonical.mjs";
 
 const websiteDir = path.dirname(fileURLToPath(import.meta.url));
 const repoDir = path.resolve(websiteDir, "..");
@@ -110,4 +111,9 @@ const built = spawnSync(process.execPath, [path.join(cache, "build.mjs")], {
   stdio: "inherit",
   env: { ...process.env, PYRLYN_SITE_ROOT: repoDir },
 });
-process.exit(built.status ?? 1);
+if (built.status !== 0) process.exit(built.status ?? 1);
+// The shared generator defaults to the Pyrlyn project subdomain. RTOK has its own domain.
+rewriteSiteCanonicals(path.join(websiteDir, "dist"), "https://rtok.dev", [
+  "https://rtok.pyrlyn.dev",
+  `https://${path.basename(repoDir).toLowerCase()}.pyrlyn.dev`, // worktree/checkout name fallback
+]);
