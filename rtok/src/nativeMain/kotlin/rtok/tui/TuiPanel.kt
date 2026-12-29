@@ -10,6 +10,7 @@ import tessera.core.Line
 import tessera.core.Rect
 import tessera.core.Span
 import tessera.core.Style
+import tessera.core.graphemes
 import tessera.terminal.KeyEvent
 import tui.Key
 import tui.Size
@@ -37,13 +38,13 @@ sealed interface PanelStage<out A> {
 /** panel.rs `error_lines`: one `✕` banner. */
 fun errorLines(e: String): List<Line> = listOf(Line(listOf(Span("✕ ", Style(fg = Color.Red, bold = true)), Span(e, Style(bold = true)))))
 
-/** panel.rs `edit`: Backspace drops a character, a printable key adds one. */
+/** panel.rs `edit`: Backspace drops one visible character (an emoji is several chars), a printable key adds one. */
 fun edit(
     input: String,
     k: KeyEvent,
 ): String =
     when {
-        k == Key.Backspace -> input.dropLast(1)
+        k == Key.Backspace -> input.dropLast(input.graphemes().lastOrNull()?.length ?: 0)
         k.isPrintable -> input + k.char
         else -> input
     }
