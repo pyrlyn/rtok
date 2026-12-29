@@ -1,0 +1,22 @@
+{
+  "name": "rtok-win32-x64",
+  "version": "0.0.0",
+  "description": "Native rtok binary for Windows x86-64",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pyrlyn/rtok.git"
+  },
+  "os": [
+    "win32"
+  ],
+  "cpu": [
+    "x64"
+  ],
+  "files": [
+    "bin/rtok.exe"
+  ],
+  "preferUnplugged": true,
+  "publishConfig": {
+    "access": "public"
+  }
+}

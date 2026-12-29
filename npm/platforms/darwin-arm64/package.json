@@ -1,0 +1,22 @@
+{
+  "name": "rtok-darwin-arm64",
+  "version": "0.0.0",
+  "description": "Native rtok binary for macOS Apple Silicon",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pyrlyn/rtok.git"
+  },
+  "os": [
+    "darwin"
+  ],
+  "cpu": [
+    "arm64"
+  ],
+  "files": [
+    "bin/rtok"
+  ],
+  "preferUnplugged": true,
+  "publishConfig": {
+    "access": "public"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "name": "rtok",
+  "version": "0.0.0",
+  "description": "Token-reduction CLI for AI coding agents (native binary launcher)",
+  "keywords": ["rtok", "cli", "tokens", "llm"],
+  "homepage": "https://rtok.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pyrlyn/rtok.git"
+  },
+  "bin": {
+    "rtok": "bin/rtok.js"
+  },
+  "files": [
+    "bin/rtok.js",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "optionalDependencies": {
+    "rtok-darwin-arm64": "0.0.0",
+    "rtok-linux-x64": "0.0.0",
+    "rtok-win32-x64": "0.0.0"
+  }
+}

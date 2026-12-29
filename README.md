@@ -10,6 +10,15 @@ and can proxy model APIs so prompts and tool results use fewer tokens. It includ
 
 Install a prebuilt release without cloning this repository or building from source.
 
+### npm (macOS Apple Silicon, Linux x86-64 and Windows x86-64)
+
+```sh
+npm i -g rtok
+rtok --version
+```
+
+See the [npm guide](docs/npm.md) for supported platforms and how the packages are published.
+
 ### Homebrew (Apple Silicon macOS and Linux x86-64)
 
 ```sh

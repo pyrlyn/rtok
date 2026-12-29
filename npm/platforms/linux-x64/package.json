@@ -1,0 +1,25 @@
+{
+  "name": "rtok-linux-x64",
+  "version": "0.0.0",
+  "description": "Native rtok binary for Linux x86-64 (glibc)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pyrlyn/rtok.git"
+  },
+  "os": [
+    "linux"
+  ],
+  "cpu": [
+    "x64"
+  ],
+  "libc": [
+    "glibc"
+  ],
+  "files": [
+    "bin/rtok"
+  ],
+  "preferUnplugged": true,
+  "publishConfig": {
+    "access": "public"
+  }
+}
