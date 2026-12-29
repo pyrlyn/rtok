@@ -18,7 +18,7 @@ PROSE_PIN = re.compile(r'(to pin version |`version = ")' + STABLE + r"(?![0-9.-]
 PINNED_DOCS = (Path("README.md"), Path("docs/mise-install.md"), Path("docs/Status.md"))
 STATUS_NAME = "Status.md"
 STATUS_FIELDS = (
-    (re.compile(r"^release_tag: v" + STABLE + r"$", re.MULTILINE), "release_tag: v{version}"),
+    (re.compile(r"^release_tag: v" + STABLE + r"(?=\r?$)", re.MULTILINE), "release_tag: v{version}"),
     (
         re.compile(r"\[rtok " + STABLE + r"\]\((https://\S+/releases/tag/)v" + STABLE + r"\) \([A-Z][a-z]+ [0-9]{1,2}, [0-9]{4}\)"),
         r"[rtok {version}](\1v{version}) ({date})",
@@ -27,7 +27,10 @@ STATUS_FIELDS = (
 
 
 def repin(path, new, date):
-    """The text of [path] with every pinned stable version replaced by [new], released on [date]."""
+    """The text of [path] with every pinned stable version replaced by [new], released on [date].
+
+    Existing LF and CRLF line endings are preserved.
+    """
     text = path.read_bytes().decode("utf-8")
     text, archives = ARCHIVE_PIN.subn(lambda m: m[1] + new + m[2] + new, text)
     text, prose = PROSE_PIN.subn(lambda m: m[1] + new, text)
