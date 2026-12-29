@@ -237,6 +237,12 @@ try {
     }
 
     function Get-RtokBinDirectory { return $script:installBin }
+    function Get-RtokExistingCommand { return $null }
+    # The CI fixture must never touch the actual user's registry or process PATH.
+    function Add-RtokUserPath { param($Directory); Assert-True ($Directory -ceq $script:installBin) "Install requested only fixture user PATH addition"; return $true }
+    function Add-RtokProcessPath { param($Directory); Assert-True ($Directory -ceq $script:installBin) "Install requested only fixture process PATH addition" }
+    function Remove-RtokUserPath { param($Directory); Assert-True ($Directory -ceq $script:installBin) "Uninstall requested only fixture user PATH removal" }
+    function Remove-RtokProcessPath { param($Directory); Assert-True ($Directory -ceq $script:installBin) "Uninstall requested only fixture process PATH removal" }
     function Invoke-RestMethod {
         param($Method, $Uri, $Headers, $TimeoutSec)
         return $script:release
@@ -255,18 +261,22 @@ try {
 
     # Verify real install and execution of installed rtok.exe.
     $script:fixtureAsset.digest = "sha256:$realHash"
-    Install-Rtok
+    Install-Rtok -AddToPath
     $installedExe = Join-Path $script:installBin 'rtok.exe'
     Assert-True ([IO.File]::Exists($installedExe)) "Installed real rtok.exe to $installedExe"
     Assert-True ((Get-FileHash -LiteralPath $installedExe -Algorithm SHA256).Hash -ceq (Get-FileHash -LiteralPath $fullExe -Algorithm SHA256).Hash) "Installed rtok.exe matches CI-built binary byte-for-byte"
-    Assert-True (@(Get-ChildItem -LiteralPath $script:installBin).Count -eq 1) "No staging leftovers after install"
+    Assert-True ((Get-RtokInstalled $script:installBin).Tag -ceq $tag) "Version/hash ownership marker matches CI release fixture"
+    Assert-True (@(Get-ChildItem -LiteralPath $script:installBin -Force).Count -eq 2) "No staging leftovers after install"
 
     $instVer = Invoke-Exe -File $installedExe -Arguments @('--version')
     Assert-True ($instVer.ExitCode -eq 0 -and $instVer.Stdout.Trim() -ceq $ver.Stdout.Trim()) "Installed rtok.exe --version runs and matches direct binary"
 
-    # Verify reinstall/update path succeeds cleanly with zero leftovers.
+    # Same-version install is a no-op, and uninstall removes only the owned fixture.
     Install-Rtok
-    Assert-True (@(Get-ChildItem -LiteralPath $script:installBin).Count -eq 1) "Reinstall/update replaced binary cleanly with no leftovers"
+    Assert-True (@(Get-ChildItem -LiteralPath $script:installBin -Force).Count -eq 2) "Same-version reinstall preserved executable and ownership marker"
+    Uninstall-Rtok
+    Assert-True (-not (Test-Path -LiteralPath $script:installBin)) "Uninstall removed the owned fixture and empty install directory"
+    Uninstall-Rtok
 } finally {
     if ($null -eq $prevHome) { Remove-Item Env:RTOK_HOME -ErrorAction SilentlyContinue } else { $env:RTOK_HOME = $prevHome }
     if ($null -eq $prevDb) { Remove-Item Env:RTOK_DB_PATH -ErrorAction SilentlyContinue } else { $env:RTOK_DB_PATH = $prevDb }

@@ -13,8 +13,48 @@ Latest stable release: [rtok 0.20.1](https://github.com/pyrlyn/rtok/releases/tag
 
 ## Installation
 
-Install RTOK from GitHub Releases without building from source. Homebrew and mise
-use the current stable release [v0.20.1](https://github.com/pyrlyn/rtok/releases/tag/v0.20.1).
+Install RTOK from [GitHub Releases](https://github.com/pyrlyn/rtok/releases) without building from source.
+
+### Native installers (no administrator required)
+
+Only run these commands if you trust the RTOK repository and its installers. They select the
+latest stable GitHub release for your platform and verify its archive before installing.
+If a matching binary is unavailable, nothing is installed. If another package-manager installation is already on PATH, update
+that installation instead.
+
+**macOS (Apple Silicon) and Linux (x86-64)**
+
+```sh
+curl -fsSL https://rtok.dev/install.sh | bash
+```
+
+Open a new terminal, then run `command -v rtok` and `rtok --version`. The script installs
+under `$HOME/.local/share/rtok/bin`; a child shell cannot change your existing terminal's PATH.
+To uninstall this script installation:
+
+```sh
+curl -fsSL https://rtok.dev/uninstall.sh | bash
+```
+
+**Windows (x86-64), PowerShell 5.1+**
+
+```powershell
+irm https://rtok.dev/install.ps1 | iex
+Get-Command rtok
+rtok --version
+```
+
+The script installs to `%LOCALAPPDATA%\Programs\RTOK\bin`, adds that directory to your user
+PATH and makes it available in the current PowerShell session. To uninstall:
+
+```powershell
+irm https://rtok.dev/uninstall.ps1 | iex
+```
+
+Uninstallers remove only their own script installation and managed PATH entries, not personal
+data/config or Homebrew, mise, npm, or other package-manager installations.
+See the [macOS/Linux guide](install-posix.md) and [Windows guide](install-windows.md)
+for direct GitHub URLs, prerequisites and manual options.
 
 ### Homebrew (Apple Silicon macOS and Linux x86-64)
 
@@ -37,40 +77,11 @@ mise use 'github:pyrlyn/rtok[asset_pattern=rtok-v0.20.1-linuxX64.tar.gz]@0.20.1'
 mise exec -- rtok --version
 ```
 
-See the [mise guide](mise-install.md) for archive selection and lockfiles.
-
-### Windows (x86-64)
-
-Download the [PowerShell installer](https://github.com/pyrlyn/rtok/blob/main/scripts/install-windows.ps1)
-and the [Command Prompt launcher](https://github.com/pyrlyn/rtok/blob/main/scripts/install-windows.bat)
-from GitHub into the same directory. Open a terminal in that directory.
-
-PowerShell 5.1 or later:
-
-```powershell
-.\install-windows.ps1 -AddToPath
-```
-
-Command Prompt (CMD):
-
-```bat
-install-windows.bat -AddToPath
-```
-
-Both launchers select and verify the official native Windows x64 archive from
-the latest stable GitHub release before installing it. No administrator account
-is required. Open a new terminal and run `rtok --version` after installation.
-See the [Windows installation guide](install-windows.md) for prerequisites,
-verification and optional PATH settings.
-
-### GitHub Releases
-
-Download the [macOS arm64 archive](https://github.com/pyrlyn/rtok/releases/download/v0.20.1/rtok-v0.20.1-macosArm64.tar.gz)
-or [Linux x86-64 archive](https://github.com/pyrlyn/rtok/releases/download/v0.20.1/rtok-v0.20.1-linuxX64.tar.gz),
-and verify it against [SHA256SUMS](https://github.com/pyrlyn/rtok/releases/download/v0.20.1/SHA256SUMS).
+See the [mise guide](mise-install.md) for archive selection and lockfiles, or
+download an archive from [GitHub Releases](https://github.com/pyrlyn/rtok/releases).
 
 ### Linux packages (x86-64)
 
 If a [GitHub release](https://github.com/pyrlyn/rtok/releases) includes `.deb` and `.rpm` assets,
 follow the [Linux package guide](Usage.md#linux-packages) to verify and install one.
-Older releases without native packages still support the tarball, Homebrew and mise.
+Older releases without native packages still support the tarball, Homebrew, and mise.

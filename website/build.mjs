@@ -117,3 +117,8 @@ rewriteSiteCanonicals(path.join(websiteDir, "dist"), "https://rtok.dev", [
   "https://rtok.pyrlyn.dev",
   `https://${path.basename(repoDir).toLowerCase()}.pyrlyn.dev`, // worktree/checkout name fallback
 ]);
+
+// Publish only the explicit RTOK bootstrap, never an arbitrary repository path.
+for (const name of ["install.ps1", "uninstall.ps1", "install.sh", "uninstall.sh"]) {
+  fs.copyFileSync(path.join(repoDir, "scripts", name), path.join(websiteDir, "dist", name));
+}
