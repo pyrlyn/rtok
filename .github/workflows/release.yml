@@ -92,7 +92,7 @@ jobs:
           mv "$RUNNER_TEMP/CHANGELOG.md" CHANGELOG.md
           # A visible patch preserves all files under hidden plugin paths in the artifact.
           mkdir -p "$RUNNER_TEMP/bump"
-          git diff --binary -- CHANGELOG.md README.md docs/mise-install.md "$VERSION_FILE" plugins > "$RUNNER_TEMP/bump/bump.patch"
+          git diff --binary -- CHANGELOG.md README.md docs/mise-install.md docs/Status.md "$VERSION_FILE" plugins > "$RUNNER_TEMP/bump/bump.patch"
           test -s "$RUNNER_TEMP/bump/bump.patch"
           git diff --stat
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -148,7 +148,7 @@ simulate a real TCP connection deadline.
 [`.github/workflows/release.yml`](../.github/workflows/release.yml) is generated from
 [`ci/cue/release.cue`](../ci/cue/release.cue) with `mise run ci:gen` and is
 started by hand (`workflow_dispatch`). It computes the next version, updates `Version.kt`, the shipped plugin stamps and manifests, `CHANGELOG.md` and, for a
-stable release, the pinned install commands in `README.md` and [the mise guide](mise-install.md), runs the tests,
+stable release, the pinned install commands in `README.md`, [the mise guide](mise-install.md) and [the status page](Status.md), runs the tests,
 links the release binary for `macosArm64`, `linuxX64` and `mingwX64`, smoke-tests it, and packages
 `rtok-<tag>-<target>.tar.gz` (the binary, `README.md`, `CHANGELOG.md`, `plugins/`, `skills/`) with a
 SHA-256 file. The Linux x86-64 build also ships `.deb` and `.rpm` assets from the same

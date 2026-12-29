@@ -1,5 +1,6 @@
 """Bump the CLI, every shipped host plugin and, for a stable release, the pinned install commands together."""
 
+from datetime import datetime, timezone
 import json
 from pathlib import Path
 import re
@@ -14,20 +15,33 @@ STABLE = r"(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}"
 # Install commands that pin a published stable release: the archive name with its version, and the prose around it.
 ARCHIVE_PIN = re.compile(r"(rtok-v)" + STABLE + r"(-[A-Za-z0-9]+\.tar\.gz\]@)" + STABLE + r"(?![0-9.-])")
 PROSE_PIN = re.compile(r'(to pin version |`version = ")' + STABLE + r"(?![0-9.-])")
-PINNED_DOCS = (Path("README.md"), Path("docs/mise-install.md"))
+PINNED_DOCS = (Path("README.md"), Path("docs/mise-install.md"), Path("docs/Status.md"))
+STATUS_NAME = "Status.md"
+STATUS_FIELDS = (
+    (re.compile(r"^release_tag: v" + STABLE + r"$", re.MULTILINE), "release_tag: v{version}"),
+    (
+        re.compile(r"\[rtok " + STABLE + r"\]\((https://\S+/releases/tag/)v" + STABLE + r"\) \([A-Z][a-z]+ [0-9]{1,2}, [0-9]{4}\)"),
+        r"[rtok {version}](\1v{version}) ({date})",
+    ),
+)
 
 
-def repin(path, new):
-    """The text of [path] with every pinned stable version replaced by [new]."""
+def repin(path, new, date):
+    """The text of [path] with every pinned stable version replaced by [new], released on [date]."""
     text = path.read_bytes().decode("utf-8")
     text, archives = ARCHIVE_PIN.subn(lambda m: m[1] + new + m[2] + new, text)
     text, prose = PROSE_PIN.subn(lambda m: m[1] + new, text)
     if not archives or not prose:
         raise ValueError(f"{path}: no pinned install command found")
+    if path.name == STATUS_NAME:
+        for field, template in STATUS_FIELDS:
+            text, count = field.subn(template.format(version=new, date=date), text)
+            if count != 1:
+                raise ValueError(f"{path}: expected one line like {template}")
     return text
 
 
-def bump(version_file, plugins, new, docs=()):
+def bump(version_file, plugins, new, docs=(), today=None):
     if not re.fullmatch(RELEASE_VERSION, new):
         raise ValueError(f"invalid release version: {new}")
     source = version_file.read_bytes().decode("utf-8")
@@ -61,7 +75,9 @@ def bump(version_file, plugins, new, docs=()):
     plugin_files = len(pending) - 1
     # The install commands point at published stable releases, so a prerelease leaves them alone.
     if re.fullmatch(STABLE, new):
-        pending.update({path: repin(path, new) for path in docs})
+        today = today or datetime.now(timezone.utc).date()
+        date = f"{today:%B} {today.day}, {today.year}"
+        pending.update({path: repin(path, new, date) for path in docs})
     # Validate every input before updating any file.
     for path, updated in pending.items():
         path.write_bytes(updated.encode("utf-8"))

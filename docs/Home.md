@@ -19,6 +19,7 @@ pages are also listed, grouped for readers on GitHub, in [README.md](README.md).
 - [Architecture](Architecture.md): components, control flow, data, design decisions
 - [Modules](Modules.md): every Gradle module, its entry points and dependencies
 - [Build and test](Build.md): toolchain, commands, CI, release
+- [Status](Status.md): the latest stable release and how to install it
 - [Usage](Usage.md): install, commands, MCP, proxy, configuration
 - [Token savings](token-savings.md): the 15 mechanisms, their defaults and measured savings
 

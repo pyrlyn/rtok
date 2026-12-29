@@ -3,6 +3,7 @@ title: Status
 release_status: stable
 release_tag: v0.20.1
 tags:
+  - rtok
   - status
 ---
 
@@ -22,7 +23,7 @@ brew install pyrlyn/tap/rtok
 rtok --version
 ```
 
-### mise (Apple Silicon macOS and Linux x86-64)
+### mise (Apple Silicon macOS, Linux x86-64 and Windows x86-64)
 
 Copy [this starter configuration](mise-install.toml) into your project's `mise.toml`
 to follow stable releases. Or run the line for your platform to pin version 0.20.1:
@@ -44,6 +45,6 @@ If a [GitHub release](https://github.com/pyrlyn/rtok/releases) includes `.deb` a
 follow the [Linux package guide](Usage.md#linux-packages) to verify and install one.
 Older releases without native packages still support the tarball, Homebrew, and mise.
 
-### Windows
+### Windows (x86-64)
 
-See [Install RTOK on Windows](install-windows.md).
+Releases after 0.20.1 include a native `rtok.exe`; see [Install RTOK on Windows](install-windows.md).
