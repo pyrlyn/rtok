@@ -153,7 +153,7 @@ workflows: release: {
 					mv "$RUNNER_TEMP/CHANGELOG.md" CHANGELOG.md
 					# A visible patch preserves all files under hidden plugin paths in the artifact.
 					mkdir -p "$RUNNER_TEMP/bump"
-					git diff --binary -- CHANGELOG.md "$VERSION_FILE" plugins > "$RUNNER_TEMP/bump/bump.patch"
+					git diff --binary -- CHANGELOG.md README.md docs/mise-install.md "$VERSION_FILE" plugins > "$RUNNER_TEMP/bump/bump.patch"
 					test -s "$RUNNER_TEMP/bump/bump.patch"
 					git diff --stat
 

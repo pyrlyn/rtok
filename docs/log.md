@@ -16,7 +16,7 @@ FIFOs). If the lock is busy or rotation fails, the line is still appended. `appe
 **Enable / disable.** Level floor via the `level` field (`error` < `warn` < `info` < `debug`); unknown
 levels always pass. Wiring to `[log]` config arrives with config layering.
 **Test.** `./gradlew :rtok-log:macosArm64Test`.
-**Limitations.** POSIX only (macOS/Linux); a Windows (mingw) variant is not written yet.
+**Limitations.** The unit tests run on macOS and Linux; on Windows the module is built into `rtok.exe`.
 
 ## Reading it: `rtok logs`, `rtok logs export`, `rtok logs watch`, `rtok info`
 

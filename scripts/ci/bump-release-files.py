@@ -1,4 +1,4 @@
-"""Bump the CLI and every shipped host plugin release version together."""
+"""Bump the CLI, every shipped host plugin and, for a stable release, the pinned install commands together."""
 
 import json
 from pathlib import Path
@@ -10,9 +10,24 @@ RELEASE_VERSION = r"(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}(?:-[0-9A-Za-z.-]
 CONSTANT = re.compile(r'(^const val VERSION = ")(' + RELEASE_VERSION + r')("(?=\r?$))', re.MULTILINE)
 MANIFEST_NAMES = {"plugin.json", "package.json", "gemini-extension.json", "kimi.plugin.json", "qwen-extension.json"}
 STAMP_NAME = ".rtok-plugin-version"
+STABLE = r"(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}"
+# Install commands that pin a published stable release: the archive name with its version, and the prose around it.
+ARCHIVE_PIN = re.compile(r"(rtok-v)" + STABLE + r"(-[A-Za-z0-9]+\.tar\.gz\]@)" + STABLE + r"(?![0-9.-])")
+PROSE_PIN = re.compile(r'(to pin version |`version = ")' + STABLE + r"(?![0-9.-])")
+PINNED_DOCS = (Path("README.md"), Path("docs/mise-install.md"))
 
 
-def bump(version_file, plugins, new):
+def repin(path, new):
+    """The text of [path] with every pinned stable version replaced by [new]."""
+    text = path.read_bytes().decode("utf-8")
+    text, archives = ARCHIVE_PIN.subn(lambda m: m[1] + new + m[2] + new, text)
+    text, prose = PROSE_PIN.subn(lambda m: m[1] + new, text)
+    if not archives or not prose:
+        raise ValueError(f"{path}: no pinned install command found")
+    return text
+
+
+def bump(version_file, plugins, new, docs=()):
     if not re.fullmatch(RELEASE_VERSION, new):
         raise ValueError(f"invalid release version: {new}")
     source = version_file.read_bytes().decode("utf-8")
@@ -43,14 +58,18 @@ def bump(version_file, plugins, new):
             if count != 1 or json.loads(updated) != expected:
                 raise ValueError(f"{path}: ambiguous release version field")
             pending[path] = updated
+    plugin_files = len(pending) - 1
+    # The install commands point at published stable releases, so a prerelease leaves them alone.
+    if re.fullmatch(STABLE, new):
+        pending.update({path: repin(path, new) for path in docs})
     # Validate every input before updating any file.
     for path, updated in pending.items():
         path.write_bytes(updated.encode("utf-8"))
-    return len(pending) - 1
+    return plugin_files
 
 
 if __name__ == "__main__":
     try:
-        print(f"Updated CLI and {bump(Path(sys.argv[1]), Path('plugins'), sys.argv[2])} plugin version files")
+        print(f"Updated CLI and {bump(Path(sys.argv[1]), Path('plugins'), sys.argv[2], PINNED_DOCS)} plugin version files")
     except (OSError, ValueError) as e:
         raise SystemExit(str(e)) from e
