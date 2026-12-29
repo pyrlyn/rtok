@@ -258,6 +258,7 @@ class CliE2eSpec :
                 writeString("$home/config.toml", "[mcp]\n$mcp\n")
                 return listOf(RTOK, "mcp", "--", "python3", "$root/srv.py", mark(), "$root/methods.log").joinToString(" ") { q(it) }
             }
+
             fun runCrashRestart(delayed: Boolean) {
                 Sandbox(if (delayed) "mcp-wrap-restart-slow" else "mcp-wrap-restart").use { s ->
                     val ready = "${s.root}/restart-ready"
