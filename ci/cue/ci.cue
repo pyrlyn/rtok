@@ -89,7 +89,7 @@ _setUp: [_commonSteps.checkout, _commonSteps.packages, _commonSteps.tessera, _co
 // starts CI once, when it is opened or marked ready for review. Drafts and later pushes start nothing: comment `/ci`
 // or `run ci` on the pull request to run it for the last commit (ci-command.cue).
 workflows: ci: {
-	name: "CI"
+	name: "ci"
 	// workflow_dispatch lets CI run on any branch by hand (`gh workflow run ci.yml --ref <branch>`).
 	on: {
 		push: branches:      ["main"]
