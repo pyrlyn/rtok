@@ -113,6 +113,7 @@ workflows: ci: {
 			steps: [
 				for s in _setUp {s},
 				{name: "Prepare the Kotlin/Native toolchain", run: "mise run ci:konan-bootstrap"},
+				{name: "POSIX installer tests", run: "mise exec -- python3 -m unittest discover -s scripts -p test_posix_installers.py"},
 				{name: "Linux tests", run: "mise run ci:test-linux"},
 			]
 		}
@@ -122,6 +123,7 @@ workflows: ci: {
 			permissions: pipeline.#StopPermissions
 			steps: [
 				for s in _setUp {s},
+				{name: "POSIX installer tests", run: "mise exec -- python3 -m unittest discover -s scripts -p test_posix_installers.py"},
 				{name: "macOS tests and lint", run: "mise run ci:test-macos"},
 				pipeline.#StopRun,
 			]
@@ -168,6 +170,12 @@ workflows: ci: {
 					call "%fixture%\install-windows.bat" -AddToPath
 					if not "%ERRORLEVEL%"=="23" exit /b 1
 					echo PASS Windows CMD launcher forwarded the argument and returned 23
+					copy /y "scripts\uninstall-windows.bat" "%fixture%\uninstall-windows.bat" >nul
+					if errorlevel 1 exit /b 1
+					>"%fixture%\uninstall-windows.ps1" echo exit 17
+					call "%fixture%\uninstall-windows.bat"
+					if not "%ERRORLEVEL%"=="17" exit /b 1
+					echo PASS Windows CMD uninstaller returned 17
 					exit /b 0
 					"""#},
 				pipeline.#StopRun,

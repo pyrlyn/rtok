@@ -9,6 +9,7 @@ tags:
 
 ## Install
 
+- [Install on macOS and Linux](install-posix.md)
 - [Install with mise](mise-install.md)
 - [Install on Windows](install-windows.md)
 - [npm packages](npm.md)
