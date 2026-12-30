@@ -1,7 +1,7 @@
 ---
 title: Status
 release_status: stable
-release_tag: v0.20.1
+release_tag: v0.21.0
 tags:
   - rtok
   - status
@@ -9,7 +9,7 @@ tags:
 
 # Status
 
-Latest stable release: [rtok 0.20.1](https://github.com/pyrlyn/rtok/releases/tag/v0.20.1) (December 20, 2026).
+Latest stable release: [rtok 0.21.0](https://github.com/pyrlyn/rtok/releases/tag/v0.21.0) (December 30, 2026).
 
 ## Installation
 
@@ -67,13 +67,13 @@ rtok --version
 ### mise (Apple Silicon macOS and Linux x86-64)
 
 Copy [this starter configuration](mise-install.toml) into your project's `mise.toml`
-to follow stable releases. Or run the line for your platform to pin version 0.20.1:
+to follow stable releases. Or run the line for your platform to pin version 0.21.0:
 
 ```sh
 # macOS / Apple Silicon
-mise use 'github:pyrlyn/rtok[asset_pattern=rtok-v0.20.1-macosArm64.tar.gz]@0.20.1'
+mise use 'github:pyrlyn/rtok[asset_pattern=rtok-v0.21.0-macosArm64.tar.gz]@0.21.0'
 # Linux / x86-64
-mise use 'github:pyrlyn/rtok[asset_pattern=rtok-v0.20.1-linuxX64.tar.gz]@0.20.1'
+mise use 'github:pyrlyn/rtok[asset_pattern=rtok-v0.21.0-linuxX64.tar.gz]@0.21.0'
 mise exec -- rtok --version
 ```
 

@@ -1,5 +1,60 @@
 # Changelog
 
+## 0.21.0 - 2026-12-30
+
+Changes since v0.20.1.
+
+- chore: lowercase workflow display names (#415) (2b786304)
+- feat: native install and uninstall scripts for macOS, Linux and Windows (#414) (87baafd8)
+- ci: publish rtok binaries to npm on release (#411) (d822092a)
+- style(e2e): add the blank line ktlint wants before runCrashRestart (0c5a0327)
+- docs: add release status and installation steps (#406) (89de1c6a)
+- test(mcp): wait for server markers in the restart check (2554a63f)
+- chore(deps): update dependency cmake to v4.5.2 (#400) (f27d2fcc)
+- fix: let rtok.exe exit before its stdout is read, delete a whole emoji in the TUI (#408) (ea025e70)
+- release: move pinned install commands with the version, document Windows (#409) (15c61374)
+- ci: install mise 2026.12.15 in mise-action to satisfy mise.toml min_version (#407) (15e883c9)
+- fix(website): use rtok.dev as canonical origin (a0c3d23f)
+- feat: wire project logo to assets/logo.svg and website header/hero (v1.1.0) (#405) (213ad9f8)
+- chore(deps): update dependency cue to v0.18.1 (#401) (5ccee126)
+- chore(deps): update dependency conan to v2.36.0 (#403) (050fc7a0)
+- chore(deps): update dependency jdx/mise to v2026.12.15 (#402) (65fe5788)
+- docs: review notes (Dec 27) (#399) (80d16f78)
+- feat(website): add GitHub Pages site for Obsidian docs (#404) (cab266e5)
+- fix(otel): percent-decode OTLP header keys and values (#398) (877e861a)
+- ci: take the shared CI rules from pyrlyn/ci (#397) (ffcc43fb)
+- chore: backup uncommitted worktree changes (2026-12-23) (#393) (8539a612)
+- fix: Windows plugin cache tar, MSYS $SHELL for rtok run, installer user PATH (#395) (1c48cd98)
+- ci: run CI once per pull request, then only on a /ci comment (#396) (c15714bb)
+- Move the whole TUI onto Tessera (#387) (1367682a)
+- feat(windows): build and verify full native rtok.exe on Windows CI (#386) (2dc5dad5)
+- Select the native SQLite driver for Windows (#374) (9ab3fbbf)
+- Build the MinGW system and portable library variants (#373) (5ecdf92b)
+- ci: validate the standard macos-26 arm64 runner (#377) (0ad9bc68)
+- test: stabilize Ktor native loopback worker lifecycle (#385) (a0e54a99)
+- Windows: isolate the native process adapter in rtok-sys (#367) (cc942751)
+- ci: Update the canonical Gradle Actions pin to v6.5.0 (#375) (6355e376)
+- Add an opt-in WinHTTP adapter for mingwX64 (#372) (afc91d37)
+- ci: pin mise-action v5.6.1 in canonical workflow sources (#378) (19c8bfbd)
+- ci: Update the canonical mise pin to 2026.12.8 (#376) (0b781ca6)
+- chore(deps): update dependency python to v3.15.3 (#361) (384f758e)
+- fix(memory): import a note whose id another note already holds (#379) (5f75de36)
+- fix(config): report a config file that cannot be read (#384) (e3024c44)
+- fix(config): read escaped quotes and multi-line values in .env (#381) (2bdfa7d4)
+- fix(memory): leave no empty line behind when sync --remove drops its block (#383) (708ea8de)
+- fix(graph): count calls in C, C#, Kotlin, PHP and Swift (#382) (eebc98bd)
+- fix(config): write a symlinked config at its target (#380) (8d077a24)
+- Exit CMD smoke successfully after validating the expected status (23525f0b)
+- Package RTOK Linux releases as Debian and RPM assets (#370) (8ea4f05b)
+- Verify Windows installers on the existing Windows CI runner (5ca5f2f9)
+- Add verified PowerShell and CMD installers for Windows (d99d97a1)
+- chore(deps): update dependency tree-sitter to v0.27.3 (48688104)
+- docs: lead README with Homebrew and mise installs (#358) (ac57e90e)
+- chore(deps): update dependency rust to v1.100.1 (a460584f)
+- chore(deps): update dependency gradle to v9.9.4 (4cf97032)
+- docs: keep the Obsidian vault aligned with RTOK (#356) (190681b1)
+
+
 ## 0.20.1 - 2026-12-20
 
 Changes since v0.20.0.
