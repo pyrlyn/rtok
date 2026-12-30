@@ -1,5 +1,12 @@
 <h1><picture><source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg"><img src="assets/logo.svg" width="32" height="32" align="absmiddle" alt=""></picture> rtok</h1>
 
+[![GitHub release](https://img.shields.io/github/v/release/pyrlyn/rtok?logo=github)](https://github.com/pyrlyn/rtok/releases/latest)
+[![CI](https://github.com/pyrlyn/rtok/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/pyrlyn/rtok/actions/workflows/ci.yml)
+[![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=pyrlyn_rtok2&metric=alert_status)](https://sonarcloud.io/dashboard?id=pyrlyn_rtok2)
+[![npm pending](https://img.shields.io/badge/npm-pending-lightgrey?logo=npm)](https://github.com/pyrlyn/rtok/pull/417)
+[![Homebrew](https://img.shields.io/badge/homebrew-pyrlyn%2Ftap-orange?logo=homebrew)](https://github.com/pyrlyn/homebrew-tap/blob/main/Formula/rtok.rb)
+[![Documentation](https://img.shields.io/badge/docs-rtok.dev-blue)](https://rtok.dev/docs/)
+
 Installation steps for the latest stable release are in [docs/Status.md](docs/Status.md).
 
 Token-reduction CLI for AI coding agents, written in Kotlin Multiplatform / Kotlin/Native.
