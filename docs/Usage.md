@@ -11,6 +11,7 @@ tags:
 
 ## Install
 
+- **Native scripts (no administrator required)**: see the [macOS/Linux guide](install-posix.md) and [Windows guide](install-windows.md) for one-line install, detection and uninstall commands.
 - **Homebrew (Apple Silicon macOS and Linux x86-64)**: `brew tap pyrlyn/tap`, then `brew install pyrlyn/tap/rtok`.
 - **With [mise](mise-install.md)**: use the GitHub backend with explicit platform archive patterns.
 - **From a [GitHub release](https://github.com/pyrlyn/rtok/releases)**: check the archive against

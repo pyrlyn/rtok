@@ -6,12 +6,20 @@ on:
       - main
     paths:
       - "website/**"
+      - "scripts/install.ps1"
+      - "scripts/uninstall.ps1"
+      - "scripts/install.sh"
+      - "scripts/uninstall.sh"
       - "docs/**"
       - "README.md"
       - ".github/workflows/website.yml"
   pull_request:
     paths:
       - "website/**"
+      - "scripts/install.ps1"
+      - "scripts/uninstall.ps1"
+      - "scripts/install.sh"
+      - "scripts/uninstall.sh"
       - "docs/**"
       - "README.md"
       - ".github/workflows/website.yml"
