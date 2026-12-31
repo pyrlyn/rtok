@@ -1,0 +1,12 @@
+# Isolated static landing toolchain; do not install compiler tools for this frontend.
+min_version = "2026.12.15"
+[tools]
+node = "24.24.0"
+[tasks.setup]
+run = "npm ci --no-audit --no-fund"
+[tasks.test]
+run = "npm test"
+[tasks.build]
+run = "npm run build"
+[tasks.e2e]
+run = "npm run test:e2e"

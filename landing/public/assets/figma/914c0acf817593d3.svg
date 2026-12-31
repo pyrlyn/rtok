@@ -1,0 +1,59 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="1440" height="426" viewBox="0 0 1440 426" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Western graph cluster">
+<path id="Edge 1&#226;&#128;&#147;2" d="M14 157L69 103" stroke="#326DB1" stroke-opacity="0.598125"/>
+<path id="Edge 1&#226;&#128;&#147;8" d="M14 157L83 210" stroke="#326DB1" stroke-opacity="0.589375"/>
+<path id="Edge 2&#226;&#128;&#147;3" d="M69 103L151 127" stroke="#326DB1" stroke-opacity="0.5125"/>
+<path id="Edge 3&#226;&#128;&#147;4" d="M151 127L211 67" stroke-width="1.25" stroke="#326DB1" stroke-opacity="0.42375"/>
+<path id="Edge 4&#226;&#128;&#147;5" d="M211 67L293 91" stroke="#326DB1" stroke-opacity="0.335"/>
+<path id="Edge 5&#226;&#128;&#147;6" d="M293 91L359 43" stroke="#326DB1" stroke-opacity="0.2425"/>
+<path id="Edge 6&#226;&#128;&#147;7" d="M359 43L412 82" stroke="#326DB1" stroke-opacity="0.168125"/>
+<path id="Edge 3&#226;&#128;&#147;8" d="M151 127L83 210" stroke="#326DB1" stroke-opacity="0.50375"/>
+<path id="Edge 3&#226;&#128;&#147;10" d="M151 127L240 167" stroke="#326DB1" stroke-opacity="0.405625"/>
+<path id="Edge 8&#226;&#128;&#147;9" d="M83 210L178 239" stroke-width="1.25" stroke="#326DB1" stroke-opacity="0.486875"/>
+<path id="Edge 9&#226;&#128;&#147;10" d="M178 239L240 167" stroke="#326DB1" stroke-opacity="0.38875"/>
+<path id="Edge 5&#226;&#128;&#147;10" d="M293 91L240 167" stroke="#326DB1" stroke-opacity="0.316875"/>
+<path id="Edge 10&#226;&#128;&#147;11" d="M240 167L316 185" stroke="#326DB1" stroke-opacity="0.3025"/>
+<path id="Edge 8&#226;&#128;&#147;12" d="M83 210L119 318" stroke="#326DB1" stroke-opacity="0.52375"/>
+<path id="Edge 9&#226;&#128;&#147;13" d="M178 239L204 344" stroke-width="1.25" stroke="#326DB1" stroke-opacity="0.41125"/>
+<path id="Edge 12&#226;&#128;&#147;13" d="M119 318L204 344" stroke="#326DB1" stroke-opacity="0.448125"/>
+<path id="Edge 13&#226;&#128;&#147;14" d="M204 344L322 296" stroke-width="1.25" stroke="#326DB1" stroke-opacity="0.32125"/>
+<path id="Edge 11&#226;&#128;&#147;14" d="M316 185L322 296" stroke="#326DB1" stroke-opacity="0.25125"/>
+<path id="Edge 14&#226;&#128;&#147;15" d="M322 296L397 347" stroke="#326DB1" stroke-opacity="0.200625"/>
+<g id="Hub 1">
+<circle cx="14" cy="157" r="4.25" fill="#EDF4FF"/>
+<circle cx="14" cy="157" r="3.675" stroke-width="1.15" stroke="#2863AA" stroke-opacity="0.889"/>
+</g>
+<g id="Hub 2">
+<circle cx="69" cy="103" r="4.25" fill="#EDF4FF"/>
+<circle cx="69" cy="103" r="3.675" stroke-width="1.15" stroke="#2863AA" stroke-opacity="0.8065"/>
+</g>
+<circle id="Node 3" cx="151" cy="127" r="2.2" fill="#2863AA" fill-opacity="0.6835"/>
+<circle id="Node 4" cx="211" cy="67" r="2.2" fill="#2863AA" fill-opacity="0.5935"/>
+<circle id="Node 5" cx="293" cy="91" r="2.2" fill="#2863AA" fill-opacity="0.4705"/>
+<g id="Hub 6">
+<circle cx="359" cy="43" r="4.25" fill="#EDF4FF"/>
+<circle cx="359" cy="43" r="3.675" stroke-width="1.15" stroke="#2863AA" stroke-opacity="0.3715"/>
+</g>
+<circle id="Node 7" cx="412" cy="82" r="2.2" fill="#2863AA" fill-opacity="0.292"/>
+<g id="Hub 8">
+<circle cx="83" cy="210" r="4.25" fill="#EDF4FF"/>
+<circle cx="83" cy="210" r="3.675" stroke-width="1.15" stroke="#2863AA" stroke-opacity="0.7855"/>
+</g>
+<circle id="Node 9" cx="178" cy="239" r="2.2" fill="#2863AA" fill-opacity="0.643"/>
+<g id="Hub 10">
+<circle cx="240" cy="167" r="4.25" fill="#EDF4FF"/>
+<circle cx="240" cy="167" r="3.675" stroke-width="1.15" stroke="#2863AA" stroke-opacity="0.55"/>
+</g>
+<circle id="Node 11" cx="316" cy="185" r="2.2" fill="#2863AA" fill-opacity="0.436"/>
+<circle id="Node 12" cx="119" cy="318" r="2.2" fill="#2863AA" fill-opacity="0.7315"/>
+<circle id="Node 13" cx="204" cy="344" r="2.2" fill="#2863AA" fill-opacity="0.604"/>
+<g id="Hub 14">
+<circle cx="322" cy="296" r="4.25" fill="#EDF4FF"/>
+<circle cx="322" cy="296" r="3.675" stroke-width="1.15" stroke="#2863AA" stroke-opacity="0.427"/>
+</g>
+<g id="Hub 15">
+<circle cx="397" cy="347" r="4.25" fill="#EDF4FF"/>
+<circle cx="397" cy="347" r="3.675" stroke-width="1.15" stroke="#2863AA" stroke-opacity="0.3145"/>
+</g>
+</g>
+</svg>

@@ -1,0 +1,59 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="1440" height="426" viewBox="0 0 1440 426" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Eastern graph cluster">
+<path id="Edge 1&#226;&#128;&#147;2" d="M1025 61L1098 85" stroke="#326DB1" stroke-opacity="0.176875"/>
+<path id="Edge 2&#226;&#128;&#147;3" d="M1098 85L1173 56" stroke="#326DB1" stroke-opacity="0.269375"/>
+<path id="Edge 3&#226;&#128;&#147;4" d="M1173 56L1244 113" stroke-width="1.25" stroke="#326DB1" stroke-opacity="0.360625"/>
+<path id="Edge 4&#226;&#128;&#147;5" d="M1244 113L1329 88" stroke="#326DB1" stroke-opacity="0.458125"/>
+<path id="Edge 5&#226;&#128;&#147;6" d="M1329 88L1414 143" stroke="#326DB1" stroke-opacity="0.564375"/>
+<path id="Edge 6&#226;&#128;&#147;7" d="M1414 143L1349 211" stroke="#326DB1" stroke-opacity="0.576875"/>
+<path id="Edge 5&#226;&#128;&#147;7" d="M1329 88L1349 211" stroke-width="1.25" stroke="#326DB1" stroke-opacity="0.52375"/>
+<path id="Edge 7&#226;&#128;&#147;8" d="M1349 211L1264 242" stroke="#326DB1" stroke-opacity="0.483125"/>
+<path id="Edge 4&#226;&#128;&#147;9" d="M1244 113L1189 174" stroke="#326DB1" stroke-opacity="0.370625"/>
+<path id="Edge 8&#226;&#128;&#147;9" d="M1264 242L1189 174" stroke-width="1.25" stroke="#326DB1" stroke-opacity="0.383125"/>
+<path id="Edge 9&#226;&#128;&#147;10" d="M1189 174L1123 214" stroke="#326DB1" stroke-opacity="0.295"/>
+<path id="Edge 10&#226;&#128;&#147;11" d="M1123 214L1054 164" stroke="#326DB1" stroke-opacity="0.210625"/>
+<path id="Edge 2&#226;&#128;&#147;11" d="M1098 85L1054 164" stroke="#326DB1" stroke-opacity="0.195"/>
+<path id="Edge 7&#226;&#128;&#147;12" d="M1349 211L1354 318" stroke="#326DB1" stroke-opacity="0.539375"/>
+<path id="Edge 8&#226;&#128;&#147;13" d="M1264 242L1267 351" stroke="#326DB1" stroke-opacity="0.431875"/>
+<path id="Edge 12&#226;&#128;&#147;13" d="M1354 318L1267 351" stroke="#326DB1" stroke-opacity="0.488125"/>
+<path id="Edge 13&#226;&#128;&#147;14" d="M1267 351L1179 299" stroke-width="1.25" stroke="#326DB1" stroke-opacity="0.37875"/>
+<path id="Edge 10&#226;&#128;&#147;14" d="M1123 214L1179 299" stroke="#326DB1" stroke-opacity="0.28875"/>
+<path id="Edge 14&#226;&#128;&#147;15" d="M1179 299L1096 342" stroke="#326DB1" stroke-opacity="0.271875"/>
+<g id="Hub 1">
+<circle cx="1025" cy="61" r="4.25" fill="#EDF4FF"/>
+<circle cx="1025" cy="61" r="3.675" stroke-width="1.15" stroke="#2863AA" stroke-opacity="0.2875"/>
+</g>
+<g id="Hub 2">
+<circle cx="1098" cy="85" r="4.25" fill="#EDF4FF"/>
+<circle cx="1098" cy="85" r="3.675" stroke-width="1.15" stroke="#2863AA" stroke-opacity="0.397"/>
+</g>
+<circle id="Node 3" cx="1173" cy="56" r="2.2" fill="#2863AA" fill-opacity="0.5095"/>
+<circle id="Node 4" cx="1244" cy="113" r="2.2" fill="#2863AA" fill-opacity="0.616"/>
+<circle id="Node 5" cx="1329" cy="88" r="2.2" fill="#2863AA" fill-opacity="0.7435"/>
+<g id="Hub 6">
+<circle cx="1414" cy="143" r="4.25" fill="#EDF4FF"/>
+<circle cx="1414" cy="143" r="3.675" stroke-width="1.15" stroke="#2863AA" stroke-opacity="0.871"/>
+</g>
+<circle id="Node 7" cx="1349" cy="211" r="2.2" fill="#2863AA" fill-opacity="0.7735"/>
+<g id="Hub 8">
+<circle cx="1264" cy="242" r="4.25" fill="#EDF4FF"/>
+<circle cx="1264" cy="242" r="3.675" stroke-width="1.15" stroke="#2863AA" stroke-opacity="0.646"/>
+</g>
+<circle id="Node 9" cx="1189" cy="174" r="2.2" fill="#2863AA" fill-opacity="0.5335"/>
+<g id="Hub 10">
+<circle cx="1123" cy="214" r="4.25" fill="#EDF4FF"/>
+<circle cx="1123" cy="214" r="3.675" stroke-width="1.15" stroke="#2863AA" stroke-opacity="0.4345"/>
+</g>
+<circle id="Node 11" cx="1054" cy="164" r="2.2" fill="#2863AA" fill-opacity="0.331"/>
+<circle id="Node 12" cx="1354" cy="318" r="2.2" fill="#2863AA" fill-opacity="0.781"/>
+<circle id="Node 13" cx="1267" cy="351" r="2.2" fill="#2863AA" fill-opacity="0.6505"/>
+<g id="Hub 14">
+<circle cx="1179" cy="299" r="4.25" fill="#EDF4FF"/>
+<circle cx="1179" cy="299" r="3.675" stroke-width="1.15" stroke="#2863AA" stroke-opacity="0.5185"/>
+</g>
+<g id="Hub 15">
+<circle cx="1096" cy="342" r="4.25" fill="#EDF4FF"/>
+<circle cx="1096" cy="342" r="3.675" stroke-width="1.15" stroke="#2863AA" stroke-opacity="0.394"/>
+</g>
+</g>
+</svg>
