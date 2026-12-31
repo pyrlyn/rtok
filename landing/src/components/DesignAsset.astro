@@ -1,0 +1,10 @@
+---
+import design from '../lib/design-assets.json';
+interface Props { slotName: keyof typeof design.refs['desktop-light']; className?: string; }
+const { slotName, className = '' } = Astro.props;
+const variants = Object.entries(design.refs).map(([screen, refs]) => ({ screen, name: refs[slotName] }));
+const unique = [...new Set(variants.map(v => v.name))].map(name => ({name, screens: variants.filter(v => v.name === name).map(v => v.screen).join(' ')}));
+---
+<span class:list={['design-asset', className]} aria-hidden="true" data-design-slot={slotName}>
+  {unique.map(({name, screens}) => <img alt="" draggable="false" src={`/assets/figma/${name}`} data-screen={screens} />)}
+</span>

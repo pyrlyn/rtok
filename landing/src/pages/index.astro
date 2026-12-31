@@ -1,0 +1,157 @@
+---
+import '../styles.css';
+import DesignAsset from '../components/DesignAsset.astro';
+import InstallCode from '../components/InstallCode.astro';
+
+const title = 'RTOK: less tool output for AI coding agents';
+const description = 'Spend fewer tokens on logs, code reads and tool results with RTOK’s CLI, MCP server and model API proxy.';
+const canonical = Astro.site?.href;
+const socialImage = Astro.site && new URL('assets/social.jpg', Astro.site).href;
+const version = '0.21.0';
+const release = `https://github.com/pyrlyn/rtok/releases/tag/v${version}`;
+const asset = `https://github.com/pyrlyn/rtok/releases/download/v${version}/`;
+const source = `https://github.com/pyrlyn/rtok/blob/v${version}/`;
+const docs = 'https://docs.rtok.dev/docs/';
+const repo = 'https://github.com/pyrlyn/rtok';
+const brew = 'brew tap pyrlyn/tap\nbrew install pyrlyn/tap/rtok\nrtok --version';
+const mise = (target: string) => `mise use 'github:pyrlyn/rtok[asset_pattern=rtok-v${version}-${target}.tar.gz]@${version}'\nmise exec -- rtok --version`;
+const native = 'curl -fsSL https://rtok.dev/install.sh | bash';
+const windows = 'irm https://rtok.dev/install.ps1 | iex\nGet-Command rtok\nrtok --version';
+const cmd = 'install-windows.bat -AddToPath\nrtok --version';
+const jsonLd = canonical && JSON.stringify({
+  '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: 'RTOK', description,
+  url: canonical, applicationCategory: 'DeveloperApplication', operatingSystem: 'macOS, Linux, Windows',
+  softwareVersion: version, downloadUrl: release, sameAs: [repo, docs],
+});
+const stages = [
+  { label:'01 / INPUT',title:'Tool output',text:'Commands, files and tool results',icon:'status' as const },
+  { label:'02 / FILTER',title:'RTOK',text:'Trim eligible output, fold JSON and archive older results',icon:'filter' as const },
+  { label:'03 / OUTPUT',title:'Agent context',text:'Keep the information the model needs',icon:'status' as const },
+];
+const integrations = [
+  { icon:'hooks' as const, title:'Host hooks', text:'Run RTOK at supported agent hook points to format eligible command output before it returns to the agent.', link:'Hook setup',href:source+'docs/hooks.md' },
+  { icon:'mcp' as const, title:'MCP server', text:'Connect an MCP client to RTOK to use its tools through the Model Context Protocol.', link:'MCP server guide',href:source+'docs/MCP.md' },
+  { icon:'proxy' as const, title:'API proxy', text:'Route model API requests through RTOK to fold or archive eligible context before forwarding.', link:'Proxy configuration',href:source+'docs/proxy.md' },
+];
+const metrics = [
+  { label:'PROXY REPLAY FIXTURE', value:'92.2%',title:'fewer estimated tool-result tokens', detail:'10,054 → 784 estimated tokens', percent:92.2 },
+  { label:'FOUR FORMATTER FIXTURES', value:'68%',title:'fewer bytes', detail:'5,143 → 1,654 bytes', percent:68 },
+];
+---
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content={description}>
+<title>{title}</title>
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+{canonical ? (
+  <>
+    <link rel="canonical" href={canonical}>
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="RTOK">
+    <meta property="og:title" content={title}>
+    <meta property="og:description" content={description}>
+    <meta property="og:url" content={canonical}>
+    <meta property="og:image" content={socialImage}>
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="RTOK landing page showing the context pipeline and graph background">
+    <meta name="twitter:card" content="summary_large_image">
+    <script type="application/ld+json" is:inline set:html={jsonLd}></script>
+  </>
+) : <meta name="robots" content="noindex, nofollow">}
+<script>import '../main.mjs';</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><div class="shell header-row">
+  <a class="brand" href="./" aria-label="RTOK home"><DesignAsset slotName="header"/><span>RTOK</span></a>
+  <a class="github" href={repo}><DesignAsset slotName="github"/>GitHub</a>
+  <nav class="header-actions" aria-label="Section navigation">
+    <a href="#how">How it works</a><a href="#evidence">Benchmarks</a><a href="#install">Install</a>
+    <label class="theme" hidden><span class="sr-only">Color theme</span><select id="theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+  </nav>
+</div></header>
+<main id="main">
+<section class="hero" aria-labelledby="hero-title" data-context-field>
+  <div class="graph-field" aria-hidden="true"><DesignAsset slotName="west" className="graph west"/><DesignAsset slotName="east" className="graph east"/><canvas class="field" aria-hidden="true"></canvas></div>
+  <div class="shell hero-content">
+    <div class="hero-copy">
+      <p class="kicker">Context pipeline</p>
+      <h1 id="hero-title">A filter between<br class="desktop-break"> agents and their tools.</h1>
+      <p>RTOK trims repetitive tool output before it takes up context. Use it from your terminal, through MCP, or as an API proxy.</p>
+      <div class="hero-actions"><a class="button primary" href="#install">Install RTOK ↓</a><a class="button secondary" href={repo}>GitHub ↗</a></div>
+    </div>
+    <div class="pipeline" id="how" data-pipeline>
+      <div class="pipeline-head"><span>Fig. 01 / Signal path</span><span>Input / Filter / Context</span></div>
+      <ol aria-label="Context pipeline stages">
+        {stages.map((stage, i) => <li data-stage={i}><div class="stage-top"><span class="overline">{stage.label}</span><DesignAsset slotName={stage.icon}/></div><strong>{stage.title}</strong><p>{stage.text}</p>{i < 2 && <DesignAsset slotName="connector" className="stage-connector"/>}</li>)}
+      </ol>
+      <div class="pipeline-controls"><button type="button" id="play-pipeline" hidden>▷ Play pipeline</button><span class="motion-hint">Reduced motion: the full path is readable without playing.</span><span class="mobile-hint">Static on mobile. All stages are shown.</span><span id="pipeline-status" class="sr-only" role="status" aria-live="polite"></span></div>
+    </div>
+    <div class="field-controls"><button type="button" id="motion" hidden>Pause motion</button></div>
+  </div>
+</section>
+<section class="section example" aria-labelledby="example-title"><div class="shell">
+  <div class="section-head"><p class="overline">01 / Example</p><h2 id="example-title">Keep the failure. Drop the noise.</h2><p>Same command, before and after formatting. Illustrative output, not a live shell.</p></div>
+  <figure class="comparison">
+    <div class="term"><h3><span>01 / Original</span><small>RAW</small></h3><pre><code>$ npm test -- parser
+[progress] Loading 24 test files
+[progress] Running parser suite
+[progress] 24/24 tests finished
+<span>FAIL parser: expected 4, received 5</span>
+Exit code: 1</code></pre></div>
+    <div class="term result"><h3><span>02 / Formatted</span><small>RTOK</small></h3><pre><code>$ npm test -- parser
+<span>FAIL parser: expected 4, received 5</span>
+Exit code: 1</code></pre></div>
+    <figcaption>↳ Progress lines removed. Failure and exit code preserved.</figcaption>
+  </figure>
+</div></section>
+<section class="section integrations" aria-labelledby="integrations-title"><div class="shell">
+  <div class="section-head"><p class="overline">02 / Integrations</p><h2 id="integrations-title">Three ways to run RTOK</h2><p>Choose the path that fits how your agent calls tools.</p></div>
+  <div class="triad">{integrations.map(item => <article><h3><DesignAsset slotName={item.icon}/>{item.title}</h3><p>{item.text}</p><a href={item.href}>{item.link} ↗</a></article>)}</div>
+  <div class="section-links"><a href={repo}>Project README ↗</a><a href={source+'docs/token-savings.md'}>Token savings ↗</a></div>
+</div></section>
+<section id="evidence" class="section benchmarks" aria-labelledby="evidence-title"><div class="shell">
+  <div class="section-head"><p class="overline">03 / Benchmarks</p><h2 id="evidence-title">Two measurements, two baselines</h2><p>Fixture results describe the measured output, not session-wide savings or billing.</p></div>
+  <div class="measurements">{metrics.map(item => <article><p class="overline">{item.label}</p><strong>{item.value}</strong><h3>{item.title}</h3><p class="metric-detail">{item.detail}</p><div class="measurement-track" aria-hidden="true"><span style={`--percent:${item.percent}%`}></span></div><a href={source+'docs/token-savings.md'}>Methodology ↗</a></article>)}</div>
+</div></section>
+<section id="install" class="section install" aria-labelledby="install-title"><div class="shell">
+  <div class="section-head"><p class="overline">04 / Install</p><h2 id="install-title">Install RTOK</h2><p>Choose your operating system. Stable release <a href={release}>v{version}</a>.</p></div>
+  <div class="install-grid">
+    <article class="install-card"><div class="platform-label"><div><p class="overline">01 / Apple Silicon</p><h3>macOS</h3></div><DesignAsset slotName="mac"/></div>
+      <div class="method"><h4>Homebrew</h4><InstallCode id="brew-command" label="Homebrew" code={brew}/></div>
+      <details><summary>mise</summary><InstallCode id="mise-mac" label="macOS mise" code={mise('macosArm64')}/><a href={source+'docs/mise-install.md'}>mise installation guide ↗</a></details>
+      <details><summary>Native installer</summary><p>Only run if you trust the official RTOK installer. No administrator required; verifies the release archive.</p><InstallCode id="native-mac" label="macOS native installer" code={native}/><a href={source+'docs/install-posix.md'}>Install and uninstall guide ↗</a></details>
+    </article>
+    <article class="install-card"><div class="platform-label"><div><p class="overline">02 / x86-64</p><h3>Linux</h3></div><DesignAsset slotName="linux"/></div>
+      <div class="method"><h4>Homebrew</h4><InstallCode id="brew-linux" label="Linux Homebrew" code={brew}/></div>
+      <details><summary>mise</summary><InstallCode id="mise-linux" label="Linux mise" code={mise('linuxX64')}/><a href={source+'docs/mise-install.md'}>mise installation guide ↗</a></details>
+      <details><summary>Native installer</summary><p>Only run if you trust the official RTOK installer. No administrator required; verifies the release archive.</p><InstallCode id="native-linux" label="Linux native installer" code={native}/></details>
+      <div class="method"><h4>Debian / Ubuntu (.deb)</h4><a href={`${asset}rtok-v${version}-linuxX64.deb`}>Download x86-64 .deb ↗</a></div>
+      <div class="method"><h4>Fedora / RPM (.rpm)</h4><a href={`${asset}rtok-v${version}-linuxX64.rpm`}>Download x86-64 .rpm ↗</a></div>
+      <a href={source+'docs/Usage.md#linux-packages'}>Verify and install packages ↗</a>
+    </article>
+    <article class="install-card"><div class="platform-label"><div><p class="overline">03 / x64</p><h3>Windows</h3></div><DesignAsset slotName="windows"/></div>
+      <div class="method"><h4>PowerShell 5.1+</h4><p>No administrator required. Only run if you trust the official installer, which verifies the release archive.</p><InstallCode id="windows-ps" label="Windows PowerShell" code={windows}/></div>
+      <div class="method"><h4>Command Prompt (CMD)</h4><p>Download the official <a href={`https://raw.githubusercontent.com/pyrlyn/rtok/v${version}/scripts/install-windows.bat`}>CMD launcher</a> and <a href={`https://raw.githubusercontent.com/pyrlyn/rtok/v${version}/scripts/install-windows.ps1`}>PowerShell script</a> into the same folder, open CMD there and run:</p><InstallCode id="windows-cmd" label="Windows CMD" code={cmd}/></div>
+      <a href={source+'docs/install-windows.md'}>Install and uninstall guide ↗</a><a href={`${asset}rtok-v${version}-mingwX64.tar.gz`}>Download Windows x64 archive ↗</a>
+    </article>
+  </div>
+  <div class="section-links"><a href={release}>GitHub Releases ↗</a><a href={`${asset}SHA256SUMS`}>SHA256SUMS ↗</a></div><p class="copy-status" role="status" aria-live="polite" id="copy-status"></p>
+</div></section>
+<section class="section faq" aria-labelledby="faq-title"><div class="shell faq-layout">
+  <div class="section-head"><p class="overline">05 / FAQ</p><h2 id="faq-title">Common questions</h2></div>
+  <dl>
+    <dt>What does RTOK change?</dt><dd>RTOK formats eligible output, folds structured data, and can archive older results. It changes what gets passed to the agent, not the command that ran.</dd>
+    <dt>How are savings measured?</dt><dd>The proxy replay uses an estimator on tool-result text. The formatter benchmark counts bytes across four fixtures. Neither metric estimates a bill.<br><a href={source+'docs/token-savings.md'}>Read the measurement notes ↗</a></dd>
+    <dt>Where can I get RTOK releases?</dt><dd>GitHub Releases hosts prebuilt archives and version notes. Pick the archive for your OS and architecture.<br><a href={release}>Browse GitHub Releases ↗</a></dd>
+  </dl>
+</div></section>
+</main>
+<footer class="site-footer"><div class="shell"><div class="footer-navigation"><a class="footer-brand" href="./"><DesignAsset slotName="footer"/>RTOK</a><nav aria-label="Footer"><a href={repo}>GitHub ↗</a><a href={docs}>Docs ↗</a><a href={release}>Releases ↗</a></nav></div><a class="pyrlyn" href="https://pyrlyn.dev/"><DesignAsset slotName="endorsement"/>Built by Pyrlyn</a></div></footer>
+</body>
+</html>
