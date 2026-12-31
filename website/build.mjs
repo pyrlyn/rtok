@@ -112,8 +112,9 @@ const built = spawnSync(process.execPath, [path.join(cache, "build.mjs")], {
   env: { ...process.env, PYRLYN_SITE_ROOT: repoDir },
 });
 if (built.status !== 0) process.exit(built.status ?? 1);
-// The shared generator defaults to the Pyrlyn project subdomain. RTOK has its own domain.
-rewriteSiteCanonicals(path.join(websiteDir, "dist"), "https://rtok.dev", [
+// The shared generator defaults to the Pyrlyn project subdomain. RTOK documentation has its own domain.
+rewriteSiteCanonicals(path.join(websiteDir, "dist"), "https://docs.rtok.dev", [
+  "https://rtok.dev", // previous documentation origin
   "https://rtok.pyrlyn.dev",
   `https://${path.basename(repoDir).toLowerCase()}.pyrlyn.dev`, // worktree/checkout name fallback
 ]);

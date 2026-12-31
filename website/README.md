@@ -18,4 +18,4 @@ python3 -m http.server -d website/dist 4321
 
 ## Primary domain
 
-The RTOK site is published at <https://rtok.dev/>. The local build wrapper pins the canonical origin and rewrites only generated canonical links from the shared Pyrlyn default and preserves the document path. Other projects retain their own generator defaults. To test the rewrite, run `node --test website/canonical.test.mjs`.
+The RTOK documentation site is published at <https://docs.rtok.dev/> via GitHub Pages; the product landing page uses <https://rtok.dev/>. The local build wrapper pins the documentation canonical origin and rewrites only generated canonical links from the previous RTOK apex, the shared Pyrlyn default, or the worktree/checkout fallback. Document paths and queries are preserved. Other projects retain their own generator defaults. To test the rewrite, run `node --test website/canonical.test.mjs`.
