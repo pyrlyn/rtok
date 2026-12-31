@@ -1,4 +1,4 @@
-# Preserve the old GitHub Pages documentation and four bootstrap endpoints.
+# Preserve the old GitHub Pages documentation, search, legacy assets and four bootstrap endpoints.
 # The docs origin must be working before the apex switches to Cloudflare Pages.
 /docs https://docs.rtok.dev/docs/ 301
 /docs/* https://docs.rtok.dev/docs/:splat 301
@@ -6,3 +6,7 @@
 /install.ps1 https://docs.rtok.dev/install.ps1 302
 /uninstall.sh https://docs.rtok.dev/uninstall.sh 302
 /uninstall.ps1 https://docs.rtok.dev/uninstall.ps1 302
+/pagefind/* https://docs.rtok.dev/pagefind/:splat 301
+/search-index.json https://docs.rtok.dev/search-index.json 301
+/assets/pyrlyn.css https://docs.rtok.dev/assets/pyrlyn.css 301
+/assets/site.js https://docs.rtok.dev/assets/site.js 301

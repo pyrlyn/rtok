@@ -140,6 +140,15 @@ test('landing ships exact design assets, current installer commands and no stale
   assert.match(css,/data-theme=dark/);
   assert.match(css,/max-width:767px/);
   const redirects = await readFile(p('public/_redirects'),'utf8');
-  for (const line of ['/docs https://docs.rtok.dev/docs/ 301','/docs/* https://docs.rtok.dev/docs/:splat 301','/install.sh https://docs.rtok.dev/install.sh 302','/install.ps1 https://docs.rtok.dev/install.ps1 302','/uninstall.sh https://docs.rtok.dev/uninstall.sh 302','/uninstall.ps1 https://docs.rtok.dev/uninstall.ps1 302']) assert.ok(redirects.includes(line));
+  const expected = [
+    '/docs https://docs.rtok.dev/docs/ 301', '/docs/* https://docs.rtok.dev/docs/:splat 301',
+    '/install.sh https://docs.rtok.dev/install.sh 302', '/install.ps1 https://docs.rtok.dev/install.ps1 302',
+    '/uninstall.sh https://docs.rtok.dev/uninstall.sh 302', '/uninstall.ps1 https://docs.rtok.dev/uninstall.ps1 302',
+    '/pagefind/* https://docs.rtok.dev/pagefind/:splat 301',
+    '/search-index.json https://docs.rtok.dev/search-index.json 301',
+    '/assets/pyrlyn.css https://docs.rtok.dev/assets/pyrlyn.css 301',
+    '/assets/site.js https://docs.rtok.dev/assets/site.js 301',
+  ];
+  assert.deepEqual(redirects.split('\n').filter(line => line && !line.startsWith('#')), expected);
   assert.doesNotMatch(redirects,/^\/\*\s/m);
 });

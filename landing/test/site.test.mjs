@@ -42,7 +42,7 @@ test('static preview stays unindexed and the production SEO files match the veri
       assert.match(html,/linuxX64\.deb/);
       assert.match(html,/linuxX64\.rpm/);
       assert.doesNotMatch(html,/0\.20\.1|npm i -g rtok-cli|Not in the current release/);
-      assert.match(await readFile(join(out,'_redirects'),'utf8'),/\/docs\/\* https:\/\/docs\.rtok\.dev\/docs\/:splat 301/);
+      assert.deepEqual(await readFile(join(out,'_redirects')), await readFile(new URL('../public/_redirects',import.meta.url)));
       assert.doesNotMatch(html,/<astro-island/);
       const artifacts = await readdir(join(out,'_astro'));
       assert.equal(artifacts.filter(x => x.endsWith('.js')).length, 1);
