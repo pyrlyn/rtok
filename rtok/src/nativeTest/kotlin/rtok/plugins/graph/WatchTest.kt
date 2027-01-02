@@ -23,7 +23,7 @@ class WatchTest {
     private val reindexCap = 10.seconds
     private val pollMs = 50L
 
-    private fun sleepMs(ms: Long) = platform.posix.usleep((ms * 1000).toUInt())
+    private fun sleepMs(ms: Long) = rtok.sys.sleepMillis(ms)
 
     private fun mk(
         tag: String,
@@ -320,7 +320,7 @@ class WatchTest {
                 val path = join(dir, rel)
                 val taken = Watch.absorbEvent(path, ig, m, st)
                 assertEquals(want to want, taken to (path in st.pending), path)
-                assertEquals(want, path in walked, "walk disagrees on $path")
+                assertEquals(want, walked.any { samePath(it, path) }, "walk disagrees on $path")
             }
         }
 
@@ -376,7 +376,7 @@ class WatchTest {
             assertEquals(1, pumpEvents(rt, dir, listOf(join(dir, "a.rs")), 1))
             assertEquals(listOf("a.rs"), defs("new_name_longer"))
             assertTrue(defs("old_name").isEmpty(), "edit kept the old definition")
-            check(platform.posix.rename(join(dir, "a.rs"), join(dir, "b.rs")) == 0)
+            rtok.sys.replaceFileAtomic(join(dir, "a.rs"), join(dir, "b.rs"))
             assertEquals(1, pumpEvents(rt, dir, listOf(join(dir, "a.rs"), join(dir, "b.rs")), 1))
             assertEquals(listOf("b.rs"), defs("new_name_longer"), "rename kept a.rs rows")
         }

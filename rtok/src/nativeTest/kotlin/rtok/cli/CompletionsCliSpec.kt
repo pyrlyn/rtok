@@ -19,12 +19,12 @@ private fun <T> withCompletionsHome(
 ): T =
     withHome(tag) { home ->
         val saved = OVERRIDES.associateWith { envVar(it) }
-        OVERRIDES.forEach { platform.posix.unsetenv(it) }
-        platform.posix.setenv("HOME", home, 1)
+        OVERRIDES.forEach { rtok.sys.unsetEnv(it) }
+        rtok.sys.setEnv("HOME", home)
         try {
             body(home)
         } finally {
-            saved.forEach { (k, v) -> if (v == null) platform.posix.unsetenv(k) else platform.posix.setenv(k, v, 1) }
+            saved.forEach { (k, v) -> if (v == null) rtok.sys.unsetEnv(k) else rtok.sys.setEnv(k, v) }
         }
     }
 

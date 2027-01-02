@@ -69,7 +69,7 @@ data class McpRow(
                     when {
                         plugin != null -> null
                         diff != null -> "missing ($diff)"
-                        else -> "missing (${file.substringAfterLast('/')} has no \"$name\")"
+                        else -> "missing (${rtok.sys.fileName(file) ?: file} has no \"$name\")"
                     }
                 }
             }
@@ -296,8 +296,8 @@ object McpArgv {
         val bin = argv.firstOrNull()
         return when {
             bin == null -> null
-            bin.startsWith('/') -> if (isFile(bin)) null else "runs `$bin`, which does not exist"
-            mcpCommand().startsWith('/') -> "runs bare `$bin`, which a GUI host cannot find without the shell's PATH"
+            rtok.sys.isAbsPath(bin) -> if (isFile(bin)) null else "runs `$bin`, which does not exist"
+            rtok.sys.isAbsPath(mcpCommand()) -> "runs bare `$bin`, which a GUI host cannot find without the shell's PATH"
             else -> null
         }
     }
@@ -353,7 +353,7 @@ object McpEntries {
 fun isRtokBin(bin: String): Boolean = bin == rtok.sys.currentExe() || cmdStem(bin).equals("rtok", ignoreCase = true)
 
 /** An absolute rtok on PATH, else bare `rtok` (never bind an installer-specific path such as `~/.ketch/bin/rtok`). */
-fun resolveMcpCommand(onPath: String?): String = onPath?.takeIf { it.startsWith('/') } ?: RTOK.command
+fun resolveMcpCommand(onPath: String?): String = onPath?.takeIf { rtok.sys.isAbsPath(it) } ?: RTOK.command
 
 /** The command a host's MCP entry should run on this machine. */
 fun rtokMcpCommand(): String = resolveMcpCommand(HostBins.findOnPath(RTOK.command))

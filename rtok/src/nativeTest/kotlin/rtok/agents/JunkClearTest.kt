@@ -2,9 +2,6 @@
 // delete, nested lockfiles (T577), the lockfile walk, a live session as a running host, and the dry run text.
 package rtok.agents
 
-import kotlinx.cinterop.ExperimentalForeignApi
-import kotlinx.cinterop.convert
-import platform.posix.chmod
 import rtok.config.Config
 import rtok.store.Store
 import rtok.store.hostId
@@ -30,8 +27,6 @@ import kotlin.time.TimeSource
 private const val DAY = 86_400L
 private const val WEEK_DAYS = 7
 private const val TEN_DAYS = 10
-private const val CLOSED = 0
-private const val OPEN = 493
 private const val SMALL = 3
 private const val TEN = 10
 private const val BIG = 100
@@ -261,26 +256,6 @@ class JunkClearApplyTest {
         assertTrue(late.third.startsWith(why), late.third)
         for (kept in listOf("direct/Cargo.lock", "deep/a/b/yarn.lock", "deep/blob")) assertTrue(isFile(p(kept)), kept)
         assertTrue(isFile(p("late/blob")) && isFile(p("late/x/Cargo.lock")))
-    }
-
-    @OptIn(ExperimentalForeignApi::class)
-    @Test
-    fun theLockfileWalkIgnoresLinksAndRefusesWhatItCannotRead() {
-        val (_, dir) = config("junk-clear-lock-walk")
-        put("$dir/outside/Cargo.lock", 1)
-        put("$dir/cache/blob", 1)
-        symlink("$dir/outside", "$dir/cache/link")
-        val far = TimeSource.Monotonic.markNow() + MINUTE.seconds
-        assertEquals(null, JunkClearCheck.lockfileUnder("$dir/cache", far).getOrThrow())
-        val closed = "$dir/cache/closed"
-        createDirAll(closed)
-        chmod(closed, CLOSED.toUShort().convert())
-        val readable = runCatching { listDir(closed) }.isSuccess
-        val res = JunkClearCheck.lockfileUnder("$dir/cache", far)
-        chmod(closed, OPEN.toUShort().convert())
-        // Running as root reads everything; the refusal is only observable otherwise.
-        assertTrue(readable || res.isFailure, "$res")
-        assertTrue(JunkClearCheck.lockfileUnder("$dir/cache", TimeSource.Monotonic.markNow()).isFailure)
     }
 
     @Test

@@ -18,6 +18,11 @@ expect fun replaceFileAtomic(
     dest: String,
 )
 
+expect fun movePath(
+    from: String,
+    to: String,
+)
+
 /** Returns true when [path] exists and grants access only to the current owner. */
 expect fun isOwnerOnly(path: String): Boolean
 

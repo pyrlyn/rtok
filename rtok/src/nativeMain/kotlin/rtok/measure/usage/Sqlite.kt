@@ -52,8 +52,15 @@ internal object Sqlite {
     }
 
     /** A `file:` URI with `mode=ro`, the path percent-escaped so `?`, `#` and `%` in it stay part of the path. */
-    fun readOnlyUri(path: String): String = "file://" + canon(path).encodeToByteArray().joinToString("") { b -> escape(b.toInt() and BYTE) } + "?mode=ro"
+    fun readOnlyUri(path: String): String {
+        val c = canon(path)
+        val hasDrive = c.length >= DRIVE_ROOT_LEN && c[0].code < ASCII && c[0].isLetter() && c[1] == ':' && (c[2] == '\\' || c[2] == '/')
+        val prefix = if (hasDrive) "file:///${c[0]}:" else "file://"
+        val rest = if (hasDrive) c.drop(2).replace('\\', '/') else c
+        return prefix + rest.encodeToByteArray().joinToString("") { b -> escape(b.toInt() and BYTE) } + "?mode=ro"
+    }
 
+    private const val DRIVE_ROOT_LEN = 3
     private const val BYTE = 0xff
 
     private fun escape(b: Int): String = b.toChar().takeIf { it.isLetterOrDigit() && b < ASCII || it in "/-._~" }?.toString() ?: "%" + b.toString(HEX).uppercase().padStart(2, '0')

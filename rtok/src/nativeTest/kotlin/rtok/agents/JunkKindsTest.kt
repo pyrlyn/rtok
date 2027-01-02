@@ -1,6 +1,7 @@
 // Port of src/agents/junk_kinds.rs tests (agent_worktrees is in JunkWorktreesTest).
 package rtok.agents
 
+import kotlinx.serialization.json.JsonPrimitive
 import rtok.support.tmpDir
 import rtok.sys.createDirAll
 import rtok.sys.parent
@@ -143,9 +144,9 @@ class JunkKindsTest {
         record("not json")
         assertTrue(stagingCaches(claude).isEmpty())
 
-        record("""{"version":2,"plugins":{"rtok@rtok":[{"installPath":"$cache/0.2.0"}]}}""")
+        record("""{"version":2,"plugins":{"rtok@rtok":[{"installPath":${JsonPrimitive("$cache/0.2.0")}}]}}""")
         val stale = stagingCaches(claude)
-        assertEquals(listOf("0.1.0", "0.3.0"), stale.map { it.path.substringAfterLast('/') }.sorted())
+        assertEquals(listOf("0.1.0", "0.3.0"), stale.map { rtok.sys.fileName(it.path) ?: it.path }.sorted())
         assertTrue(stale.all { it.evidence == JunkCache.RTOK_OWN && it.idleRule })
     }
 }

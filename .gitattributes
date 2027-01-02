@@ -1,0 +1,4 @@
+rtok/src/commonTest/fixtures/** text eol=lf
+rtok/src/commonTest/snapshots/** text eol=lf
+*.snap text eol=lf
+*.sh text eol=lf

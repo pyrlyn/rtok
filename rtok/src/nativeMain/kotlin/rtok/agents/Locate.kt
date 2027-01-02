@@ -18,11 +18,11 @@ object Locate {
         host: Host,
         path: String,
     ): Variant? {
-        val name = path.trimEnd('/').substringAfterLast('/').lowercase()
+        val name = (rtok.sys.fileName(path) ?: path).lowercase()
         val stem = name.substringBeforeLast('.')
         val vs = host.variants
         val bundle = isDir(path) || name.endsWith(".app")
-        return vs.firstOrNull { v -> v.apps.any { it.substringAfterLast('/').equals(name, ignoreCase = true) } }
+        return vs.firstOrNull { v -> v.apps.any { (rtok.sys.fileName(it) ?: it).equals(name, ignoreCase = true) } }
             ?: vs.firstOrNull { v -> v.bins.any { it.equals(stem, ignoreCase = true) } }
             ?: vs.firstOrNull { it.apps.isNotEmpty() }.takeIf { bundle }
             ?: vs.firstOrNull { it.bins.isNotEmpty() }

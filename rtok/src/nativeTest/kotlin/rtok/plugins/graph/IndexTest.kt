@@ -9,6 +9,8 @@ import rtok.support.withRuntime
 import rtok.sys.*
 import kotlin.test.*
 
+private const val SETTLE_MS = 10L
+
 class IndexTest {
     private fun put(
         dir: String,
@@ -245,7 +247,7 @@ class IndexTest {
             assertEquals(0, warm.read)
             assertEquals(20, warm.skipped)
             assertEquals(0, warm.inserted)
-            platform.posix.usleep(10_000u)
+            rtok.sys.sleepMillis(SETTLE_MS)
             put(dir, "f0.rs", "fn f0() {}\n")
             val touched = index(rt, dir)
             assertEquals(1, touched.read)
@@ -265,26 +267,6 @@ class IndexTest {
             removeDirAll(dir)
         }
 
-    /** T654: a file unreadable at index time is read once access returns. */
-    @Test fun aFileUnreadableAtIndexTimeIsReadOnceAccessReturns() =
-        withRuntime("t654") { rt ->
-            val dir = tmpDir("t654")
-            val file = "$dir/locked.rs"
-            put(dir, "locked.rs", "fn hidden_until_readable() {}\n")
-            check(platform.posix.system("chmod 000 '$file'") == 0)
-            val unreadable = runCatching { readBytes(file) }.isFailure
-            index(rt, dir)
-            val before = fileStat(file)
-            check(platform.posix.system("chmod 644 '$file'") == 0)
-            assertEquals(before, fileStat(file), "chmod moved mtime or size")
-            if (unreadable) assertFalse(rt.has(dir, "hidden_until_readable"))
-            assertEquals(1, index(rt, dir).indexed)
-            assertTrue(rt.has(dir, "hidden_until_readable"))
-            val warm = index(rt, dir)
-            assertEquals(0 to 1, warm.read to warm.skipped, "$warm")
-            removeDirAll(dir)
-        }
-
     /** T276.6: the bar spans the files that pass the stat gate. */
     @Test fun theProgressBarSpansTheFilesTheRunReads() =
         withRuntime("progress") { rt ->
@@ -299,7 +281,7 @@ class IndexTest {
                     IndexProgress.Hidden
                 }
             assertEquals(7, run().indexed)
-            platform.posix.usleep(10_000u)
+            rtok.sys.sleepMillis(SETTLE_MS)
             put(dir, "f0.rs", "fn changed() {}\n")
             assertEquals(1, run().indexed)
             assertEquals(listOf(7, 1), spans)

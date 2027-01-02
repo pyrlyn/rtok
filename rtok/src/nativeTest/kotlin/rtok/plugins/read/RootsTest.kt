@@ -18,13 +18,14 @@ class RootsTest {
         createDirAll("$base0/main")
         createDirAll("$base0/other")
         val base = canonicalize(base0)!!
-        val main = "$base/main"
+        val main = join(base, "main")
         git(main, "init", "-q")
-        writeString("$main/a.txt", "a\n")
+        writeString(join(main, "a.txt"), "a\n")
         git(main, "add", ".")
         git(main, "commit", "-q", "-m", "init")
-        git(main, "worktree", "add", "-q", "$base/wt", "-b", "w")
-        return listOf(base, main, "$base/wt", "$base/other")
+        val wt = join(base, "wt")
+        git(main, "worktree", "add", "-q", wt, "-b", "w")
+        return listOf(base, main, wt, join(base, "other"))
     }
 
     @AfterTest fun reset() = Roots.reset()
@@ -62,14 +63,16 @@ class RootsTest {
         val old = "$main/_worktrees/wt/a.txt"
         assertEquals("", Roots.movedHint(main, old), "only `rtok mcp` looks")
         Roots.enable()
-        val hint = " (moved? it exists at $wt/a.txt)"
-        assertEquals(hint, Roots.movedHint(main, old))
+        val gotHint = Roots.movedHint(main, old)
+        assertTrue(gotHint.startsWith(" (moved? it exists at ") && gotHint.endsWith(")"), gotHint)
+        val movedPath = gotHint.removePrefix(" (moved? it exists at ").removeSuffix(")")
+        assertTrue(samePath(movedPath, join(wt, "a.txt")), gotHint)
         assertEquals("", Roots.movedHint(main, "$main/_worktrees/wt/gone.txt"))
         assertEquals("", Roots.movedHint(main, "$wt/gone.txt"))
         val (rt, dir) = readRt("moved-read")
         rt.use { r ->
             val err = assertFailsWith<ReadException> { readWith(r.ctx(), rtok.config.HostFs, main, old, "full", null) }.message!!
-            assertTrue(err.endsWith(hint), err)
+            assertTrue(err.endsWith(gotHint), err)
         }
         removeDirAll(dir)
         removeDirAll(base)

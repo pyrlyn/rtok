@@ -122,7 +122,7 @@ class DemonStopTest {
         val worker = Worker.start(name = "demon-probe-test")
         val released =
             worker.execute(TransferMode.SAFE, { probe }) {
-                platform.posix.usleep(30_000u)
+                rtok.sys.sleepMillis(30L)
                 it.close()
             }
         val won = s.claimPatiently(Service.WEB)

@@ -110,7 +110,7 @@ object Roots {
         cwd: String,
         path: String,
     ): String {
-        if (!path.startsWith("/")) return ""
+        if (!isAbsPath(path)) return ""
         val trees = dynamic(cwd)
         val parts = components(path)
         for ((i, part) in parts.withIndex()) {
@@ -118,7 +118,7 @@ object Roots {
             for (t in trees) {
                 if (fileName(t) != part) continue
                 val p = if (rest.isEmpty()) t else join(t, rest)
-                if (p != path && isFile(p)) return " (moved? it exists at $p)"
+                if (!samePath(p, path) && isFile(p)) return " (moved? it exists at $p)"
             }
         }
         return ""

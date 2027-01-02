@@ -586,7 +586,7 @@ object Lsp : LspBackend {
         path: String,
     ): String {
         val t0 = TimeSource.Monotonic.markNow()
-        val abs = if (path.startsWith('/')) path else join(root, path)
+        val abs = if (rtok.sys.isAbsPath(path)) path else join(root, path)
         return LspSession.with(outlineWorkspace(root, abs)) { s ->
             val uri = LspWire.fileUri(abs)
             s.didOpen(uri)

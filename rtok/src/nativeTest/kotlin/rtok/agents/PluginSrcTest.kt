@@ -25,10 +25,14 @@ class PluginSrcTest {
     @Test fun prefersBesideExeThenDevRootThenBesideForAClearError() {
         val root = tmp("beside")
         val plugins = plugin(join(root, "bin/plugins/cursor"))
-        assertEquals(plugins, PluginSrc.resolve(rel, exe(join(root, "bin/rtok")), join(root, "missing"), "0.1.5"))
+        val gotBeside = PluginSrc.resolve(rel, exe(join(root, "bin/rtok")), join(root, "missing"), "0.1.5")
+        assertTrue(rtok.sys.samePath(plugins, gotBeside), "expected=$plugins actual=$gotBeside")
         val dev = plugin(join(root, "dev/plugins/cursor"))
-        assertEquals(dev, PluginSrc.resolve(rel, exe(join(root, "lonely/rtok")), join(root, "dev"), "0.1.5"))
-        assertEquals(join(root, "empty/plugins/cursor"), PluginSrc.resolve(rel, exe(join(root, "empty/rtok")), join(root, "empty"), "0.1.5"))
+        val gotDev = PluginSrc.resolve(rel, exe(join(root, "lonely/rtok")), join(root, "dev"), "0.1.5")
+        assertTrue(rtok.sys.samePath(dev, gotDev), "expected=$dev actual=$gotDev")
+        val empty = join(root, "empty/plugins/cursor")
+        val gotEmpty = PluginSrc.resolve(rel, exe(join(root, "empty/rtok")), join(root, "empty"), "0.1.5")
+        assertTrue(rtok.sys.samePath(empty, gotEmpty), "expected=$empty actual=$gotEmpty")
         removeDirAll(root)
     }
 
@@ -45,7 +49,8 @@ class PluginSrcTest {
     @Test fun findsThePrefixShareDir() {
         val root = tmp("share")
         val plugins = plugin(join(root, "venv/share/rtok/plugins/cursor"))
-        assertEquals(plugins, PluginSrc.resolve(rel, exe(join(root, "venv/bin/rtok")), null, "0.1.5"))
+        val got = PluginSrc.resolve(rel, exe(join(root, "venv/bin/rtok")), null, "0.1.5")
+        assertTrue(rtok.sys.samePath(plugins, got), "expected=$plugins actual=$got")
         removeDirAll(root)
     }
 
@@ -54,9 +59,11 @@ class PluginSrcTest {
             val root = tmp("ketch-$bin")
             val fake = exe(join(root, "$bin/rtok"))
             val store = plugin(join(root, "store/rtok/v0.1.5/plugins/cursor"))
-            assertEquals(store, PluginSrc.resolve(rel, fake, null, "0.1.5"), bin)
+            val gotStore = PluginSrc.resolve(rel, fake, null, "0.1.5")
+            assertTrue(rtok.sys.samePath(store, gotStore), "$bin: expected=$store actual=$gotStore")
             val beside = plugin(join(root, "$bin/plugins/cursor"))
-            assertEquals(beside, PluginSrc.resolve(rel, fake, null, "0.1.5"), bin)
+            val gotBeside = PluginSrc.resolve(rel, fake, null, "0.1.5")
+            assertTrue(rtok.sys.samePath(beside, gotBeside), "$bin: expected=$beside actual=$gotBeside")
             removeDirAll(root)
         }
     }

@@ -47,7 +47,7 @@ class P28Test {
         "$dir/p28.toml".also {
             writeString(
                 it,
-                "fixture = \"$FIXTURE\"\n[[arms]]\nid = \"lossless\"\nsettings = \"none.json\"\nhome = \"lossless\"\n" +
+                "fixture = '$FIXTURE'\n[[arms]]\nid = \"lossless\"\nsettings = \"none.json\"\nhome = \"lossless\"\n" +
                     "[[arms]]\nid = \"llm\"\nsettings = \"none.json\"\nhome = \"llm\"\n$tasks",
             )
         }

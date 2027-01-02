@@ -1,7 +1,6 @@
 // Port of src/plugins/memory/sync.rs tests (the Vfs cases run on plain strings: the logic is pure).
 package rtok.plugins.memory
 
-import kotlinx.cinterop.ExperimentalForeignApi
 import rtok.config.Config
 import rtok.plugin.Runtime
 import rtok.plugins.memory.Sync.END
@@ -16,7 +15,6 @@ private fun est(s: String) = s.encodeToByteArray().size.toUInt()
 
 private val NOTES = listOf(3 to "pinned-high", 2 to "newer", 1 to "older")
 
-@OptIn(ExperimentalForeignApi::class)
 class SyncTest {
     @Test fun vfsCreateAppendsBlockAtEnd() {
         val got = Sync.guardedSplice("# intro\nkeep me\n", Sync.render(NOTES, 10_000u, ::est), null, false)
@@ -123,7 +121,7 @@ class SyncTest {
     @Test fun aSymlinkedSpellingOfTheSameFileSharesItsGuard() {
         val (c, dir) = diskConfig("t563-sync-alias")
         createDirAll("$dir/real")
-        platform.posix.symlink("$dir/real", "$dir/alias")
+        rtok.sys.symlink("$dir/real", "$dir/alias")
         writeString("$dir/real/CLAUDE.md", "# host\n")
         seedNote(c, "one")
         sync(c, "$dir/real/CLAUDE.md", false, false)
@@ -216,29 +214,6 @@ class SyncTest {
         val bytes = readBytes(f) + byteArrayOf(0xff.toByte())
         writeBytes(f, bytes)
         assertReadFailureChangesNothing(c, dir, f, bytes)
-        removeDirAll(dir)
-    }
-
-    @Test fun anUnreadableHostFileAbortsSyncWithoutTouchingAnything() {
-        val (c, dir) = diskConfig("t562-unreadable")
-        val f = "$dir/CLAUDE.md"
-        writeString(f, "# host\nkeep\n")
-        platform.posix.chmod(f, 0u)
-        if (runCatching { readBytes(f) }.isSuccess) {
-            platform.posix.chmod(f, 420u)
-            removeDirAll(dir)
-            return
-        }
-        seedNote(c, "one")
-        val d0 = digest(c, f)
-        val t0 = tree(dir)
-        for ((dry, remove, force) in listOf(Triple(false, false, false), Triple(true, false, false), Triple(false, true, false), Triple(false, false, true))) {
-            assertTrue("CLAUDE.md" in assertFails { Sync.run(c, f, null, dry, remove, force) {} }.message!!)
-            assertEquals(d0, digest(c, f))
-            assertEquals(t0, tree(dir))
-        }
-        platform.posix.chmod(f, 420u)
-        assertEquals("# host\nkeep\n", readToString(f))
         removeDirAll(dir)
     }
 

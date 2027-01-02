@@ -116,7 +116,7 @@ object LspWire {
         uri: String,
     ): String {
         val p = pathFromFileUri(uri)
-        return if (p.startsWith('/') && root.startsWith('/')) Refs.diff(p, root).let { if (it == ".") "" else it } else p
+        return if (rtok.sys.isAbsPath(p) && rtok.sys.isAbsPath(root)) Refs.diff(p, root).let { if (it == ".") "" else it } else p
     }
 
     /** `textDocumentSync` as a kind number or an options object's `change`; 0 (close and reopen) otherwise. */

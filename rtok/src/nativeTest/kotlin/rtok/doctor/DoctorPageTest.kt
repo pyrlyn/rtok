@@ -5,8 +5,7 @@
 package rtok.doctor
 
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
+import kotlinx.serialization.json.JsonPrimitive
 import rtok.config.Config
 import rtok.json.StrictJson
 import rtok.support.diskConfig
@@ -89,7 +88,7 @@ class DoctorPageTest {
         createDirAll("$install/hooks")
         createDirAll("$dir/plugins")
         writeString("$dir/settings.json", "{}")
-        val installed = buildJsonObject { put("version", 2) }.let { """{"version":2,"plugins":{"rtok@rtok":[{"installPath":"$install"}]}}""" }
+        val installed = """{"version":2,"plugins":{"rtok@rtok":[{"installPath":${JsonPrimitive(install)}}]}}"""
         writeString("$dir/plugins/installed_plugins.json", installed)
         writeString("$install/hooks/hooks.json", """{"hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command"}]}]}}""")
         val cfg =

@@ -60,7 +60,7 @@ class WorktreesTest {
         assertEquals(
             want,
             Worktrees.parMap(items) { i, n ->
-                platform.posix.usleep((200 - n).coerceAtLeast(0).toUInt())
+                if (n % 20L == 0L) rtok.sys.sleepMillis(1L)
                 i to n * 2
             },
         )

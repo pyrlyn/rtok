@@ -55,10 +55,10 @@ class AddRunTest {
         writeString("$repo/.gitignore", "target")
         val (plan, undo) = Add.run(repo, Worktree(), roomy, "t7" to null, OWNER to null, temp = emptyList())
         undo.keep()
-        assertEquals("$repo/.rtok/worktrees/repo-t7", plan.path)
+        assertTrue(rtok.sys.samePath("$repo/.rtok/worktrees/repo-t7", plan.path), plan.path)
         assertTrue(exists("${plan.path}/a.txt"))
         assertEquals("target\n.rtok/\n", readToString("$repo/.gitignore"))
-        val rec = Git.list(repo).single { it.path == plan.path }
+        val rec = Git.list(repo).single { rtok.sys.samePath(it.path, plan.path) }
         assertEquals("t7", rec.branch)
         assertEquals(plan.reason, rec.locked)
     }
@@ -127,15 +127,16 @@ class AddRunTest {
         val repo = repo("wt-whoami")
         val (plan, undo) = Add.run(repo, Worktree(), roomy, "t9" to null, OWNER to "agent-1234567890", temp = emptyList())
         undo.keep()
+        val gitMain = Git.list(repo).first().path
         val outside = WhoamiRun.run(repo, ".rtok/worktrees", null, null)
-        assertEquals(Whoami(null, null, "$repo/.rtok/worktrees", null, emptyList()), outside)
-        assertEquals("agent: -\nroot: $repo/.rtok/worktrees\nhere: -\n", WhoamiRun.toText(outside))
+        assertEquals(Whoami(null, null, "$gitMain/.rtok/worktrees", null, emptyList()), outside)
+        assertEquals("agent: -\nroot: $gitMain/.rtok/worktrees\nhere: -\n", WhoamiRun.toText(outside))
         val agent = rtok.store.AgentDetail("agent-1234567890", "agent-12", "claude", "s", null, null, 0, 0, null, null, null)
         val inside = WhoamiRun.run(plan.path, ".rtok/worktrees", agent, null)
         assertEquals(plan.path, inside.here)
         assertEquals(listOf(Mine(plan.path, "t9", "t9")), inside.worktrees)
         assertEquals(
-            "agent: agent-12 (claude)\nroot: $repo/.rtok/worktrees\nhere: ${plan.path}\nworktree: ${plan.path} (t9)\n",
+            "agent: agent-12 (claude)\nroot: $gitMain/.rtok/worktrees\nhere: ${plan.path}\nworktree: ${plan.path} (t9)\n",
             WhoamiRun.toText(inside),
         )
         assertNull(WhoamiRun.run(tmpDir("wt-whoami-out"), "/w", null, null).here)

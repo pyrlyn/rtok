@@ -6,9 +6,9 @@ import rtok.sys.exists
 internal fun join(
     dir: String,
     name: String,
-) = if (dir.isEmpty() || dir.endsWith('/')) "$dir$name" else "$dir/$name"
+) = if (dir.isEmpty() || dir.endsWith('/') || dir.endsWith('\\')) "$dir$name" else "$dir/$name"
 
-internal fun parentOf(path: String) = path.substringBeforeLast('/', ".").ifEmpty { "/" }
+internal fun parentOf(path: String) = rtok.sys.parent(path) ?: "."
 
 internal fun withFileName(
     path: String,
@@ -25,4 +25,4 @@ fun loneSibling(json: String): String {
 internal fun siblingIfNamed(
     json: String,
     name: String,
-) = if (json.substringAfterLast('/') == name) loneSibling(json) else json
+) = if (rtok.sys.fileName(json) == name) loneSibling(json) else json

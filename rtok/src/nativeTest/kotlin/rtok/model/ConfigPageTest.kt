@@ -14,7 +14,7 @@ import kotlin.test.assertTrue
 class ConfigPageTest {
     @Test fun rowsNameTheirSourceAndNoFileIsCreated() {
         installDb()
-        val dir = "${tempDir()}/rtok-configpage-${platform.posix.getpid()}"
+        val dir = "${tempDir()}/rtok-configpage-${rtok.sys.pid()}"
         removeDirAll(dir)
         createDirAll(dir)
         try {

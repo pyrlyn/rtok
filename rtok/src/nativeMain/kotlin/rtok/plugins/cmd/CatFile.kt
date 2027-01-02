@@ -58,7 +58,7 @@ object CatFile {
                 stem == "sed" && rest.size == 3 && rest[0] == "-n" && isPrintRange(rest[1]) && !rest[2].startsWith("-") -> Triple(rest[2], "cmd", rest[1])
                 else -> return null
             }
-        val path = if (file.startsWith("/")) file else "${rtok.sys.cwd()}/$file"
+        val path = if (rtok.sys.isAbsPath(file)) file else "${rtok.sys.cwd()}/$file"
         return path to ReadCache.key(path, mode, range)
     }
 

@@ -136,7 +136,7 @@ object Sync {
     ) {
         val name = components(file).lastOrNull() ?: ""
         if (name != "CLAUDE.md" && name != "AGENTS.md") error("--file must be CLAUDE.md or AGENTS.md")
-        val path = if (file.startsWith('/')) file else join(cwd(), file)
+        val path = if (isAbsPath(file)) file else join(cwd(), file)
         // Only an absent file starts empty: reading a damaged one as empty would overwrite it.
         val before = textOrEmpty(path)
         Runtime.open(cfg, "memory").use { cx ->

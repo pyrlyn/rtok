@@ -425,7 +425,7 @@ internal object HookCommand {
         }
         val path =
             when {
-                target.startsWith('/') -> target
+                rtok.sys.isAbsPath(target) -> target
                 scope.relativeOk -> rtok.sys.join(scope.project, target.removePrefix("./"))
                 else -> return Verdict.Unverified(NO_BASE)
             }

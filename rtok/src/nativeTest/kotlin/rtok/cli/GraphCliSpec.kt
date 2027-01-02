@@ -44,7 +44,7 @@ class GraphCliSpec :
                 cli("graph", "add-nothing").code shouldBe ExitCode.USAGE
                 cli("graph", "impact", "callee", p).out shouldContain "caller"
                 cli("graph", "projects", "add", p).code shouldBe 0
-                cli("graph", "projects").out shouldContain p
+                cli("graph", "projects").out shouldContain rtok.store.canonRoot(p)
                 cli("graph", "status", "--project", p, p).code shouldBe ExitCode.USAGE
                 cli("graph", "status", "--project", p).code shouldBe 0
             }

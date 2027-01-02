@@ -34,7 +34,7 @@ object StatsPage {
         val since = parseSinceFrom(cfg.stats.since, "stats.since")
         val cutoff = (unixNow() - since).coerceAtLeast(0)
         val report = collect(cfg.stats.transcriptsDir, cutoff, cfg.stats.plugin, Replay.fromCfg(cfg))
-        runCatching { Store.open(cfg.core.dbPath) }.getOrNull()?.let { store ->
+        runCatching { Store.open(cfg.core.dbPath) }.getOrNull()?.use { store ->
             runCatching { report.attachApi(store) }
             runCatching { report.attachLanes(store) }
             runCatching { report.attachBashCmd(store) }

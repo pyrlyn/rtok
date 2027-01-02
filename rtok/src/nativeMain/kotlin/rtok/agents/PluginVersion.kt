@@ -151,7 +151,7 @@ object PluginVersion {
             "$home/Library/Application Support/rtok/plugins.json"
         } else {
             // The XDG spec says an empty or relative value is ignored.
-            "${xdgStateHome?.takeIf { it.startsWith("/") } ?: "$home/.local/state"}/rtok/plugins.json"
+            "${xdgStateHome?.takeIf { rtok.sys.isAbsPath(it) } ?: "$home/.local/state"}/rtok/plugins.json"
         }
 
     fun receiptPath(cfg: Config): String = cfg.pluginReceiptPath ?: defaultReceiptPath(McpPaths.home(), env("XDG_STATE_HOME"))

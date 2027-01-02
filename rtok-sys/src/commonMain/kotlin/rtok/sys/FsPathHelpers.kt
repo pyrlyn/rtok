@@ -20,7 +20,7 @@ fun components(path: String): List<String> {
 }
 
 /** `C:/` or `C:` at the start of [norm]; empty without a drive. */
-private fun drivePrefix(norm: String): String =
+internal fun drivePrefix(norm: String): String =
     when {
         norm.length < 2 || norm[0].uppercaseChar() !in 'A'..'Z' || norm[1] != ':' -> ""
         norm.length >= DRIVE_PREFIX_LEN && norm[2] == '/' -> norm.take(DRIVE_PREFIX_LEN)
@@ -55,7 +55,7 @@ fun normalize(
     return joinComponents(out).ifEmpty { "." }
 }
 
-private fun isPoppable(part: String): Boolean = part != "/" && !part.endsWith(":/") && part != ".."
+private fun isPoppable(part: String): Boolean = !isRootComponent(part) && part != ".."
 
 fun canon(path: String): String = canonicalize(path) ?: normalize(cwd(), path)
 

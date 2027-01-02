@@ -92,7 +92,9 @@ class ClineTest {
         val cli = s.cfg.setup.cline.mcpPath
         val ext = join(s.cfg.setup.vscode.codeUserDir, "globalStorage/saoudrizwan.claude-dev/settings/cline_mcp_settings.json")
         assertEquals(listOf(cli), s.cline.files(s.cfg, Kind.Cli))
-        assertEquals(listOf(ext), s.cline.files(s.cfg, Kind.Desktop))
+        val desktop = s.cline.files(s.cfg, Kind.Desktop)
+        assertEquals(1, desktop.size)
+        assertTrue(rtok.sys.samePath(ext, desktop.single()), "$desktop")
         assertTrue(listOf(cli, ext).all { "\"rtok\"" in readToString(it) })
         assertEquals(listOf("hooks", "plugin", "mcp"), s.cline.installed(s.cfg, Kind.Desktop))
         s.cline.apply(s.cfg, Kind.Cli, Mode.Remove)

@@ -25,7 +25,7 @@ private const val SAVED = 60L
 class OverviewTest {
     private fun cfg(tag: String): Pair<Config, String> {
         installDb()
-        val dir = "${tempDir()}/rtok-overview-$tag-${platform.posix.getpid()}"
+        val dir = "${tempDir()}/rtok-overview-$tag-${rtok.sys.pid()}"
         removeDirAll(dir)
         createDirAll(dir)
         val base = Config()

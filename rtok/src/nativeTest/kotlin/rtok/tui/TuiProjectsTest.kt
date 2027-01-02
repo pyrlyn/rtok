@@ -177,7 +177,7 @@ class TuiProjectsTest {
             val root = projectEntries(f.app.snapshot)[0].root
             repeat(3000) {
                 if (Jobs.get(root) != Job.Running) return@repeat
-                platform.posix.usleep(20_000u)
+                rtok.sys.sleepMillis(20L)
             }
             read(f.app, f.cfg)
             val shown = screen(f.app)

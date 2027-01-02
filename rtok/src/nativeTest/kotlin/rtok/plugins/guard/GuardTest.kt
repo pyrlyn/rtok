@@ -3,7 +3,6 @@
 
 package rtok.plugins.guard
 
-import kotlinx.cinterop.convert
 import kotlinx.serialization.json.*
 import rtok.LEGACY_RUN_GUARD
 import rtok.config.Config
@@ -442,20 +441,6 @@ class GuardTest {
             assertNull(pre(Ctx(r), "Read", path))
         }
 
-    @Test fun denyDoesNotReadTheArchiveBody() =
-        withRuntime("g-meta") { r ->
-            val path = obj("file_path" to "/proj/src/hot.rs")
-            post(Ctx(r), "Read", path, obj("content" to "fn main() {}"))
-            val id = r.store.getReadCache(r.session, cacheKey("Read", path, null, null)!!)!!.first!!
-            val file = "${r.config.core.archiveDir}/$id"
-            platform.posix.chmod(file, 0u)
-            try {
-                assertTrue(denies(pre(Ctx(r), "Read", path)), "only metadata was consulted")
-            } finally {
-                platform.posix.chmod(file, "644".toUInt(8).convert())
-            }
-        }
-
     @Test fun compoundCommandsWithAWriterAreNotKeyed() {
         for (w in listOf("ls && rm -rf build", "cat a; rm a", "ls || rm x", "ls & rm x", "ls\nrm x", "cat \$(rm x)", "cat `rm x`", "cd d && ls && rm x")) assertNull(k(w), w)
         for (r in listOf("ls && cat a", "cat a; ls", "grep 'a;b' f", "cd /d && ls; wc f")) assertNotNull(k(r), r)
@@ -645,5 +630,30 @@ class GuardTest {
             post(Ctx(r), "Read", obj("file_path" to "/p/a.rs"))
             assertTrue(check("Read", "{\"filePath\":\"/p/a.rs\"}", r).startsWith("{\"allow\":false,\"reason\":\"duplicate; rtok expand "))
             assertEquals("{\"allow\":true}", check("Read", "not json", r))
+        }
+
+    @Test fun windowsDrivePathsShareOneIdentityAndKey() =
+        withRuntime("g-windrive") { r ->
+            assertEquals("C:/repo/file.kt", pathIdentity("C:\\repo\\file.kt", null))
+            assertEquals("C:/repo/file.kt", pathIdentity("c:/repo/file.kt", null))
+            assertEquals("C:/repo/file.kt", pathIdentity("file.kt", "C:\\repo"))
+            assertEquals("C:/repo/file.kt", pathIdentity(".\\file.kt", "c:/repo/"))
+            assertEquals("C:/repo/sub/file.kt", pathIdentity("sub\\file.kt", "C:\\repo"))
+            assertEquals("C:/x/y/a.txt", pathIdentity("C:\\x\\\\y\\.\\a.txt", null))
+            assertEquals("C:/", pathIdentity("C:\\", null))
+            assertNull(pathIdentity("C:\\x\\..\\a.txt", null))
+            assertNull(pathIdentity("..\\a.txt", "C:\\x"))
+            assertNull(pathIdentity("C:a.txt", "C:\\x"))
+            assertNull(pathIdentity("a.txt", "C:x"))
+            assertNull(pathIdentity("C:a.txt", null))
+            val winPath = obj("file_path" to "C:\\x\\a.txt")
+            val slashPath = obj("file_path" to "c:/x/a.txt")
+            assertEquals(cacheKey("Read", winPath, null, null), cacheKey("Read", slashPath, null, null))
+            done(r, "Read", winPath)
+            assertTrue(readAt(r, slashPath))
+            r.cwd = "C:\\x"
+            assertTrue(readAt(r, obj("file_path" to ".\\a.txt")))
+            done(r, "Edit", slashPath)
+            assertFalse(readAt(r, winPath))
         }
 }

@@ -35,7 +35,7 @@ object Scope {
                 Projects.resolve(store, project)
             } else {
                 store.projectByRoot(cwd)
-                    ?: return listOf(Member(cwd.trimEnd('/').substringAfterLast('/'), cwd))
+                    ?: return listOf(Member(rtok.sys.fileName(cwd) ?: cwd, cwd))
             }
         val scope = store.projectScope(start.id)
         if (scope.isEmpty()) throw IllegalStateException("${start.root} no longer exists; remove it or restore the directory")
@@ -400,11 +400,8 @@ object Scope {
         fun canon(q: String) = rtok.sys.canonicalize(q) ?: q
         val i =
             scope.indexOfFirst { m ->
-                if (path.startsWith("/")) {
-                    canon(path).let { r ->
-                        val root = canon(m.root)
-                        r == root || r.startsWith("$root/")
-                    }
+                if (rtok.sys.isAbsPath(path)) {
+                    rtok.sys.pathStartsWith(canon(path), canon(m.root))
                 } else {
                     rtok.sys.exists("${m.root}/$path")
                 }

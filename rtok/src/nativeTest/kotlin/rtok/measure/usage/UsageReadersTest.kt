@@ -8,6 +8,9 @@ import rtok.support.tmpDir
 import rtok.sys.createDirAll
 import rtok.sys.removeDirAll
 import rtok.sys.writeString
+import kotlin.experimental.ExperimentalNativeApi
+import kotlin.native.OsFamily
+import kotlin.native.Platform
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -58,8 +61,13 @@ class SqliteUsageTest {
         removeDirAll(d)
     }
 
-    @Test fun aPathWithUriDelimitersIsReadWhereItIs() {
-        val d = tmpDir("usage-sql-odd #1 %41 ?x")
+    @OptIn(ExperimentalNativeApi::class)
+    @Test
+    fun aPathWithUriDelimitersIsReadWhereItIs() {
+        assertTrue(Sqlite.readOnlyUri("usage-sql-odd #1 %41 ?x/opencode.db").endsWith("%20%231%20%2541%20%3Fx/opencode.db?mode=ro"))
+        // `?` is forbidden in NTFS filenames, so keep the remaining delimiters on disk on Windows.
+        val tag = if (Platform.osFamily == OsFamily.WINDOWS) "usage-sql-odd #1 %41" else "usage-sql-odd #1 %41 ?x"
+        val d = tmpDir(tag)
         seedHostMessages("$d/opencode.db", listOf(Triple("s", ms("1790811000500"), assistant("m", "3 0 0"))))
         val (rows, bad) = Sqlite.slices("opencode", listOf(d), 0)
         assertNull(bad)

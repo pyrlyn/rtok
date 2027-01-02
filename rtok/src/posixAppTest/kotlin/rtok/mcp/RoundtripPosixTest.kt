@@ -6,7 +6,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.seconds
 
-class RoundtripTest {
+class RoundtripPosixTest {
     @Test fun aCharacterSplitAcrossTwoReadsIsDecodedWhole() {
         // The two bytes of "ж" (D0 B6) arrive in separate writes, so the probe reads them in separate chunks.
         val script = """printf '{"jsonrpc":"2.0","id":2,"result":{"tools":[],"name":"\320'; sleep 0.3; printf '\266"}}\n'"""

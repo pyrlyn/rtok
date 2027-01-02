@@ -18,13 +18,23 @@ configure<KotlinMultiplatformExtension> {
             sourceSets.create("posixAppMain") {
                 dependsOn(sourceSets.getByName("nativeMain"))
             }
+        val posixAppTest =
+            sourceSets.create("posixAppTest") {
+                dependsOn(sourceSets.getByName("nativeTest"))
+            }
         sourceSets
             .matching { it.name == "macosMain" || it.name == "linuxMain" }
             .configureEach { dependsOn(posixAppMain) }
+        sourceSets
+            .matching { it.name == "macosTest" || it.name == "linuxTest" }
+            .configureEach { dependsOn(posixAppTest) }
     } else {
         sourceSets
             .matching { it.name == "macosMain" || it.name == "linuxMain" }
             .configureEach { kotlin.srcDir("src/posixAppMain/kotlin") }
+        sourceSets
+            .matching { it.name == "macosTest" || it.name == "linuxTest" }
+            .configureEach { kotlin.srcDir("src/posixAppTest/kotlin") }
     }
     targets.withType<KotlinNativeTarget>().configureEach {
         binaries.executable {
@@ -100,6 +110,13 @@ tasks.withType<org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeTest
             .asFile.absolutePath,
     )
     listOf("SNAPSHOT_UPDATE", "INSTA_UPDATE", "TESSERA_UPDATE_SNAPSHOTS", "CI").forEach { name -> System.getenv(name)?.let { environment(name, it) } }
+    testLogging {
+        events("failed")
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.SHORT
+        showExceptions = true
+        showCauses = true
+        showStackTraces = false
+    }
 }
 
 // Test groups (docs/testing.md): `macosArm64Test` = unit tests without the CLI specs, `cliTest` = the

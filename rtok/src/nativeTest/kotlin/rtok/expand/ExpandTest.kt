@@ -63,7 +63,7 @@ class ExpandTest {
         val c = cfg("moved")
         val id = Runtime.open(c, "expand").use { it.store.putArchive("expand", "relocated\n".encodeToByteArray(), c.core.archiveDir) }
         val dest = rtok.sys.parent(c.core.archiveDir)!! + "/archive-moved"
-        check(platform.posix.rename(c.core.archiveDir, dest) == 0)
+        rtok.sys.movePath(c.core.archiveDir, dest)
         val c2 = c.copy(core = c.core.copy(archiveDir = dest))
         Runtime.open(c2, "expand").use { assertEquals("relocated\n", Expand.fetch(it, id)!!.decodeToString()) }
     }

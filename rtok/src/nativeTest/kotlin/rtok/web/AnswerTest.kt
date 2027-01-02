@@ -1,5 +1,6 @@
 package rtok.web
 
+import kotlinx.serialization.json.JsonPrimitive
 import rtok.config.Config
 import rtok.plugin.Runtime
 import rtok.store.Origin
@@ -22,7 +23,7 @@ private const val REQ = 3L
 class AnswerTest {
     private fun live(tag: String): Pair<LiveConfig, String> {
         installDb()
-        val dir = "${tempDir()}/rtok-answer-$tag-${platform.posix.getpid()}"
+        val dir = "${tempDir()}/rtok-answer-$tag-${rtok.sys.pid()}"
         removeDirAll(dir)
         createDirAll(dir)
         val c = Config.loadFrom(dir)
@@ -48,13 +49,13 @@ class AnswerTest {
         val (l, dir) = live("set-env")
         val alt = "$dir/alt.toml"
         writeString(alt, "")
-        platform.posix.setenv("RTOK_CONFIG", alt, 1)
+        rtok.sys.setEnv("RTOK_CONFIG", alt)
         try {
             assertNull(Answer(l).answer("""{"set":{"key":"plugins.guard.enabled","value":false}}"""))
             assertTrue(Regex("""\[plugins\.guard][^\[]*enabled = false""").containsMatchIn(readBytes(alt).decodeToString()))
             assertFalse(l.value.plugins.guard.enabled)
         } finally {
-            platform.posix.unsetenv("RTOK_CONFIG")
+            rtok.sys.unsetEnv("RTOK_CONFIG")
             removeDirAll(dir)
         }
     }
@@ -109,10 +110,11 @@ class AnswerTest {
             createDirAll(root)
             writeString("$root/lib.rs", "pub fn alpha() {}\n")
             Runtime.open(l.value, "test").use { it.store.registerProject(root, Origin.Manual) }
+            val rootJson = JsonPrimitive(root)
             val a = Answer(l)
-            assertNull(a.answer("""{"project":{"action":"select","project":"$root"}}"""))
-            val plan = a.answer("""{"req":2,"project":{"action":"remove","project":"$root"}}""")!!
-            assertTrue(plan.startsWith("""{"req":2,"type":"project_plan","project":"$root","plan":"""), plan)
+            assertNull(a.answer("""{"project":{"action":"select","project":$rootJson}}"""))
+            val plan = a.answer("""{"req":2,"project":{"action":"remove","project":$rootJson}}""")!!
+            assertTrue(plan.startsWith("""{"req":2,"type":"project_plan","project":$rootJson,"plan":"""), plan)
             Runtime.open(l.value, "test").use {
                 assertEquals(
                     1,
@@ -121,7 +123,7 @@ class AnswerTest {
                         .size,
                 )
             }
-            assertNull(a.answer("""{"project":{"action":"remove","project":"$root","confirmed":true}}"""))
+            assertNull(a.answer("""{"project":{"action":"remove","project":$rootJson,"confirmed":true}}"""))
             Runtime.open(l.value, "test").use {
                 assertTrue(
                     rtok.plugins.graph.Projects

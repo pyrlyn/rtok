@@ -6,8 +6,12 @@ import io.ktor.client.engine.winhttp.WinHttpClientEngineConfig
 
 internal actual fun platformEngine(): HttpClientEngine = WinHttp.create()
 
-/** WinHttp passes the socket timeout to WinHttpSetTimeouts as the native receive timeout. */
-internal actual val engineEnforcesSocketTimeout: Boolean = true
+/**
+ * WinHTTP passes the socket timeout to WinHttpSetTimeouts, but does not reliably fire on delayed response headers
+ * when requestTimeoutMillis is Long.MAX_VALUE. Keep KtorHttp's idleWatchdog active to bound both pre-header and
+ * inter-chunk waits while WinHTTP's native HttpTimeout capability remains enabled.
+ */
+internal actual val engineEnforcesSocketTimeout: Boolean = false
 
 internal actual fun isPlatformReadTimeout(
     engine: HttpClientEngine,

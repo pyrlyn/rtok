@@ -44,8 +44,9 @@ truth for the version in the tree.
   list is in [usage](Usage.md#commands).
 - Built and tested targets: `macosArm64` (the local host target) and `linuxX64`; `linuxArm64` is
   cross-built and run in a Lima VM ([testing](testing.md#linux)). `mingwX64` builds a native Windows
-  `rtok.exe`: Windows CI runs its library tests and checks the executable end to end, not the full
-  suite. The release workflow packages `macosArm64`, `linuxX64` (also as `.deb` and `.rpm`) and
+  `rtok.exe`: Windows CI runs the full `:rtok` test suite (`mingwX64Test` and `cliTest`, with
+  POSIX-only tests isolated under `posixAppTest`), the library tests, and checks the executable end
+  to end. The release workflow packages `macosArm64`, `linuxX64` (also as `.deb` and `.rpm`) and
   `mingwX64`; releases up to 0.20.1 have no Windows archive.
 - The web UI and the TUI read one shared operator model. [web.md](web.md) lists which steps of that
   work are done and which are in progress. The TUI runs on

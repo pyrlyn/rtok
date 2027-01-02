@@ -1,9 +1,7 @@
 @file:Suppress("MagicNumber")
-@file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
 
 package rtok.agents
 
-import kotlinx.cinterop.convert
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -196,27 +194,6 @@ class PostCreateTest {
         assertTrue(!p.has(".cursor") && !p.has(".kilo") && !p.has(".devin"))
         val err = assertFailsWith<AgentsFailure> { p.install("claude") }
         assertTrue("no post-create script" in err.message.orEmpty(), err.message)
-    }
-
-    /** Fail open: a refused `adopt` (no single live agent) must not fail the host's worktree setup. */
-    @Test fun theWrittenCommandExitsZeroWhenAdoptFails() {
-        val p = Project("fail-open")
-        p.install("devin")
-        val cmd =
-            json(p.read(".devin/hooks.json"))
-                .at("hooks", "post_setup_worktree")
-                .jsonArray[0]
-                .at("command")
-                .jsonPrimitive.content
-        val fake = join(p.home, "fakebin").also(::createDirAll)
-        val marker = join(p.home, "adopt-ran")
-        val rtok = join(fake, "rtok")
-        writeString(rtok, "#!/bin/sh\necho \"\$@\" > '$marker'\nexit 3\n")
-        platform.posix.chmod(rtok, 0x1ED.toUShort().convert())
-        assertFalse('\'' in cmd, cmd)
-        val status = platform.posix.system("PATH='$fake:/usr/bin:/bin' HOME='${p.home}' sh -c '$cmd'")
-        assertEquals(0, status, cmd)
-        assertEquals("worktree adopt", readToString(marker).trim())
     }
 
     private companion object {

@@ -50,13 +50,16 @@ class Gitignore(
         return null
     }
 
-    private fun relative(path: String): String? =
-        when {
-            base.isEmpty() -> path
-            path == base -> null
-            path.startsWith("$base/") -> path.substring(base.length + 1)
+    private fun relative(path: String): String? {
+        val p = if (windowsPathSyntax) path.replace('\\', '/') else path
+        val b = (if (windowsPathSyntax) base.replace('\\', '/') else base).trimEnd('/')
+        return when {
+            b.isEmpty() -> p
+            p == b -> null
+            p.startsWith("$b/") -> p.substring(b.length + 1)
             else -> null
         }
+    }
 }
 
 /** gitignore glob → regex body: `**` spans directories, `*`/`?` stay within one, `[...]` classes. */

@@ -46,7 +46,7 @@ object JunkList {
     internal fun folderLink(
         path: String,
         text: String,
-    ): String = if (path.startsWith('/')) "\u001b]8;;${fileUrl(path)}\u001b\\$text\u001b]8;;\u001b\\" else text
+    ): String = if (rtok.sys.isAbsPath(path)) "\u001b]8;;${fileUrl(path)}\u001b\\$text\u001b]8;;\u001b\\" else text
 
     /** Text of `agents junk list` and of the Hosts page's junk section. */
     @Suppress("LongMethod", "CyclomaticComplexMethod")

@@ -25,6 +25,7 @@ import rtok.support.tmpDir
 import rtok.sys.canonicalize
 import rtok.sys.createDirAll
 import rtok.sys.exists
+import rtok.sys.isAbsPath
 import rtok.sys.readBytes
 import rtok.sys.readDir
 import rtok.sys.removeDirAll
@@ -143,12 +144,12 @@ class TuiExportTest {
             exportTo(f.app, Triple(0, 0, 0), "${f.base}/on.json")
             val (on, onRoot) = root("${f.base}/on.json")
             assertEquals("true", on)
-            assertFalse(onRoot.startsWith("/"), onRoot)
+            assertFalse(isAbsPath(onRoot), onRoot)
             exportTo(f.app, Triple(0, 0, 1), "${f.base}/off.json")
             assertTrue("redaction was off" in screen(f.app), screen(f.app))
             val (off, offRoot) = root("${f.base}/off.json")
             assertEquals("false", off)
-            assertTrue(offRoot.startsWith("/") && offRoot.endsWith("p"), offRoot)
+            assertTrue(isAbsPath(offRoot) && offRoot.endsWith("p"), offRoot)
         }
 
     @Test fun typedKeysStayInTheFileNameAndAnEmptyNameWritesNothing() =

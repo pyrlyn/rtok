@@ -132,14 +132,14 @@ class JunkRoots(
     init {
         // An unset or relative HOME leaves every root built on it out, so its templates stay unresolved and match
         // nothing; joined anyway they would name folders under the cwd, a project's own `.claude/` among them.
-        val base = home.takeIf { it.startsWith('/') }
+        val base = home.takeIf { rtok.sys.isAbsPath(it) }
 
         fun under(rel: String) = base?.let { join(it, rel) }
 
         fun dir(
             v: String,
             default: String?,
-        ) = get(v)?.takeIf { it.startsWith('/') } ?: default
+        ) = get(v)?.takeIf { rtok.sys.isAbsPath(it) } ?: default
         val xdgCache = dir("XDG_CACHE_HOME", under(".cache"))
 
         fun cache(name: String) = if (macos) under("Library/Caches/$name") else xdgCache?.let { join(it, name) }

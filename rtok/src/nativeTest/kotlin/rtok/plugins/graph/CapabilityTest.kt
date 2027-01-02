@@ -1,6 +1,5 @@
 package rtok.plugins.graph
 
-import platform.posix.usleep
 import rtok.config.Config
 import rtok.plugin.sdk.Ctx
 import rtok.support.tmpDir
@@ -151,7 +150,7 @@ class CapabilityTest {
                 val errs =
                     rtok.support.parallel(8) {
                         request(cx, root, n, { true }) {
-                            usleep(30_000u)
+                            rtok.sys.sleepMillis(30L)
                             if (working) "a.rs:1 function" else throw IllegalStateException("lsp: eof")
                         }
                     }

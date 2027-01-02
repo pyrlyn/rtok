@@ -50,7 +50,7 @@ class ProxyPlainTest {
                 assertContentEquals(proxyFixture("anthropic_messages_body.json"), r.body, label)
                 assertEquals(1, m.hits, label)
                 eventually("$label live ring") { Live.ring.snapshot().isNotEmpty() }
-                platform.posix.usleep(50_000u)
+                rtok.sys.sleepMillis(50L)
                 assertEquals(0, p.state.store.countKind("api_request"), "$label: no calls rows")
                 assertEquals(
                     0,
@@ -98,7 +98,7 @@ class ProxyPlainTest {
     }
 }
 
-private fun cacheServer(
+internal fun cacheServer(
     label: String,
     upstream: String,
 ) = ProxyUnderTest.start(
@@ -152,22 +152,6 @@ class ProxyCacheTest {
         }
     }
 
-    /** T323: a body cut off mid-stream is not a response; the next identical request reaches upstream again. */
-    @Test fun proxyCacheNeverStoresATruncatedBody() {
-        TruncatingUpstream(proxyFixture("anthropic_messages_body.json"), 40).use { up ->
-            cacheServer("trunc", up.url).use { p ->
-                val first = runCatching { postJson("${p.url}$MESSAGES", t51Request()) }.getOrNull()
-                // Darwin may drop the connection before the status line is read; the proxy then answers a 502 whose
-                // error body can outgrow the fixture, so a size check alone is not the cut.
-                assertTrue(first == null || first.status != 200 || first.body.size < proxyFixture("anthropic_messages_body.json").size, "the client sees the cut")
-                // The cache is filled before the usage row lands, so the row is the point past which a hit would show.
-                p.usage(T51_SESSION)
-                runCatching { postJson("${p.url}$MESSAGES", t51Request()) }
-                assertEquals(2, up.hits.value, "the second request must reach upstream, not the cache")
-            }
-        }
-    }
-
     /** T323: the key carries the caller and the response-changing headers. */
     @Test fun proxyCacheIsKeyedByCallerIdentity() {
         val m = anthropicBody
@@ -184,7 +168,7 @@ class ProxyCacheTest {
                 cases.forEachIndexed { i, h ->
                     postJson("${p.url}$MESSAGES", t51Request(), *h)
                     p.usage(T51_SESSION, i + 1)
-                    platform.posix.usleep(100_000u)
+                    rtok.sys.sleepMillis(100L)
                 }
                 assertEquals(cases.size, m.hits)
                 postJson("${p.url}$MESSAGES", t51Request(), *cases[0])

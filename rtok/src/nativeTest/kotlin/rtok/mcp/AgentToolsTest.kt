@@ -2,6 +2,7 @@ package rtok.mcp
 
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -142,13 +143,14 @@ class AgentToolsTest {
             assertFalse(named, me)
             assertEquals(mine to "arg", field(me, "id") to field(me, "rule"))
 
-            val (listErr, listed) = call(s, "worktree_list", """{"repo":"$repo"}""")
+            val repoJson = JsonPrimitive(repo)
+            val (listErr, listed) = call(s, "worktree_list", """{"repo":$repoJson}""")
             assertFalse(listErr, listed)
             assertEquals(listOf(rtok.sys.canonicalize(repo)), rows(listed).map { rtok.sys.canonicalize(field(it, "path")) })
-            assertEquals(false to "[]", call(s, "task_list", """{"repo":"$repo"}"""))
-            val (made, task) = call(s, "task_create", """{"title":"Mine","repo":"$repo"}""")
+            assertEquals(false to "[]", call(s, "task_list", """{"repo":$repoJson}"""))
+            val (made, task) = call(s, "task_create", """{"title":"Mine","repo":$repoJson}""")
             assertFalse(made, task)
-            assertEquals(listOf(field(task, "id")), rows(call(s, "task_list", """{"repo":"$repo"}""").second).map { field(it, "id") })
+            assertEquals(listOf(field(task, "id")), rows(call(s, "task_list", """{"repo":$repoJson}""").second).map { field(it, "id") })
 
             // Naming the agent acts in its repository; git then has nothing to branch from.
             val (_, added) = call(s, "worktree_add", """{"task":"T1","agent":"$mine"}""")
@@ -339,7 +341,7 @@ class AgentToolsTest {
             assertTrue(err && "not yours" in text && "pass `repo`" in text, text)
             assertTrue(call(s, "worktree_add", """{"task":"T1","agent":"$id","repo":"/"}""").first)
             // The caller's own repository passes the check; git then has nothing to branch from.
-            val (_, own) = call(s, "worktree_add", """{"task":"T1","agent":"$id","repo":"$theirs"}""")
+            val (_, own) = call(s, "worktree_add", """{"task":"T1","agent":"$id","repo":${JsonPrimitive(theirs)}}""")
             assertFalse("not yours" in own, own)
         }
 

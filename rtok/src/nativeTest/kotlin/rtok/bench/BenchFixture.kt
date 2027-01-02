@@ -30,7 +30,7 @@ internal class BenchFixture(
         )
         writeString("$dir/a.json", "{}")
         writeString("$dir/b.json", "{}")
-        val repos = listOf("rtok", "mini-rs", "mini-py").joinToString("\n") { "[[repos]]\nid = \"$it\"\npath = \"$dir\"\n" }
+        val repos = listOf("rtok", "mini-rs", "mini-py").joinToString("\n") { "[[repos]]\nid = \"$it\"\npath = '$dir'\n" }
         val qs =
             (listOf("plugin" to "rtok", "config-class" to "mini-py") + (1..8).map { "q$it" to "mini-rs" })
                 .joinToString("\n") { (id, repo) -> "[[questions]]\nid = \"$id\"\nrepo = \"$repo\"\nprompt = \"Where is $id?\"\nexpect = \"(?i)$id\"\n" }

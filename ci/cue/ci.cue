@@ -150,6 +150,7 @@ workflows: ci: {
 				{name: "MinGW store SQLite tests", shell: "pwsh", run: "mise exec -- ./gradlew.bat --project-prop 'rtok.sysWindows=true' --project-prop 'rtok.windowsLibraries=true' --project-prop 'rtok.storeWindows=true' :rtok-store:mingwX64Test -x ktlintCheck -x detekt --console=plain"},
 				{name: "WinHTTP loopback tests", shell: "pwsh", run: "mise exec -- ./gradlew.bat --project-prop 'rtok.httpWindows=true' :http-ktor:mingwX64Test --console=plain"},
 				{name: "Build native Windows rtok.exe", shell: "pwsh", run: "mise exec -- ./gradlew.bat --project-prop 'rtok.windowsExe=true' :tui:mingwX64Test :rtok:linkDebugExecutableMingwX64 -x ktlintCheck -x detekt --console=plain"},
+				{name: "Run full :rtok test suite on Windows", shell: "pwsh", run: "mise exec -- ./gradlew.bat --project-prop 'rtok.windowsExe=true' :rtok:mingwX64Test :rtok:cliTest -x ktlintCheck -x detekt --continue --console=plain"},
 				{name: "Run rtok.exe tui in a pseudoconsole", shell: "pwsh", run: "python scripts/ci/tui-windows-smoke.py rtok/build/bin/mingwX64/debugExecutable/rtok.exe"},
 				{name: "Verify native Windows rtok.exe and E2E installers", shell: "powershell", run: "./scripts/ci/verify-windows-exe.ps1 -ExePath rtok/build/bin/mingwX64/debugExecutable/rtok.exe"},
 				{name: "Script tests", shell: "bash", run: "mise run test-scripts"},

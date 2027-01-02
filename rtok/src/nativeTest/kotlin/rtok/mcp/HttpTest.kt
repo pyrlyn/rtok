@@ -24,6 +24,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
+private const val POLL_MS = 10L
+
 class HttpTest {
     private val token = "0123456789abcdef"
 
@@ -193,7 +195,7 @@ class HttpTest {
             worker.execute(TransferMode.SAFE, { Triple(cfg, bound, stop) }) { (c, b, s) ->
                 kotlin.runCatching { Http.serveBlocking(c, "127.0.0.1:0", stop = { s.value != 0 }) { b.value = it } }.exceptionOrNull()?.message
             }
-        while (bound.value == null && done.state == FutureState.SCHEDULED) platform.posix.usleep(10_000u)
+        while (bound.value == null && done.state == FutureState.SCHEDULED) rtok.sys.sleepMillis(POLL_MS)
         try {
             KtorHttp(HttpSettings()).use { client ->
                 runBlocking {

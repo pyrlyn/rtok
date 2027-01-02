@@ -1,12 +1,7 @@
-@file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
-
 // Port of src/worktree/seed.rs tests.
 
 package rtok.worktree
 
-import kotlinx.cinterop.convert
-import platform.posix.chmod
-import platform.posix.symlink
 import rtok.support.tmpDir
 import rtok.sys.createDirAll
 import rtok.sys.exists
@@ -26,8 +21,6 @@ import kotlin.test.assertTrue
 private const val NANOS = 1_000_000_000L
 private const val OLD = 1_000L
 private const val NEW = 2_000L
-private const val LOCKED = 0
-private const val OPEN = 0x1ed
 
 class SeedTest {
     private fun touch(
@@ -81,21 +74,6 @@ class SeedTest {
         assertEquals(readToString("$main/target/debug/deps/libx.rlib"), readToString(rlib))
         assertEquals(OLD * NANOS, symlinkMeta(rlib).mtimeNanos)
         assertTrue(Seed.run(listOf(main, new), new, listOf("target")).isEmpty())
-    }
-
-    @Test fun aFailedSeedLeavesNoPartialCacheAndNoLinkIsASource() {
-        val tmp = tmpDir("seed")
-        val (main, new) = "$tmp/main" to "$tmp/new"
-        touch("$main/target/a", OLD)
-        touch("$main/target/locked/b", OLD)
-        chmod("$main/target/locked", LOCKED.toUShort().convert())
-        createDirAll(new)
-        touch("$tmp/elsewhere/secret", OLD)
-        symlink("$tmp/elsewhere", "$main/node_modules")
-        val seeded = Seed.run(listOf(main, new), new, listOf("target", "node_modules"))
-        chmod("$main/target/locked", OPEN.toUShort().convert())
-        assertTrue(seeded.isEmpty(), "$seeded")
-        assertFalse(exists("$new/target") || exists("$new/node_modules"))
     }
 
     @Test fun freshestBreaksEqualMtimeTiesByPathOrder() {

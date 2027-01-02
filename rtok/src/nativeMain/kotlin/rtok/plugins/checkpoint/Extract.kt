@@ -365,7 +365,7 @@ internal fun removedPaths(
                 i++
                 if (last) break
             }
-            if (!keeps) files.filter { !moved || it.startsWith('/') }.forEach { out += resolve(cwd, it) }
+            if (!keeps) files.filter { !moved || rtok.sys.isAbsPath(it) }.forEach { out += resolve(cwd, it) }
             start = true
             continue
         }
@@ -379,7 +379,7 @@ private fun resolve(
     cwd: String?,
     path: String,
 ): String {
-    if (cwd == null || path.startsWith('/')) return path
+    if (cwd == null || rtok.sys.isAbsPath(path)) return path
     val sep = if ('/' in cwd) "/" else "\\"
     val out = cwd.trimEnd('/', '\\').split('/', '\\').toMutableList()
     for (c in path.split('/')) {

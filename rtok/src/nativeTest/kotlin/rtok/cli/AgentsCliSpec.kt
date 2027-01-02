@@ -13,7 +13,7 @@ private fun windsurfHome(home: String): String {
     createDirAll("$home/Windsurf.app")
     writeString(
         "$home/config.toml",
-        "[setup]\nbackup = false\n[setup.paths]\nwindsurf = \"$home/Windsurf.app\"\n[setup.windsurf]\nconfig_path = \"$home/mcp_config.json\"\n",
+        "[setup]\nbackup = false\n[setup.paths]\nwindsurf = '$home/Windsurf.app'\n[setup.windsurf]\nconfig_path = '$home/mcp_config.json'\n",
     )
     return "$home/mcp_config.json"
 }
@@ -84,7 +84,7 @@ class AgentsCliSpec :
         }
         test("sessions on an empty store: nothing is running, an empty JSON list") {
             withHome("agents-sessions") { home ->
-                writeString("$home/config.toml", "[core]\ndb_path = \"$home/rtok.db\"\n")
+                writeString("$home/config.toml", "[core]\ndb_path = '$home/rtok.db'\n")
                 cli("agents", "sessions").also {
                     it.code shouldBe 0
                     it.out shouldContain "nothing is running\n"
@@ -106,7 +106,7 @@ class AgentsCliSpec :
         }
         test("whoami, inbox and status outside an agent session; send without a recipient") {
             withHome("agents-messages") { home ->
-                writeString("$home/config.toml", "[core]\ndb_path = \"$home/rtok.db\"\n")
+                writeString("$home/config.toml", "[core]\ndb_path = '$home/rtok.db'\n")
                 cli("agents", "whoami").err shouldContain "not inside an agent session"
                 cli("agents", "inbox").err shouldContain "not inside an agent session; pass an agent id"
                 cli("agents", "send", "abcd").err shouldContain "usage: rtok agents send"

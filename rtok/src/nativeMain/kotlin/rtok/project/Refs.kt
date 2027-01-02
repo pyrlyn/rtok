@@ -66,7 +66,7 @@ object Refs {
             val own = pathStartsWith(dir, root) || pathStartsWith(root, dir)
             if (own && !insideOk) return
             if (isDir(dir)) {
-                if (found.refs.none { it.dir == dir }) found.refs += Reference(dir, reason)
+                if (found.refs.none { rtok.sys.samePath(it.dir, dir) }) found.refs += Reference(dir, reason)
             } else if (!exists(dir)) {
                 // A file is a tarball or a wheel, not a directory to index.
                 val w = "${rel(from)}: references $written, not found"

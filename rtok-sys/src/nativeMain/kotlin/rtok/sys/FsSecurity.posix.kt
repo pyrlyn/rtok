@@ -11,6 +11,17 @@ private const val GROUP_OTHER_MASK = 0x3f // 0o077
 
 actual fun env(name: String): String? = getenv(name)?.toKString()
 
+actual fun setEnv(
+    name: String,
+    value: String,
+) {
+    check(setenv(name, value, 1) == 0) { "setenv $name failed: errno $errno" }
+}
+
+actual fun unsetEnv(name: String) {
+    check(unsetenv(name) == 0) { "unsetenv $name failed: errno $errno" }
+}
+
 /** `dir` and missing parents, owner-only (0700). An existing directory keeps its mode. */
 actual fun createPrivateDir(dir: String) {
     if (dir.isEmpty() || isDir(dir)) return
@@ -54,6 +65,13 @@ actual fun replaceFileAtomic(
     dest: String,
 ) {
     if (rename(tmp, dest) != 0) throw IoException(IoException.Kind.Other, "rename $tmp")
+}
+
+actual fun movePath(
+    from: String,
+    to: String,
+) {
+    if (rename(from, to) != 0) throw IoException(ioKind(errno), "move $from → $to: errno $errno")
 }
 
 actual fun isOwnerOnly(path: String): Boolean = fileMode(path)?.let { (it and GROUP_OTHER_MASK) == 0 } == true

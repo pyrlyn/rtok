@@ -20,7 +20,7 @@ private const val MANY = 10
 class SnapshotTest {
     private fun cfg(tag: String): Pair<Config, String> {
         installDb()
-        val dir = "${tempDir()}/rtok-snapshot-$tag-${platform.posix.getpid()}"
+        val dir = "${tempDir()}/rtok-snapshot-$tag-${rtok.sys.pid()}"
         removeDirAll(dir)
         createDirAll(dir)
         val base = Config()

@@ -324,9 +324,14 @@ object ExportView {
 
     /** How one string is redacted: home becomes `~` and the user name `<user>`. */
     internal fun redactor(home: String?): (String) -> String {
-        val user = home?.trimEnd('/')?.substringAfterLast('/')?.takeIf { it.isNotEmpty() }
+        val trimmed = home?.trimEnd('/', '\\')?.takeIf { it.length > 1 }
+        val user = trimmed?.substringAfterLast('/')?.substringAfterLast('\\')?.takeIf { it.isNotEmpty() }
         // Only a whole path component is home: `/Users/al` must not turn `/Users/alice` into `~ice`.
-        val re = home?.takeIf { it.length > 1 }?.let { Regex(Regex.escape(it) + "([/\\\\\\s]|$)") }
+        val re =
+            trimmed?.let {
+                val pattern = it.split('/', '\\').joinToString("[/\\\\]", transform = Regex::escape)
+                Regex("$pattern([/\\\\\\s]|$)")
+            }
         return { s ->
             val t = re?.replace(s) { "~" + it.groupValues[1] } ?: s
             // Both separators on every platform: an export made on one system is read on another.
@@ -361,7 +366,8 @@ object ExportView {
             e.projects.map { p ->
                 val root = text(p.root)
                 val name = root.trimEnd('/', '\\').substringAfterLast('/').substringAfterLast('\\')
-                p.copy(root = if ((root.startsWith('/') || root.startsWith('\\')) && name.isNotEmpty() && name != "..") "…/$name" else root, name = text(p.name))
+                val isAbs = root.startsWith('/') || root.startsWith('\\') || rtok.sys.isAbsPath(root)
+                p.copy(root = if (isAbs && name.isNotEmpty() && name != "..") "…/$name" else root, name = text(p.name))
             }
         val ids = HashMap<String, String>()
         val nodes =

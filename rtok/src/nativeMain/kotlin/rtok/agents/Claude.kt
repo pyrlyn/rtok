@@ -148,9 +148,7 @@ class Claude(
         private fun read(path: String) = if (exists(path)) runCatching { readToString(path) }.getOrDefault("") else ""
 
         /** `~/.claude`: the dir `settings_path` lives in. */
-        fun configDir(cfg: Config): String =
-            cfg.setup.claude.settingsPath
-                .substringBeforeLast('/', cfg.setup.claude.settingsPath)
+        fun configDir(cfg: Config): String = rtok.sys.parent(cfg.setup.claude.settingsPath) ?: cfg.setup.claude.settingsPath
 
         /** `mcpServers.rtok` for [kind]: `rtok mcp --host claude` in `~/.claude.json`, or the absolute binary on the desktop. */
         fun mcpSpec(

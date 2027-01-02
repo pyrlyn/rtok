@@ -29,7 +29,7 @@ object Skills {
         userHome: String = McpPaths.home(),
     ): String? {
         // An unset or relative HOME would put the copies, and their removal, in whatever directory rtok runs in.
-        val home = userHome.takeIf { it.startsWith("/") }
+        val home = userHome.takeIf { rtok.sys.isAbsPath(it) }
         val s = cfg.setup
         return when (host) {
             "claude" -> home?.let { join(it, ".claude/skills") }

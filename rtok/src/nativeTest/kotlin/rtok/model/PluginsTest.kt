@@ -23,7 +23,7 @@ private const val AFTER = 30u
 class PluginsTest {
     @Test fun catalogueWithStatsOnlyForSavers() {
         installDb()
-        val dir = "${tempDir()}/rtok-plugins-${platform.posix.getpid()}"
+        val dir = "${tempDir()}/rtok-plugins-${rtok.sys.pid()}"
         removeDirAll(dir)
         createDirAll(dir)
         val base = Config()

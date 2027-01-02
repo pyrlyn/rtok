@@ -36,12 +36,12 @@ internal fun <T> withReportHome(
 ): T =
     withHome(tag) { home ->
         val saved = ISOLATED.associateWith { envVar(it) }
-        ISOLATED.forEach { platform.posix.unsetenv(it) }
-        platform.posix.setenv("HOME", home, 1)
+        ISOLATED.forEach { rtok.sys.unsetEnv(it) }
+        rtok.sys.setEnv("HOME", home)
         try {
             body(home)
         } finally {
-            saved.forEach { (k, v) -> if (v == null) platform.posix.unsetenv(k) else platform.posix.setenv(k, v, 1) }
+            saved.forEach { (k, v) -> if (v == null) rtok.sys.unsetEnv(k) else rtok.sys.setEnv(k, v) }
         }
     }
 
@@ -62,13 +62,14 @@ private fun seed(home: String) {
         """{"hooks":{"PreToolUse":[{"hooks":[{"type":"command","command":"rtok hook PreToolUse"}]}],"PostToolUse":[{"hooks":[{"type":"command","command":"rtok hook PostToolUse"}]}]}}""",
     )
     rtok.support.installDb()
-    val store = Store.open(Config.loadFrom(home).core.dbPath)
-    store.upsertSession("s1", null, null, null, "proxy")
-    for (ms in listOf(4.0, 2.0)) store.setCallMs(store.insertCall("s1", "hook", "hook", null, null, null, null, null), ms)
-    store.insertMeasurement("s1", Measurement("cmd", "filter", 100u, 40u, 100u, 40u, null))
-    store.insertMeasurement("s1", Measurement("archive", "pointer", 100u, 40u, 200u, 50u, null))
-    val id = store.insertCall("s1", "proxy", "api_request", null, null, null, null, null)
-    store.insertUsage("s1", "m", "anthropic", 100, 0, 0, 5, id)
+    Store.open(Config.loadFrom(home).core.dbPath).use { store ->
+        store.upsertSession("s1", null, null, null, "proxy")
+        for (ms in listOf(4.0, 2.0)) store.setCallMs(store.insertCall("s1", "hook", "hook", null, null, null, null, null), ms)
+        store.insertMeasurement("s1", Measurement("cmd", "filter", 100u, 40u, 100u, 40u, null))
+        store.insertMeasurement("s1", Measurement("archive", "pointer", 100u, 40u, 200u, 50u, null))
+        val id = store.insertCall("s1", "proxy", "api_request", null, null, null, null, null)
+        store.insertUsage("s1", "m", "anthropic", 100, 0, 0, 5, id)
+    }
 }
 
 /** Latin-1 view of a file: one char per byte, so `(Window` and friends are found in the PDF bytes. */
