@@ -46,7 +46,7 @@ class TickerTest {
                 assertNull(cx.store.lastLog("otel"), "no flush before the first period")
             }
         } finally {
-            removeDirAll(dir)
+            runCatching { removeDirAll(dir) }
         }
     }
 
@@ -59,7 +59,7 @@ class TickerTest {
             rtok.sys.sleepMillis(SETTLE_MS)
             assertFalse(exists(cfg.core.dbPath), "no worker opened the store")
         } finally {
-            removeDirAll(dir)
+            runCatching { removeDirAll(dir) }
         }
     }
 }

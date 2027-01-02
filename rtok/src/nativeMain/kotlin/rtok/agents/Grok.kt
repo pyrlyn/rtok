@@ -75,9 +75,7 @@ class Grok(
         private const val KEY = "mcp_servers"
         private const val PLUGIN_SRC = "plugins/grok"
 
-        private fun home(cfg: Config) =
-            cfg.setup.grok.configPath
-                .substringBeforeLast('/', ".")
+        private fun home(cfg: Config) = rtok.sys.parent(cfg.setup.grok.configPath) ?: "."
 
         fun pluginMarker(cfg: Config) = "${home(cfg)}/plugins/rtok"
 

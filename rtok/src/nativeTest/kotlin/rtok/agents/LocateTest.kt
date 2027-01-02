@@ -29,19 +29,6 @@ class HostBinsTest {
         assertEquals("/h/test-home/\$LOCALAPPDATA/app", HostBins.under(home, "\$LOCALAPPDATA/app"))
     }
 
-    @Test fun findBinSkipsDirsOutsideTheLimit() {
-        val root = scratch("find-bin")
-        val inside = "$root/bin".also(::createDirAll)
-        val outside = "$root/other".also(::createDirAll)
-        writeString("$inside/claude", "")
-        writeString("$outside/claude", "")
-        val path = "$outside:$inside"
-        assertEquals("$inside/claude", HostBins.findBin("claude", path, inside))
-        assertEquals("$outside/claude", HostBins.findBin("claude", path))
-        assertNull(HostBins.findBin("claude", path, "$inside/missing"))
-        assertNull(HostBins.findBin("claude", null))
-    }
-
     @Test fun probeInstalledIsTheExistingPath() {
         val dir = scratch("probe")
         writeString("$dir/grok", "")

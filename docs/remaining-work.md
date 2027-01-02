@@ -30,9 +30,8 @@ This page is a map in priority order. The detail stays in the [plan cards](../pl
   - [ ] [T8.7](../plan/T8.7/task.md): skills and docs
 
   Source: [T8](../plan/T8/task.md), [task board design](design/task-board.md).
-- [ ] **Compare TUI screens with `tessera-snapshot`.** A changed screen fails its test and shows the difference,
-  colours and cursor included; today the tests compare plain text. Done when the screen tests use
-  `assertSnapshot` on all three systems.
+- [x] **Compare TUI screens with `tessera-snapshot`.** A changed screen fails its test and shows the difference,
+  colours and cursor included. Implemented in `#431` and passing natively on Linux, macOS and Windows.
   Source: [Screens.kt](../rtok/src/nativeTest/kotlin/rtok/tui/Screens.kt),
   [Tessera testing guide](https://github.com/pyrlyn/tessera/blob/main/docs/testing.md).
 - [ ] **Use Tessera's widgets.** The TUI still draws its own blocks, tabs, tables and sparklines on Tessera's canvas.

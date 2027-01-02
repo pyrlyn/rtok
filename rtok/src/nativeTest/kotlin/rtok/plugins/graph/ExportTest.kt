@@ -115,7 +115,7 @@ class ExportTest {
                     .jsonArray[0]
                     .jsonObject["root"]!!
                     .jsonPrimitive.content
-            assertTrue(root.startsWith("/") && root.endsWith("a"), root)
+            assertTrue(isAbsPath(root) && root.endsWith("a"), root)
             assertNotEquals(doc["projects"]!!.jsonArray[0].jsonObject["root"], raw["projects"]!!.jsonArray[0].jsonObject["root"])
         }
 

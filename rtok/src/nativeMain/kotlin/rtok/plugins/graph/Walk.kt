@@ -54,7 +54,7 @@ class Matcher(
             cur = join(cur, c)
             if (HostPaths.isLinkedWorktree(cur)) return true
         }
-        return HostPaths.isLinkedWorktree(path) && path != root
+        return HostPaths.isLinkedWorktree(path) && !samePath(path, root)
     }
 
     private fun excludedEntry(

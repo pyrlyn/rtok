@@ -10,6 +10,7 @@ import rtok.sys.tempDir
 import rtok.sys.writeString
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.TimeSource
 
@@ -22,6 +23,21 @@ private fun script(
     name: String,
     body: String,
 ): String = "$dir/$name".also { writeString(it, "#!/bin/sh\n$body") }.also { chmod(it, EXEC_MODE.convert()) }
+
+class HostBinsPosixTest {
+    @Test fun findBinSkipsDirsOutsideTheLimit() {
+        val root = scratch("find-bin")
+        val inside = "$root/bin".also(::createDirAll)
+        val outside = "$root/other".also(::createDirAll)
+        writeString("$inside/claude", "")
+        writeString("$outside/claude", "")
+        val path = "$outside:$inside"
+        assertEquals("$inside/claude", HostBins.findBin("claude", path, inside))
+        assertEquals("$outside/claude", HostBins.findBin("claude", path))
+        assertNull(HostBins.findBin("claude", path, "$inside/missing"))
+        assertNull(HostBins.findBin("claude", null))
+    }
+}
 
 class AppVersionPosixTest {
     /** T168: npm wrappers print noise ahead of the real version line. */

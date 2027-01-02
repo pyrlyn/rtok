@@ -150,4 +150,4 @@ private fun ownBinary() = currentExe()?.takeIf { rtok.sys.isAbsPath(it) && exist
 
 private fun shellWord(path: String) = if (path.all { it.isLetterOrDigit() || it in "/._+-" }) path else shQuote(path)
 
-private fun inLinkedWorktree(cx: Ctx) = cx.cwd()?.let(ProjectRoot::find)?.let { it.checkout != it.main } == true
+private fun inLinkedWorktree(cx: Ctx) = cx.cwd()?.let(ProjectRoot::find)?.let { !rtok.sys.samePath(it.checkout, it.main) } == true

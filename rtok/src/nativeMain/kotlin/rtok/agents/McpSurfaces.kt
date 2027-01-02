@@ -69,7 +69,7 @@ data class McpRow(
                     when {
                         plugin != null -> null
                         diff != null -> "missing ($diff)"
-                        else -> "missing (${file.substringAfterLast('/')} has no \"$name\")"
+                        else -> "missing (${rtok.sys.fileName(file) ?: file} has no \"$name\")"
                     }
                 }
             }

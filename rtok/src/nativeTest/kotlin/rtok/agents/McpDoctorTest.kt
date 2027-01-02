@@ -50,7 +50,7 @@ class McpDoctorTest {
         // T932: a command a GUI host cannot spawn is stale even though it runs `rtok mcp`.
         write("""{"rtok":{"command":"/nowhere/bin/rtok","args":["mcp"]}}""")
         assertTrue(warn().single().let { "`/nowhere/bin/rtok`, which does not exist" in it && it.endsWith(fix) })
-        if (rtokMcpCommand().startsWith('/')) {
+        if (rtok.sys.isAbsPath(rtokMcpCommand())) {
             write("""{"rtok":{"command":"rtok","args":["mcp"]}}""")
             assertTrue("runs bare `rtok`" in warn().single())
         }
@@ -58,7 +58,7 @@ class McpDoctorTest {
         val bin = join(dir, "bin/rtok")
         createDirAll(join(dir, "bin"))
         writeString(bin, "#!/bin/sh\n")
-        write("""{"rtok":{"command":"$bin","args":["mcp"]}}""")
+        write("""{"rtok":{"command":"${bin.replace("\\", "\\\\")}","args":["mcp"]}}""")
         assertTrue(warn().isEmpty(), "${warn()}")
 
         write("{}")

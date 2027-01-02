@@ -40,7 +40,7 @@ object HostPaths {
     }
 
     /** Whether [dir] is a linked git worktree: its `.git` is a file whose admin dir names a main checkout. */
-    fun isLinkedWorktree(dir: String): Boolean = isFile(join(dir, ".git")) && ProjectRoot.find(dir)?.let { it.checkout == dir && it.main != dir } == true
+    fun isLinkedWorktree(dir: String): Boolean = isFile(join(dir, ".git")) && ProjectRoot.find(dir)?.let { samePath(it.checkout, dir) && !samePath(it.main, dir) } == true
 
     /** Rust `Path::ends_with`, component-wise. */
     fun pathEndsWith(

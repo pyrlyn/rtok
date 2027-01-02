@@ -37,17 +37,17 @@ actual fun parent(path: String): String? {
     val norm = path.replace('/', '\\')
     return when {
         path.isEmpty() -> null
-        isDriveRooted(norm) || norm.startsWith("\\\\") -> runCatching { windowsParent(norm) }.getOrNull()
-        else -> relativeParent(norm)
+        isDriveRooted(norm) || norm.startsWith("\\\\") -> runCatching { windowsParent(norm) }.getOrNull()?.let { path.substring(0, it.length) }
+        else -> relativeParent(path)
     }
 }
 
-private fun relativeParent(norm: String): String? {
-    val trimmed = norm.trimEnd('\\')
-    val idx = trimmed.lastIndexOf('\\')
+private fun relativeParent(path: String): String? {
+    val trimmed = path.trimEnd('/', '\\')
+    val idx = trimmed.lastIndexOfAny(charArrayOf('/', '\\'))
     return when {
         trimmed.isEmpty() || trimmed == "." || idx < 0 -> null
-        idx == 0 -> "\\"
+        idx == 0 -> path.substring(0, 1)
         else -> trimmed.substring(0, idx)
     }
 }

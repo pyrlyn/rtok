@@ -41,9 +41,9 @@ internal fun relative(
     canon: String,
     raw: String,
 ): String? {
-    val rel = if (raw.startsWith('/')) stripPrefix(raw, root) ?: stripPrefix(raw, canon) ?: return null else raw
+    val rel = if (isAbsPath(raw)) stripPrefix(raw, root) ?: stripPrefix(raw, canon) ?: return null else raw
     val parts = mutableListOf<String>()
-    for (c in rel.split('/')) {
+    for (c in rel.split { it == '/' || it == '\\' }) {
         when (c) {
             "", "." -> {}
 

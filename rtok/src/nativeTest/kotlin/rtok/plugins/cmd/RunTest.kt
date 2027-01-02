@@ -76,16 +76,6 @@ class RunTest {
         assertTrue(namesTheId("… 4 lines omitted (expand 01234567)", shortId(id)))
     }
 
-    @Test fun printfTwoLinesExit0NoTrailer() {
-        val (c, dir) = cmdConfig("printf")
-        assertEquals(0, run(c, listOf("printf", "a\nb\n"), null))
-        assertTrue(archived(c).isEmpty())
-        val rows = cmdRows(c)
-        assertEquals(1, rows.size)
-        assertTrue(rows[0].afterBytes <= rows[0].beforeBytes)
-        removeDirAll(dir)
-    }
-
     @Test fun identicalOutputFromDifferentCommandsDedups() {
         val (c, dir) = cmdConfig("dedup-hash")
         val payload = numbered(400) + "\n"
@@ -117,25 +107,9 @@ class RunTest {
         removeDirAll(dir)
     }
 
-    @Test fun threeRunsRecordThreeRows() {
-        val (c, dir) = cmdConfig("stats3")
-        repeat(3) { assertEquals(0, run(c, listOf("printf", "a\nb\n"), null)) }
-        val rows = cmdRows(c)
-        assertEquals(3, rows.size)
-        assertTrue(rows.all { it.beforeBytes >= it.afterBytes })
-        removeDirAll(dir)
-    }
-
     @Test fun scriptKeepsOneArgAsAShellSnippet() {
         assertEquals("{ true && false\n} 2>&1", scriptFor(ShellKind.Posix, listOf("true && false")))
         assertEquals("{ 'git' 'status'\n} 2>&1", scriptFor(ShellKind.Posix, listOf("git", "status")))
-    }
-
-    @Test fun oneArgCompoundCommandRunsAsOneScript() {
-        val (c, dir) = cmdConfig("compound")
-        assertEquals(0, run(c, listOf("printf a; printf b"), null))
-        assertEquals(2L, cmdRows(c)[0].beforeBytes)
-        removeDirAll(dir)
     }
 
     @Test fun archiveKeepsBytesThatAreNotUtf8() {

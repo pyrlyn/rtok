@@ -103,12 +103,13 @@ class ProjectsTest {
 
     @Test fun tableListsTheProjectAndRemoveHasADryRun() =
         project("gp-table") { rt, root ->
+            val key = rtok.store.canonRoot(root)
             val text = Projects.run(rt, ProjectAction.List, false)
             assertTrue(text.lines()[0].startsWith("  id name origin state"), text)
-            assertTrue(text.lines()[1].endsWith(root) && text.lines()[1].contains("manual"), text)
-            assertTrue(Projects.preview(rt, ProjectAction.Remove("1"), false).startsWith("would remove $root (id 1)\n"))
+            assertTrue(text.lines()[1].endsWith(key) && text.lines()[1].contains("manual"), text)
+            assertTrue(Projects.preview(rt, ProjectAction.Remove("1"), false).startsWith("would remove $key (id 1)\n"))
             assertFails { Projects.preview(rt, ProjectAction.List, false) }
-            assertEquals("removed $root (index rows dropped, files untouched)\n", Projects.run(rt, ProjectAction.Remove("1"), false))
+            assertEquals("removed $key (index rows dropped, files untouched)\n", Projects.run(rt, ProjectAction.Remove("1"), false))
             assertTrue(Projects.rows(rt).isEmpty())
         }
 }
