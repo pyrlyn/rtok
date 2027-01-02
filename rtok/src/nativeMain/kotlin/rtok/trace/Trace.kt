@@ -64,13 +64,15 @@ data class Settings(
         /**
          * `RTOK_TRACE` = `1`/`true`/`on` turns tracing on. The endpoint and headers follow the OTLP exporter spec:
          * `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` as is, else `OTEL_EXPORTER_OTLP_ENDPOINT` + `/v1/traces`, else
-         * localhost:4318. A short default timeout because a hook must not wait on a missing collector.
+         * localhost:4318; `OTEL_EXPORTER_OTLP_TRACES_HEADERS` overrides `OTEL_EXPORTER_OTLP_HEADERS`. A short
+         * default timeout because a hook must not wait on a missing collector.
          */
         fun from(env: (String) -> String?): Settings? {
             if (env("RTOK_TRACE")?.trim()?.lowercase() !in setOf("1", "true", "on", "yes")) return null
             // The second resolve keeps OTEL_EXPORTER_OTLP_HEADERS when only the default URL applies.
             val base = Otel().resolveWith(env) ?: Otel(endpoint = DEFAULT_URL).resolveWith(env) ?: Endpoint(DEFAULT_URL, emptyList())
             val url = env("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT")?.trim()?.takeIf { it.isNotEmpty() } ?: (base.url + TRACES_PATH)
+            val headers = env("OTEL_EXPORTER_OTLP_TRACES_HEADERS")?.takeIf { it.isNotBlank() }?.let(Otel::parseHeaders) ?: base.headers
 
             fun ms(
                 key: String,
@@ -78,7 +80,7 @@ data class Settings(
             ) = env(key)?.trim()?.toLongOrNull()?.takeIf { it > 0 } ?: default
             return Settings(
                 url = url,
-                headers = base.headers,
+                headers = headers,
                 timeoutMs = ms("OTEL_EXPORTER_OTLP_TIMEOUT", DEFAULT_TIMEOUT_MS),
                 delayMs = ms("OTEL_BSP_SCHEDULE_DELAY", DEFAULT_DELAY_MS),
                 serviceName = env("OTEL_SERVICE_NAME")?.trim()?.takeIf { it.isNotEmpty() } ?: "rtok",

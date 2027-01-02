@@ -27,6 +27,7 @@ import rtok.store.retryLocked
 import rtok.store.sessionModel
 import rtok.store.takePendingWorktree
 import rtok.store.worktreeClaimHolder
+import rtok.sys.Zone
 import rtok.sys.canon
 import rtok.sys.canonicalize
 import rtok.sys.eprint
@@ -104,8 +105,11 @@ private fun taskOf(
         ?: record.branch?.substringBefore('-')
         ?: fail("$path: no lock and no branch to name its task; name it with --task (MCP: `task`)")
 
-/** add.rs `today`: the local date of `log::stamp`. */
-internal fun today(): String = rtok.log.stamp(rtok.log.now()).take(DATE_LEN)
+/** add.rs `today`: the local date (`YYYY-MM-DD`). */
+internal fun today(
+    zone: Zone = Zone.system(),
+    now: Long = rtok.log.now(),
+): String = zone.date(now).toString()
 
 /** fs.rs `same_dir` (fs-kit `same_file`): both exist and resolve to one directory. */
 private fun sameDir(

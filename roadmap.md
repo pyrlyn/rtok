@@ -15,8 +15,4 @@ Work the creator approved that is not in `plan/` yet. Unapproved ideas live in [
 
 ## Linux hardening (P3)
 
-- Free the spawn attributes after a failed `posix_spawnattr_init`.
-- Retry on EINTR.
-- Trash race and UTC `DeletionDate`.
-- `/tmp` fallback.
-- Seed tie on equal mtimes.
+- Trash race (existing exclusive info-file reservation) and `/tmp` fallback (still open if `HOME` is unset).
