@@ -136,6 +136,26 @@ It reads and writes insta's `.snap` format.
 Snapshot coverage today: `CompressSnapshotTest` and the inline snapshots of removal preview,
 worktree list and checkpoint. Report HTML/Markdown and worktree clean snapshots are not added yet.
 
+### TUI screen snapshots (`tessera-snapshot`)
+
+TUI screen tests compare the full rendered screen (characters, colours, attributes and cursor) with
+`assertSnapshot` from `io.github.pyrlyn:tessera-snapshot` (resolved from the pinned Tessera
+checkout via `KOTLIN_TESSERA_DIR`):
+
+- Expected `.snap` files live in `rtok/src/commonTest/snapshots/tui/`.
+- A mismatch fails with the changed rows and writes `<name>.actual.snap` and `<name>.diff.svg`
+  under `rtok/build/snapshots/`.
+- To record or accept intentional visual changes, run with `TESSERA_UPDATE_SNAPSHOTS=1` and
+  `--rerun`:
+
+```sh
+TESSERA_UPDATE_SNAPSHOTS=1 mise exec -- ./gradlew :rtok:macosArm64Test --tests "rtok.tui.*" --rerun
+```
+
+The helpers `screenBuffer` and `assertScreenSnapshot` live in
+`rtok/src/nativeTest/kotlin/rtok/tui/Screens.kt` and freeze the clock at `00:00:00` so snapshots
+stay identical across macOS, Linux and Windows.
+
 Where tests live: packages and libraries contain only tests of the package itself. Tests that verify the app (rtok) through a package live in the app next to its other tests. Applies to the whole codebase, including snapshot tests.
 
 ## Linux
