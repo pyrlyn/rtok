@@ -60,6 +60,15 @@ data/config or Homebrew, mise, npm, or other package-manager installations.
 See the [macOS/Linux guide](docs/install-posix.md) and [Windows guide](docs/install-windows.md)
 for direct GitHub URLs, prerequisites and manual options.
 
+### npm (macOS Apple Silicon, Linux x86-64 and Windows x86-64)
+
+```sh
+npm i -g rtok
+rtok --version
+```
+
+Releases after 0.20.1 are on npm. See the [npm guide](docs/npm.md) for supported platforms and how the packages are published.
+
 ### Homebrew (Apple Silicon macOS and Linux x86-64)
 
 ```sh
