@@ -1,0 +1,44 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="390" height="378" viewBox="0 0 390 378" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Eastern graph cluster">
+<path id="Edge 1&#226;&#128;&#147;2" d="M313 34L339 15" stroke="#326DB1" stroke-opacity="0.296"/>
+<path id="Edge 2&#226;&#128;&#147;3" d="M339 15L364 48" stroke="#326DB1" stroke-opacity="0.449"/>
+<path id="Edge 3&#226;&#128;&#147;4" d="M364 48L383 73" stroke-width="1.25" stroke="#326DB1" stroke-opacity="0.581"/>
+<path id="Edge 4&#226;&#128;&#147;5" d="M383 73L375 115" stroke="#326DB1" stroke-opacity="0.614"/>
+<path id="Edge 5&#226;&#128;&#147;6" d="M375 115L383 158" stroke="#326DB1" stroke-opacity="0.614"/>
+<path id="Edge 6&#226;&#128;&#147;7" d="M383 158L363 189" stroke="#326DB1" stroke-opacity="0.578"/>
+<path id="Edge 7&#226;&#128;&#147;8" d="M363 189L382 234" stroke="#326DB1" stroke-opacity="0.575"/>
+<path id="Edge 8&#226;&#128;&#147;9" d="M382 234L369 276" stroke-width="1.25" stroke="#326DB1" stroke-opacity="0.593"/>
+<path id="Edge 9&#226;&#128;&#147;10" d="M369 276L384 310" stroke="#326DB1" stroke-opacity="0.599"/>
+<path id="Edge 10&#226;&#128;&#147;11" d="M384 310L362 348" stroke="#326DB1" stroke-opacity="0.578"/>
+<path id="Edge 11&#226;&#128;&#147;12" d="M362 348L326 362" stroke="#326DB1" stroke-opacity="0.404"/>
+<path id="Edge 12&#226;&#128;&#147;13" d="M326 362L303 347" stroke="#326DB1" stroke-opacity="0.227"/>
+<g id="Hub 1">
+<circle cx="313" cy="34" r="3.1" fill="#EDF4FF"/>
+<circle cx="313" cy="34" r="2.525" stroke-width="1.15" stroke="#2863AA" stroke-opacity="0.23"/>
+</g>
+<g id="Hub 2">
+<circle cx="339" cy="15" r="3.1" fill="#EDF4FF"/>
+<circle cx="339" cy="15" r="2.525" stroke-width="1.15" stroke="#2863AA" stroke-opacity="0.421"/>
+</g>
+<circle id="Node 3" cx="364" cy="48" r="1.5" fill="#2863AA" fill-opacity="0.646"/>
+<circle id="Node 4" cx="383" cy="73" r="1.5" fill="#2863AA" fill-opacity="0.817"/>
+<circle id="Node 5" cx="375" cy="115" r="1.5" fill="#2863AA" fill-opacity="0.745"/>
+<g id="Hub 6">
+<circle cx="383" cy="158" r="3.1" fill="#EDF4FF"/>
+<circle cx="383" cy="158" r="2.525" stroke-width="1.15" stroke="#2863AA" stroke-opacity="0.817"/>
+</g>
+<circle id="Node 7" cx="363" cy="189" r="1.5" fill="#2863AA" fill-opacity="0.637"/>
+<g id="Hub 8">
+<circle cx="382" cy="234" r="3.1" fill="#EDF4FF"/>
+<circle cx="382" cy="234" r="2.525" stroke-width="1.15" stroke="#2863AA" stroke-opacity="0.808"/>
+</g>
+<circle id="Node 9" cx="369" cy="276" r="1.5" fill="#2863AA" fill-opacity="0.691"/>
+<g id="Hub 10">
+<circle cx="384" cy="310" r="3.1" fill="#EDF4FF"/>
+<circle cx="384" cy="310" r="2.525" stroke-width="1.15" stroke="#2863AA" stroke-opacity="0.826"/>
+</g>
+<circle id="Node 11" cx="362" cy="348" r="1.5" fill="#2863AA" fill-opacity="0.628"/>
+<circle id="Node 12" cx="326" cy="362" r="1.5" fill="#2863AA" fill-opacity="0.304"/>
+<circle id="Node 13" cx="303" cy="347" r="1.5" fill="#2863AA" fill-opacity="0.23"/>
+</g>
+</svg>

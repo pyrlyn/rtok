@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.astro/
+.astro-sites/
+.env*
+!.env.example
+test-results/
+playwright-report/
+coverage/
+ci/cue/.deps/
+
+build/landing-proof.json
