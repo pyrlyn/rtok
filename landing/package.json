@@ -8,7 +8,8 @@
     "preview": "astro preview",
     "test": "vitest run",
     "test:site": "vitest run test/site.test.mjs",
-    "test:e2e": "playwright test",
+    "test:e2e": "playwright test --grep-invert @visual",
+    "test:visual": "playwright test --grep @visual",
     "test:coverage": "vitest run --coverage"
   },
   "engines": {
@@ -25,6 +26,7 @@
     "@vitest/coverage-v8": "5.1.2",
     "tailwindcss": "4.3.5",
     "vite": "8.4.5",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "@pyrlyn/landing-kit": "https://github.com/pyrlyn/landing-kit/archive/92cca391cb8a4245d6b8b5965f68759a28b4a005.tar.gz"
   }
 }

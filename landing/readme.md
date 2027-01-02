@@ -22,12 +22,20 @@ mise exec -- npm ci
 mise exec -- npm run dev
 mise exec -- npm test
 mise exec -- npx playwright install chromium
-mise exec -- npm run test:e2e
 SITE_URL=https://rtok.dev mise exec -- npm run build
+SITE_URL=https://rtok.dev mise exec -- npm run test:e2e
+SITE_URL=https://rtok.dev mise exec -- npm run test:visual
 mise exec -- npm run preview
 ```
 
-Vitest checks the animation model, page contracts, and preview vs. production SEO output. Playwright serves an independent static build and checks the actual browser, including no-JavaScript navigation, reduced motion, theme persistence and the copy action. The clipboard is stubbed so the tests never touch your system clipboard.
+Vitest checks the animation model, page contracts, and preview vs. production SEO output. Playwright serves the existing `dist/` without rebuilding and checks the actual browser, including no-JavaScript navigation, reduced motion, theme persistence and the copy action. The clipboard is stubbed so the tests never touch your system clipboard.
+Use the common pinned landing-kit and reviewed official Playwright renderer for visual checks. The visual suite compares four full-page baselines in Chromium (1440×900 desktop and 390×844 mobile,
+light and dark) with reduced motion, no masks and locally loaded fonts. It never creates or updates expected
+screenshots in a normal run. After an intentional design change, generate candidates explicitly using
+the same pinned Playwright browser and Linux environment as CI, inspect each expected/diff image, and
+commit only reviewed baselines. Default/CI checks must fail if a baseline is missing or differs.
+The deployment workflow builds its final artifact once (preview, or the production origin on a manual main run),
+then executes functional and visual checks on those exact bytes, creates the landing-kit proof outside the static directory, and uploads the exact immutable static/proof artifacts. Deployment checks the downloaded files against the proof using the reviewed trusted kit before Pages receives them.
 
 Publish only the contents of `dist/` at the root of a static host, not the source or npm dependencies. Set `SITE_URL` to the final HTTPS origin of the **landing page** for the production build. The production landing origin is `https://rtok.dev`. This setting controls canonical, social metadata, sitemap and its robots.txt entry. An unset setting produces a `noindex, nofollow` preview without a canonical or sitemap. Crawlers may read the preview HTML and observe its noindex directive, so robots.txt does not disallow the preview.
 
