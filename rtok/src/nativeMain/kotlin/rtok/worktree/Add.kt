@@ -126,7 +126,7 @@ object Add {
     }
 
     /** Whether [root] names a place inside the project (relative, no root). */
-    internal fun inProject(root: String) = !root.startsWith('/')
+    internal fun inProject(root: String) = !rtok.sys.isAbsPath(root)
 
     /** The directory [root] names for the repository whose main checkout is [main]; relative is under [main]. */
     fun landing(

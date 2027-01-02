@@ -23,6 +23,7 @@ import rtok.sys.readLink
 import rtok.sys.removeDirAll
 import rtok.sys.removeFile
 import rtok.sys.replaceFileAtomic
+import rtok.sys.samePath
 import rtok.sys.symlink
 import rtok.sys.writeBytes
 
@@ -143,7 +144,7 @@ data class PluginLink(
     /** The destination carries exactly this build's plugin: the same live link target, or a byte-identical copy. */
     internal fun upToDate(fix: CopyFix): Boolean =
         when (entryKind(dest)) {
-            EntryKind.Symlink -> exists(dest) && !inVersionedStore(src) && readLink(dest) == src
+            EntryKind.Symlink -> exists(dest) && !inVersionedStore(src) && samePath(readLink(dest).orEmpty(), src)
             EntryKind.File -> isFile(src) && readBytes(dest).contentEquals(readBytes(src))
             EntryKind.Dir -> treeCopies(src, dest, fix, "")
             null, EntryKind.Other -> false

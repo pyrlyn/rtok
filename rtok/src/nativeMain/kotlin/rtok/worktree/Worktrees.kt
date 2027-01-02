@@ -112,7 +112,7 @@ object Worktrees {
                     ?.takeIf { it.startsWith("gitdir:") }
                     ?.removePrefix("gitdir:")
                     ?.trim()
-            if (admin != null) return dir to (if (admin.startsWith("/")) admin else join(dir, admin))
+            if (admin != null) return dir to (if (rtok.sys.isAbsPath(admin)) admin else join(dir, admin))
             dir = parent(dir)
         }
         return null

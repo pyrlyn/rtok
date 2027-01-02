@@ -42,7 +42,9 @@ class WorktreeListTest {
         for (repo in listOf("a", "b")) createDirAll("$dir/$repo/.git/worktrees")
         createDirAll("$dir/a/.git/worktrees/a-wt")
         for ((name, repo) in listOf("a-wt" to "a", "a-dead" to "a", "b-dead" to "b")) linked(name, repo)
-        assertEquals(listOf("$dir/a-dead"), WorktreeList.orphans(listOf("$dir/a", "$dir/a-wt")))
+        val orphans = WorktreeList.orphans(listOf("$dir/a", "$dir/a-wt"))
+        assertEquals(1, orphans.size, "$orphans")
+        assertTrue(rtok.sys.samePath("$dir/a-dead", orphans.single()), "$orphans")
         removeDirAll(dir)
     }
 

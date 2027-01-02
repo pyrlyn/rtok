@@ -389,7 +389,7 @@ class DispatchTest {
                 val path = rtok.sys.canon(dir)
                 cx.cwd = path
                 cx.store.addPendingWorktree(path, "t-hook")
-                val payload = """{"hook_event_name":"SessionStart","session_id":"hook-claim","cwd":"$path","source":"startup"}"""
+                val payload = """{"hook_event_name":"SessionStart","session_id":"hook-claim","cwd":${JsonPrimitive(path)},"source":"startup"}"""
                 dispatch(payload.encodeToByteArray(), HookInput.parse(payload), cx)
                 assertTrue(cx.store.pendingWorktrees().none { it.first == path }, cx.store.pendingWorktrees().toString())
                 assertTrue(cx.store.openWorktreeClaims().any { it.first == path }, cx.store.openWorktreeClaims().toString())
@@ -477,7 +477,7 @@ class DispatchTest {
         try {
             val base = Config().finish(dir)
             val cfg = base.copy(hook = base.hook.copy(host = "antigravity"))
-            val startIn = """{"conversationId":"agy-sess-1","cwd":"$dir","hookEventName":"SessionStart"}""".encodeToByteArray()
+            val startIn = """{"conversationId":"agy-sess-1","cwd":${JsonPrimitive(dir)},"hookEventName":"SessionStart"}""".encodeToByteArray()
             val startOut = json(dispatchOwnedStrict(startIn, "SessionStart", cfg)).jsonObject
             val steps = startOut["injectSteps"] as? kotlinx.serialization.json.JsonArray
             assertNotNull(steps, "$startOut")
@@ -489,7 +489,7 @@ class DispatchTest {
             assertTrue("rtok agent id:" in msg, msg)
 
             val preIn =
-                """{"conversationId":"agy-sess-1","cwd":"$dir","hookEventName":"PreToolUse","stepIdx":1,"toolCall":{"id":"t1","name":"run_command","args":{"CommandLine":"ls -la"}}}""".encodeToByteArray()
+                """{"conversationId":"agy-sess-1","cwd":${JsonPrimitive(dir)},"hookEventName":"PreToolUse","stepIdx":1,"toolCall":{"id":"t1","name":"run_command","args":{"CommandLine":"ls -la"}}}""".encodeToByteArray()
             val preOut = json(dispatchOwnedStrict(preIn, "PreToolUse", cfg)).jsonObject
             assertEquals("allow", preOut["decision"]?.jsonPrimitive?.content, "$preOut")
             val cmd =
@@ -502,7 +502,7 @@ class DispatchTest {
             assertTrue(" run -- " in cmd && "ls -la" in cmd, "$preOut")
 
             val followUpIn =
-                """{"conversationId":"agy-sess-1","cwd":"$dir","hookEventName":"PreInvocation","invocationNum":1,"lastUserInput":"hello"}""".encodeToByteArray()
+                """{"conversationId":"agy-sess-1","cwd":${JsonPrimitive(dir)},"hookEventName":"PreInvocation","invocationNum":1,"lastUserInput":"hello"}""".encodeToByteArray()
             assertEquals("{}", dispatchOwnedStrict(followUpIn, "PreInvocation", cfg).decodeToString())
         } finally {
             rtok.sys.removeDirAll(dir)

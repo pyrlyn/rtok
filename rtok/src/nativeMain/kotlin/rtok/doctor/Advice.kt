@@ -155,7 +155,7 @@ internal object Advice {
         prefersClient: Boolean,
         path: String?,
     ): String? =
-        if (prefersClient && HostBins.findBin(HOOK_CLIENT, path) == null) {
+        if (prefersClient && HostBins.findBin(HOOK_CLIENT, path, windows = rtok.sys.isWindowsHost(), pathExt = rtok.config.envVar("PATHEXT")) == null) {
             "hook client: `$HOOK_CLIENT` is not on PATH, so hooks fall back to the slower `rtok hook`; " +
                 "install it beside `rtok` (a ketch install links both)"
         } else {

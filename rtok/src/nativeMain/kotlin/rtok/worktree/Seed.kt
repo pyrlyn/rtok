@@ -85,7 +85,7 @@ object Seed {
     private fun plain(
         dir: String,
         parts: List<String>,
-    ) = dir.isNotEmpty() && !dir.startsWith('/') && parts.none { it == ".." || it == "." || it == "/" }
+    ) = dir.isNotEmpty() && !rtok.sys.isAbsPath(dir) && parts.none { it == ".." || it == "." || it == "/" }
 
     /** The sibling whose [dir] was built most recently; a link is never a source. */
     internal fun freshest(

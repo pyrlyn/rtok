@@ -196,16 +196,17 @@ class SkillTest {
         createDirAll("$home/.claude/plugins")
 
         fun manifest(entry: String) = writeString("$home/.claude/plugins/installed_plugins.json", """{"version":2,"plugins":{"pony@a":[$entry]}}""")
+        val pluginJson = JsonPrimitive(plugin)
         for (foreign in listOf(
-            """{"scope":"project","projectPath":"/A","installPath":"$plugin"}""",
-            """{"scope":"local","projectPath":"/A","installPath":"$plugin"}""",
-            """{"scope":"project","installPath":"$plugin"}""",
-            """{"projectPath":"/A","installPath":"$plugin"}""",
+            """{"scope":"project","projectPath":"/A","installPath":$pluginJson}""",
+            """{"scope":"local","projectPath":"/A","installPath":$pluginJson}""",
+            """{"scope":"project","installPath":$pluginJson}""",
+            """{"projectPath":"/A","installPath":$pluginJson}""",
         )) {
             manifest(foreign)
             assertNull(resolve("pony:big", "/B", home), foreign)
         }
-        manifest("""{"scope":"project","projectPath":"/B","installPath":"$plugin"}""")
+        manifest("""{"scope":"project","projectPath":"/B","installPath":$pluginJson}""")
         assertEquals(skill, resolve("pony:big", "/B", home))
     }
 

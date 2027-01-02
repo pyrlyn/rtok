@@ -264,7 +264,7 @@ object Watch {
         root: String,
         pending: Set<String>,
     ) {
-        val out = pending.filter { it.startsWith('/') }.map { Refs.diff(it, root) }.sorted()
+        val out = pending.filter { rtok.sys.isAbsPath(it) }.map { Refs.diff(it, root) }.sorted()
         cx.publishGraphWatchPending(Index.canon(root), out)
     }
 }

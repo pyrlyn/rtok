@@ -267,15 +267,19 @@ fun Store.deleteSymbolsMissing(
         missing.chunked(NAME_CHUNK).sumOf { c -> db.execute("DELETE FROM symbols WHERE root = ? AND path IN (${inList(c.size)})", root, *c.toTypedArray()) }
     }
 
-/** Drop rows for one absolute file path; every `/` split is tried as `(root, rel)` — indexed point deletes. */
+/** Drop rows for one absolute file path; every `/` or `\` split is tried as `(root, rel)` — indexed point deletes. */
 fun Store.markSymbolsStale(absPath: String) =
     conn { db ->
         db.transaction("IMMEDIATE") {
             absPath.forEachIndexed { i, c ->
-                if (c == '/') {
+                if (c == '/' || c == '\\') {
                     val root = absPath.substring(0, i)
-                    val rel = absPath.substring(i + 1)
+                    val rel = absPath.substring(i + 1).replace('\\', '/')
                     if (deleteFile(db, root, rel) > 0) noteStale(db, root, rel)
+                    if ('\\' in root) {
+                        val normRoot = root.replace('\\', '/')
+                        if (deleteFile(db, normRoot, rel) > 0) noteStale(db, normRoot, rel)
+                    }
                 }
             }
         }

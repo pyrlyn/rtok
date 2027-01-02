@@ -4,12 +4,18 @@ package rtok.sys
 
 import kotlinx.cinterop.*
 import platform.windows.*
+import rtok.sys.win32.windowsPathInfo
 import rtok.sys.winfs.*
 
 private const val WIN_ERROR_NO_MORE_FILES = 18u
 
 actual fun removeFile(p: String) {
-    if (rtok_win_DeleteFileW(p) == 0) throw winIoError("delete $p")
+    if (rtok_win_DeleteFileW(p) != 0) return
+    val code = rtok_win_last_error()
+    val info = runCatching { windowsPathInfo(p, followReparse = false) }.getOrNull()
+    val isDirLink = info != null && info.reparsePoint && info.directory
+    if (isDirLink && rtok_win_RemoveDirectoryW(p) != 0) return
+    throw winIoError("delete $p", code)
 }
 
 actual fun createDirAll(dir: String) {
@@ -29,8 +35,15 @@ actual fun listDir(path: String): List<String> =
         throw IoException(IoException.Kind.NotFound, e.message ?: "cannot read dir $path", e)
     }
 
-internal fun listWinDir(dir: String): List<String> =
-    memScoped {
+private fun requireDir(dir: String) {
+    if (!isDir(dir)) {
+        throw IoException(if (exists(dir)) IoException.Kind.Other else IoException.Kind.NotFound, "cannot read dir $dir")
+    }
+}
+
+internal fun listWinDir(dir: String): List<String> {
+    requireDir(dir)
+    return memScoped {
         val found = alloc<WIN32_FIND_DATAW>()
         val find = rtok_win_FindFirstFileW("$dir\\*", found.ptr)
         if (find == INVALID_HANDLE_VALUE || find == null) {
@@ -51,3 +64,4 @@ internal fun listWinDir(dir: String): List<String> =
             FindClose(find)
         }
     }
+}

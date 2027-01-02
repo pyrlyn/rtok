@@ -6,7 +6,7 @@ import rtok.sys.exists
 internal fun join(
     dir: String,
     name: String,
-) = if (dir.isEmpty() || dir.endsWith('/') || dir.endsWith('\\')) "$dir$name" else rtok.sys.join(dir, name)
+) = if (dir.isEmpty() || dir.endsWith('/') || dir.endsWith('\\')) "$dir$name" else "$dir/$name"
 
 internal fun parentOf(path: String) = rtok.sys.parent(path) ?: "."
 

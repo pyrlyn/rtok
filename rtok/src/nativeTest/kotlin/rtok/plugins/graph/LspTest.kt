@@ -28,7 +28,8 @@ class LspTest {
         val main = join(dir, "lib/main.dart")
         writeString(main, "void main() {}\n")
         assertEquals(LspServer("dart", listOf("language-server")), Lsp.pick(dir))
-        assertEquals(dir, Lsp.workspaceOf(main))
+        val ws = Lsp.workspaceOf(main)
+        assertTrue(rtok.sys.samePath(dir, ws), "expected=$dir actual=$ws")
         removeDirAll(dir)
     }
 

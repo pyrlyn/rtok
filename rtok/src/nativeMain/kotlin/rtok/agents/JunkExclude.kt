@@ -7,10 +7,13 @@ import globset.GlobSet
 import rtok.hook.expandWith
 import rtok.sys.EntryKind
 import rtok.sys.isDir
+import rtok.sys.isWindowsHost
 import rtok.sys.listDirOrEmpty
 import rtok.sys.symlinkMeta
 import kotlin.time.Duration
 import kotlin.time.TimeSource
+
+private fun globPath(path: String): String = if (isWindowsHost()) path.replace('\\', '/') else path
 
 /** Whether anything under the directory [dir] matches [set]. A walk cut by [deadline] answers yes. */
 private fun holdsMatch(
@@ -26,7 +29,7 @@ private fun holdsMatch(
             listDirOrEmpty(d).any { name ->
                 val p = join(d, name)
                 if (runCatching { symlinkMeta(p).kind == EntryKind.Dir }.getOrDefault(false)) stack += p
-                set.isMatch(p)
+                set.isMatch(globPath(p))
             }
     }
     return found
@@ -47,7 +50,7 @@ fun exclude(
     if (globs.isEmpty()) return
     val set =
         try {
-            Result.success(GlobSet(globs.map { Glob.new(expandWith(it, rtokHome, home)) }))
+            Result.success(GlobSet(globs.map { Glob.new(globPath(expandWith(it, rtokHome, home))) }))
         } catch (e: GlobError) {
             Result.failure(e)
         }
@@ -56,7 +59,7 @@ fun exclude(
         if (!i.counted) continue
         val hit =
             set.fold(
-                { s -> s.isMatch(i.path) || (isDir(i.path) && !isSymlink(i.path) && holdsMatch(i.path, s, TimeSource.Monotonic.markNow() + limit)) },
+                { s -> s.isMatch(globPath(i.path)) || (isDir(i.path) && !isSymlink(i.path) && holdsMatch(i.path, s, TimeSource.Monotonic.markNow() + limit)) },
                 { true },
             )
         if (hit) {

@@ -75,13 +75,8 @@ object GrepSymbol {
         scope: String?,
     ): String? {
         val p = scope?.trim()?.takeIf { it.isNotEmpty() } ?: return ""
-        val abs = rtok.sys.canonicalize(if (p.startsWith("/")) p else "$cwd/$p") ?: return null
-        val rel =
-            when {
-                abs == root -> ""
-                abs.startsWith("$root/") -> abs.substring(root.length + 1)
-                else -> return null
-            }
+        val abs = rtok.sys.canonicalize(if (rtok.sys.isAbsPath(p)) p else "$cwd/$p") ?: return null
+        val rel = rtok.sys.stripPrefix(abs, root) ?: return null
         if (!rtok.sys.isDir(abs)) return null
         return if (rel.isEmpty()) "" else "$rel/"
     }

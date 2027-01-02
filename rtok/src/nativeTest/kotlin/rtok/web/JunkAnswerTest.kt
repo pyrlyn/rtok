@@ -3,6 +3,7 @@
 package rtok.web
 
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -100,7 +101,7 @@ class JunkAnswerTest {
                     .jsonPrimitive.content,
             )
             assertTrue(exists(f.stale))
-            val done = Json.parseToJsonElement(a.answer("""{"junk":{"action":"apply","paths":["${f.stale}"]}}""")!!).jsonObject
+            val done = Json.parseToJsonElement(a.answer("""{"junk":{"action":"apply","paths":[${JsonPrimitive(f.stale)}]}}""")!!).jsonObject
             assertEquals("junkcleared", done["type"]!!.jsonPrimitive.content)
             assertEquals(SIZE.toLong(), done["cleared"]!!.jsonObject["freed_bytes"]!!.jsonPrimitive.long)
             assertFalse(exists(f.stale))

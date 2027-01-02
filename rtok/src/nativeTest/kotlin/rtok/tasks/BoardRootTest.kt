@@ -19,8 +19,10 @@ private fun rootOf(path: String) = ProjectRoot.find(path)!!
 class BoardRootTest {
     @Test fun aSharedBoardLivesUnderTheMainCheckoutFromAnyWorktree() {
         val (main, wt) = worktreeLayout(tmpDir("board-root"))
-        assertEquals("$main/tasks", boardDirOf(Tasks(), rootOf(wt)))
-        assertEquals("$main/tasks", boardDirOf(Tasks(), rootOf(main)))
+        val fromWt = boardDirOf(Tasks(), rootOf(wt))
+        val fromMain = boardDirOf(Tasks(), rootOf(main))
+        assertTrue(rtok.sys.samePath("$main/tasks", fromWt), fromWt)
+        assertTrue(rtok.sys.samePath("$main/tasks", fromMain), fromMain)
     }
 
     @Test fun anUnsharedBoardStaysInItsCheckout() {

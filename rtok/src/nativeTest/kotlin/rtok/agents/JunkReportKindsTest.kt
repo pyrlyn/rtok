@@ -2,6 +2,7 @@
 // temp/build/staging against locks and swap, and the sessions and index classes.
 package rtok.agents
 
+import kotlinx.serialization.json.JsonPrimitive
 import rtok.store.Origin
 import rtok.store.Store
 import rtok.store.registerProject
@@ -118,7 +119,7 @@ class JunkReportKindsTest {
         write("$claude/plugins/cache/rtok/rtok/0.1.0/p", PLUGIN)
         write("$claude/plugins/cache/rtok/rtok/0.2.0/p", PLUGIN)
         val used = "$claude/plugins/cache/rtok/rtok/0.2.0"
-        writeString("$claude/plugins/installed_plugins.json", """{"plugins":{"rtok@rtok":[{"installPath":"$used"}]}}""")
+        writeString("$claude/plugins/installed_plugins.json", """{"plugins":{"rtok@rtok":[{"installPath":${JsonPrimitive(used)}}]}}""")
         val wt = "$dir/wt"
         write("$wt/target/o", BUILD)
         tagged("$wt/target")
@@ -138,12 +139,12 @@ class JunkReportKindsTest {
         assertEquals(listOf("temp" to 1, "build" to 1), c.kinds.map { it.kind to it.items })
         val want = diskUsage("$claude/shell-snapshots/old.sh") + diskUsage("$wt/target")
         assertEquals(want, c.freedDefaultBytes)
-        val listed = c.items.filter { !it.counted }.map { it.kind to it.path.substringAfterLast('/') }
+        val listed = c.items.filter { !it.counted }.map { it.kind to (rtok.sys.fileName(it.path) ?: it.path) }
         for (row in listOf("locks" to "session.lock", "swap" to ".edit.swp", "build" to "dist")) assertTrue(row in listed, "$listed")
         assertTrue(c.items.none { it.path.endsWith("Cargo.lock") })
         val stale = "$claude/plugins/cache/rtok/rtok/0.1.0"
         val paths = agent(report, "rtok").items.filter { it.counted }.map { it.path }
-        assertTrue(stale in paths, "$paths")
+        assertTrue(paths.any { rtok.sys.samePath(it, stale) }, "$paths")
         assertTrue(paths.none { it.endsWith("0.2.0") })
         assertEquals(want + diskUsage(stale), report.freedDefaultBytes)
         val text = JunkList.toList(report, JunkView(exact = true))

@@ -125,7 +125,7 @@ class SkillsTest {
     /** Older ketch archives ship only `plugins/`; the pi-bundled skills stand in for the hub. */
     @Test fun srcFallsBackToThePiBundledCopy() {
         val s = scratch("pi-fallback", hub = "plugins/pi/skills")
-        assertTrue(Skills.src("rtok", s.plugins).endsWith("plugins/pi/skills/rtok"))
+        assertTrue(Skills.src("rtok", s.plugins).replace('\\', '/').endsWith("plugins/pi/skills/rtok"))
         assertTrue(Skills.sync("copilot", s.cfg, false, s.plugins).startsWith("+ skill"))
         removeDirAll(s.dir)
     }
