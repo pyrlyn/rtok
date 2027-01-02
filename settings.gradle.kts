@@ -49,6 +49,7 @@ val tesseraCheckout =
 includeBuild(tesseraCheckout) {
     dependencySubstitution {
         substitute(module("io.github.pyrlyn:tessera-ui")).using(project(":tessera-ui"))
+        substitute(module("io.github.pyrlyn:tessera-snapshot")).using(project(":tessera-snapshot"))
     }
 }
 // Remote build cache on Cloudflare R2 (docs/build-speed.md). Approved by Ivan 2026-10-26.

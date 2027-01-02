@@ -90,7 +90,10 @@ configure<KotlinMultiplatformExtension> {
         implementation(project(":zstd-native"))
         implementation("com.github.ajalt.clikt:clikt:5.1.0")
     }
-    sourceSets.commonTest.dependencies { implementation("pyrlyn.snapshot:snapshot") }
+    sourceSets.commonTest.dependencies {
+        implementation("pyrlyn.snapshot:snapshot")
+        implementation("io.github.pyrlyn:tessera-snapshot")
+    }
 }
 val fixtures =
     layout.projectDirectory
@@ -106,7 +109,7 @@ tasks.withType<org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeTest
             .dir("src/commonTest/snapshots")
             .asFile.absolutePath,
     )
-    listOf("SNAPSHOT_UPDATE", "INSTA_UPDATE", "CI").forEach { name -> System.getenv(name)?.let { environment(name, it) } }
+    listOf("SNAPSHOT_UPDATE", "INSTA_UPDATE", "TESSERA_UPDATE_SNAPSHOTS", "CI").forEach { name -> System.getenv(name)?.let { environment(name, it) } }
 }
 
 // Test groups (docs/testing.md): `macosArm64Test` = unit tests without the CLI specs, `cliTest` = the

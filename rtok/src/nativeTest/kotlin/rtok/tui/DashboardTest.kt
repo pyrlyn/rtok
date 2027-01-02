@@ -3,6 +3,7 @@ package rtok.tui
 
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import tessera.snapshot.assertSnapshot
 import tessera.ui.testing.UiTester
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -41,6 +42,7 @@ class DashboardTest {
         assertTrue(run.app.help)
         val shown = run.ui.render()
         assertEquals(screenText(run.app, COLS, ROWS), (0 until ROWS).joinToString("\n", transform = shown::row))
+        run.ui.assertSnapshot("tui/dashboard-help")
         assertFalse(run.ui.quitRequested)
     }
 
