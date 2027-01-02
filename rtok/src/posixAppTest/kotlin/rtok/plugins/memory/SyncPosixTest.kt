@@ -2,6 +2,7 @@
 
 package rtok.plugins.memory
 
+import kotlinx.cinterop.convert
 import rtok.config.Config
 import rtok.plugin.Runtime
 import rtok.projectName
@@ -53,7 +54,7 @@ class SyncPosixTest {
         writeString(f, "# host\nkeep\n")
         platform.posix.chmod(f, 0u)
         if (runCatching { readBytes(f) }.isSuccess) {
-            platform.posix.chmod(f, MODE_0644)
+            platform.posix.chmod(f, MODE_0644.convert())
             removeDirAll(dir)
             return
         }
@@ -65,7 +66,7 @@ class SyncPosixTest {
             assertEquals(d0, digest(c, f))
             assertEquals(t0, tree(dir))
         }
-        platform.posix.chmod(f, MODE_0644)
+        platform.posix.chmod(f, MODE_0644.convert())
         assertEquals("# host\nkeep\n", readToString(f))
         removeDirAll(dir)
     }
