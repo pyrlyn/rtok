@@ -64,6 +64,7 @@ fun writeAll(
     data.usePinned { p ->
         while (off < data.size) {
             val n = write(fd, p.addressOf(off), (data.size - off).convert())
+            if (n < 0 && errno == EINTR) continue
             if (n <= 0) return false
             off += n.toInt()
         }
@@ -81,6 +82,7 @@ fun readExact(
     out.usePinned { p ->
         while (off < n) {
             val r = read(fd, p.addressOf(off), (n - off).convert())
+            if (r < 0 && errno == EINTR) continue
             if (r <= 0) throw FrameException("eof")
             off += r.toInt()
         }

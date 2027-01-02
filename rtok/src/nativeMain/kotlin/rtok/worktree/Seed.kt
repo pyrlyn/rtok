@@ -96,6 +96,7 @@ object Seed {
         val self = canon(checkout)
         return siblings
             .filter { canon(it) != self && isRealDir(join(it, dir)) }
+            .sorted()
             .maxByOrNull { built(join(it, dir)) }
     }
 

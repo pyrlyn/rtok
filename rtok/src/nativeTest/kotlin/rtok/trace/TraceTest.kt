@@ -69,6 +69,24 @@ class TraceTest {
         assertEquals(300L, tuned.timeoutMs)
         assertEquals("dbg", tuned.serviceName)
         assertEquals(2_000L, Settings.from(env("RTOK_TRACE" to "1", "OTEL_EXPORTER_OTLP_TIMEOUT" to "-5"))!!.timeoutMs)
+        val tracesHeaders =
+            Settings.from(
+                env(
+                    "RTOK_TRACE" to "1",
+                    "OTEL_EXPORTER_OTLP_HEADERS" to "Authorization=Basic%20base",
+                    "OTEL_EXPORTER_OTLP_TRACES_HEADERS" to "Authorization=Bearer%20trace,x-env=prod",
+                ),
+            )!!
+        assertEquals(listOf("Authorization" to "Bearer trace", "x-env" to "prod"), tracesHeaders.headers)
+        val blankOverride =
+            Settings.from(
+                env(
+                    "RTOK_TRACE" to "1",
+                    "OTEL_EXPORTER_OTLP_HEADERS" to "k=base",
+                    "OTEL_EXPORTER_OTLP_TRACES_HEADERS" to "  ",
+                ),
+            )!!
+        assertEquals(listOf("k" to "base"), blankOverride.headers)
     }
 
     @Test

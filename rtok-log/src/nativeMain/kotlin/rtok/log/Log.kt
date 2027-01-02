@@ -35,8 +35,8 @@ private fun rank(level: String) = LEVELS.indexOfFirst { it.equals(level, ignoreC
 private fun p2(n: Long) = n.toString().padStart(2, '0')
 
 fun stamp(secs: Long): String {
-    val days = secs / SECS_PER_DAY
-    val rem = secs % SECS_PER_DAY
+    val days = secs.floorDiv(SECS_PER_DAY)
+    val rem = secs.mod(SECS_PER_DAY)
     val z = days + UNIX_TO_CIVIL_DAYS
     val era = Math.floorDiv(z, DAYS_PER_ERA)
     val doe = Math.floorMod(z, DAYS_PER_ERA)

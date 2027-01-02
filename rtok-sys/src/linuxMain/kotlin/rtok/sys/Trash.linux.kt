@@ -18,12 +18,7 @@ actual fun moveToTrash(path: String) {
     createDirAll("$trash/files")
     createDirAll("$trash/info")
     val base = abs.trimEnd('/').substringAfterLast('/')
-    val now =
-        kotlin.time.Clock.System
-            .now()
-            .toString()
-            .substringBefore('.')
-            .removeSuffix("Z")
+    val now = trashDeletionDate(unixNow())
     val info = "[Trash Info]\nPath=${percentEncode(abs)}\nDeletionDate=$now\n".encodeToByteArray()
     val name = reserveName(trash, base, info)
     if (rename(abs, "$trash/files/$name") != 0) {
@@ -63,6 +58,12 @@ private fun reserveName(
         name = "$base.${n++}"
     }
 }
+
+/** Local `YYYY-MM-DDThh:mm:ss` timestamp required by the freedesktop.org Trash specification. */
+internal fun trashDeletionDate(
+    epoch: Long,
+    zone: Zone = Zone.system(),
+): String = "${zone.date(epoch)}T${zone.hms(epoch)}"
 
 /** The trashinfo `Path=` escaping: every byte outside unreserved characters and `/` as `%XX`. */
 internal fun percentEncode(p: String): String =

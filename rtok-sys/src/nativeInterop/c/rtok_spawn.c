@@ -113,6 +113,7 @@ int rtok_spawn(int *pid, const char *prog, char *const argv[], char *const envp[
     }
     if (rc == 0) rc = posix_spawnattr_init(&attr);
     else { posix_spawn_file_actions_destroy(&actions); return rc; }
+    if (rc != 0) { posix_spawn_file_actions_destroy(&actions); return rc; }
     /* rtok ignores SIGPIPE in processes that write to pipes and sockets; an ignored signal stays ignored across
        exec, so the child gets the default back (as Rust's std does), or `cmd | head` under rtok would not stop. */
     sigset_t defaults;

@@ -97,4 +97,16 @@ class SeedTest {
         assertTrue(seeded.isEmpty(), "$seeded")
         assertFalse(exists("$new/target") || exists("$new/node_modules"))
     }
+
+    @Test fun freshestBreaksEqualMtimeTiesByPathOrder() {
+        val tmp = tmpDir("seed-tie")
+        val (a, b, new) = Triple("$tmp/a", "$tmp/b", "$tmp/new")
+        touch("$a/target/x", OLD)
+        touch("$b/target/x", OLD)
+        setModified("$a/target", OLD * NANOS)
+        setModified("$b/target", OLD * NANOS)
+        createDirAll(new)
+        assertEquals(a, Seed.freshest(listOf(b, a, new), new, "target"))
+        assertEquals(a, Seed.freshest(listOf(a, b, new), new, "target"))
+    }
 }

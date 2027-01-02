@@ -2,6 +2,7 @@
 
 package rtok.otel
 
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -88,5 +89,23 @@ class OtlpTest {
         assertEquals("42", m[0]["sum"]["dataPoints"][0]["asInt"].text())
         assertEquals("1", m[0]["sum"]["dataPoints"][0]["startTimeUnixNano"].text())
         assertEquals("false", m[1]["sum"]["isMonotonic"].text())
+    }
+
+    @Test fun doubleAttributesKeepValidJsonForNonFiniteValues() {
+        val attrs =
+            listOf(
+                Attr("finite", AttrValue.Double(1.5)),
+                Attr("nan", AttrValue.Double(Double.NaN)),
+                Attr("pos", AttrValue.Double(Double.POSITIVE_INFINITY)),
+                Attr("neg", AttrValue.Double(Double.NEGATIVE_INFINITY)),
+            )
+        val sp = sample().copy(attrs = attrs)
+        val jsonText = traces(Resource(), listOf(sp)).toString()
+        val parsed = Json.parseToJsonElement(jsonText)
+        val out = parsed["resourceSpans"][0]["scopeSpans"][0]["spans"][0]["attributes"]
+        assertEquals("1.5", out[0]["value"]["doubleValue"].text())
+        assertEquals("NaN", out[1]["value"]["stringValue"].text())
+        assertEquals("Infinity", out[2]["value"]["stringValue"].text())
+        assertEquals("-Infinity", out[3]["value"]["stringValue"].text())
     }
 }
