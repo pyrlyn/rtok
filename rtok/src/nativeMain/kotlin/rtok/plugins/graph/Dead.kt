@@ -131,7 +131,7 @@ object Affected {
         val abs = rtok.sys.canonicalize(if (rtok.sys.isAbsPath(p)) p else "$root/$p")
         val r = rtok.sys.canonicalize(root)
         if (abs == null || r == null) return p
-        return if (abs.startsWith("$r/")) abs.substring(r.length + 1) else p
+        return rtok.sys.stripPrefix(abs, r) ?: p
     }
 
     /** Tests that reach files changed in git (`git diff --name-only`). No Measurement. */

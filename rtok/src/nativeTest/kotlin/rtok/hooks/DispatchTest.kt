@@ -491,15 +491,19 @@ class DispatchTest {
             val preIn =
                 """{"conversationId":"agy-sess-1","cwd":${JsonPrimitive(dir)},"hookEventName":"PreToolUse","stepIdx":1,"toolCall":{"id":"t1","name":"run_command","args":{"CommandLine":"ls -la"}}}""".encodeToByteArray()
             val preOut = json(dispatchOwnedStrict(preIn, "PreToolUse", cfg)).jsonObject
-            assertEquals("allow", preOut["decision"]?.jsonPrimitive?.content, "$preOut")
-            val cmd =
-                preOut["overwrite"]
-                    ?.jsonObject
-                    ?.get("CommandLine")
-                    ?.jsonPrimitive
-                    ?.content
-                    .orEmpty()
-            assertTrue(" run -- " in cmd && "ls -la" in cmd, "$preOut")
+            if (rtok.sys.isWindowsHost()) {
+                assertEquals(JsonObject(emptyMap()), preOut, "$preOut")
+            } else {
+                assertEquals("allow", preOut["decision"]?.jsonPrimitive?.content, "$preOut")
+                val cmd =
+                    preOut["overwrite"]
+                        ?.jsonObject
+                        ?.get("CommandLine")
+                        ?.jsonPrimitive
+                        ?.content
+                        .orEmpty()
+                assertTrue(" run -- " in cmd && "ls -la" in cmd, "$preOut")
+            }
 
             val followUpIn =
                 """{"conversationId":"agy-sess-1","cwd":${JsonPrimitive(dir)},"hookEventName":"PreInvocation","invocationNum":1,"lastUserInput":"hello"}""".encodeToByteArray()

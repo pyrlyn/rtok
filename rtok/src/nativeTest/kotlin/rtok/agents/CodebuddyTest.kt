@@ -41,12 +41,12 @@ class CodebuddyTest {
     @Test fun theMcpFileIsTheFirstExistingOneElseDotMcpJson() {
         val s = scratch("pick")
         val d = join(s.dir, "cb")
-        assertEquals(join(d, ".mcp.json"), Codebuddy.mcpPath(s.cfg, Kind.Cli))
+        assertTrue(rtok.sys.samePath(join(d, ".mcp.json"), Codebuddy.mcpPath(s.cfg, Kind.Cli)))
         createDirAll(d)
         writeString(join(d, "mcp.json"), "{}")
-        assertEquals(join(d, "mcp.json"), Codebuddy.mcpPath(s.cfg, Kind.Cli))
+        assertTrue(rtok.sys.samePath(join(d, "mcp.json"), Codebuddy.mcpPath(s.cfg, Kind.Cli)))
         writeString(join(d, ".mcp.json"), "{}")
-        assertEquals(join(d, ".mcp.json"), Codebuddy.mcpPath(s.cfg, Kind.Cli))
+        assertTrue(rtok.sys.samePath(join(d, ".mcp.json"), Codebuddy.mcpPath(s.cfg, Kind.Cli)))
         assertTrue(Agents.agent("codebuddy") is Codebuddy)
         removeDirAll(s.dir)
     }

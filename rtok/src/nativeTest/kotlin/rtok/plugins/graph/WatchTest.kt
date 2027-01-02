@@ -320,7 +320,7 @@ class WatchTest {
                 val path = join(dir, rel)
                 val taken = Watch.absorbEvent(path, ig, m, st)
                 assertEquals(want to want, taken to (path in st.pending), path)
-                assertEquals(want, path in walked, "walk disagrees on $path")
+                assertEquals(want, walked.any { samePath(it, path) }, "walk disagrees on $path")
             }
         }
 

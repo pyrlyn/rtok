@@ -26,7 +26,7 @@ private class Scratch(
     val cfg: Config,
     val plugins: PluginSource,
 ) {
-    val root = join(dir, "copilot/skills")
+    val root = join(join(dir, "copilot"), "skills")
 }
 
 private fun scratch(

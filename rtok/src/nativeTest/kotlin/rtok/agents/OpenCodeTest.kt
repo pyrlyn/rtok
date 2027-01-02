@@ -139,7 +139,9 @@ class OpenCodeTest {
         val starter = "{\n  // keep me\n  \"theme\": \"dark\", // inline\n}\n"
         createDirAll(join(s.dir, "mimo"))
         writeString(jsonc, starter)
-        assertEquals(listOf(jsonc), mimo.files(s.cfg, Kind.Cli))
+        val files = mimo.files(s.cfg, Kind.Cli)
+        assertEquals(1, files.size)
+        assertTrue(rtok.sys.samePath(jsonc, files.single()), "$files")
         assertTrue(mimo.apply(s.cfg.copy(setup = s.cfg.setup.copy(dryRun = true)), Kind.Cli, Mode.Install)[0].startsWith("mcp.rtok: "))
         assertEquals(starter, readToString(jsonc))
         mimo.apply(s.cfg, Kind.Cli, Mode.Install)

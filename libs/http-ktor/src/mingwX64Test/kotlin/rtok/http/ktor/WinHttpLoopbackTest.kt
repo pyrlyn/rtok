@@ -15,6 +15,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import rtok.http.HttpException
@@ -109,6 +110,26 @@ class WinHttpLoopbackTest {
     }
 
     @Test
+    fun failsWithSocketTimeoutOnDelayedHeadersUnderInfiniteRequestTimeout() =
+        runBlocking {
+            withStreamServer { baseUrl, _ ->
+                val settings =
+                    HttpSettings(
+                        connectTimeoutMs = SLOW_CONNECT_TIMEOUT_MS,
+                        requestTimeoutMs = Long.MAX_VALUE,
+                        socketTimeoutMs = SLOW_SOCKET_TIMEOUT_MS,
+                    )
+                KtorHttp(settings).use { client ->
+                    val error =
+                        assertFailsWith<HttpException> {
+                            client.stream("GET", HttpRequest("$baseUrl/slow-headers")) { it.read() }
+                        }
+                    assertEquals(HttpException.Kind.SocketTimeout, error.kind, "${error.message}")
+                }
+            }
+        }
+
+    @Test
     fun mapsSyntheticConnectTimeout() =
         runBlocking {
             val engine = MockEngine { throw ConnectTimeoutException("fixture") }
@@ -124,6 +145,10 @@ class WinHttpLoopbackTest {
             embeddedServer(CIO, host = "127.0.0.1", port = 0) {
                 routing {
                     get("/ready") { call.respondText("ready") }
+                    get("/slow-headers") {
+                        delay(SLOW_HEADER_DELAY_MS)
+                        call.respondText("late")
+                    }
                     get("/stream") {
                         call.respondBytesWriter(
                             ContentType.Application.OctetStream,
@@ -171,3 +196,6 @@ private const val LAST_CHUNK = "last"
 private const val CANCEL_TIMEOUT_MS = 5_000L
 private const val SHUTDOWN_TIMEOUT_MS = 1_000L
 private const val FIXTURE_TIMEOUT_MS = 20_000L
+private const val SLOW_CONNECT_TIMEOUT_MS = 10_000L
+private const val SLOW_SOCKET_TIMEOUT_MS = 1_000L
+private const val SLOW_HEADER_DELAY_MS = 2_500L
