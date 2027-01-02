@@ -642,14 +642,19 @@ data class Endpoint(
         ) = if (key.isBlank()) env(v) ?: "" else key
         val url = pick(endpoint, "OTEL_EXPORTER_OTLP_ENDPOINT").trim().trimEnd('/')
         if (url.isEmpty()) return null
-        val hs =
-            pick(headers, "OTEL_EXPORTER_OTLP_HEADERS")
+        val hs = parseHeaders(pick(headers, "OTEL_EXPORTER_OTLP_HEADERS"))
+        return Endpoint(url, hs)
+    }
+
+    companion object {
+        /** Parses W3C Baggage OTLP headers (`k=v,k2=v2`) with percent-decoded keys and values. */
+        fun parseHeaders(raw: String): List<Pair<String, String>> =
+            raw
                 .split(',')
                 .mapNotNull { kv ->
                     val at = kv.indexOf('=')
                     if (at < 0) null else percentDecode(kv.substring(0, at).trim()) to percentDecode(kv.substring(at + 1).trim())
                 }.filter { it.first.isNotEmpty() }
-        return Endpoint(url, hs)
     }
 }
 

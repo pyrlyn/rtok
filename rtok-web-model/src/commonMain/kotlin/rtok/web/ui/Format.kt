@@ -21,10 +21,10 @@ fun fixed(
 
 private const val GROUP = 3
 
-/** `1,234,567`, `-` for null (Intl en-US grouping). */
+/** `1,234,567`, `-` for null or non-finite (Intl en-US grouping). */
 fun fmt(n: Double?): String =
     when {
-        n == null -> {
+        n == null || !n.isFinite() -> {
             "-"
         }
 
@@ -45,23 +45,31 @@ fun fmt(n: Double?): String =
     }
 
 private const val K = 1e3
-private const val TEN_K = 1e4
 private const val M = 1e6
-private const val TEN_M = 1e7
 private const val B = 1e9
-private const val TEN_B = 1e10
+private const val ROUND_THOUSAND = 1_000L
+private const val ROUND_TEN_TENTHS = 100L
+private const val TENTHS = 10.0
+private val COMPACT_UNITS = listOf(1.0 to "", K to "k", M to "M", B to "B")
 
-/** `950`, `1.2k`, `12k`, `3.4M`, `12B`; `-` for null or non-finite. */
+/** `950`, `1.2k`, `12k`, `3.4M`, `12B`; `-` for null or non-finite. Rounds before picking unit seams. */
 fun compact(n: Double?): String =
     when {
         n == null || !n.isFinite() -> "-"
-        abs(n) >= B -> "${fixed(n / B, if (abs(n) >= TEN_B) 0 else 1)}B"
-        abs(n) >= M -> "${fixed(n / M, if (abs(n) >= TEN_M) 0 else 1)}M"
-        abs(n) >= TEN_K -> "${fixed(n / K, 0)}k"
-        abs(n) >= K -> "${fixed(n / K, 1)}k"
-        n == kotlin.math.floor(n) -> n.toLong().toString()
-        else -> n.toString()
+        abs(n) < K && abs(n).roundToLong() < ROUND_THOUSAND -> if (n == kotlin.math.floor(n)) n.toLong().toString() else n.toString()
+        else -> formatScaled(n)
     }
+
+private fun formatScaled(n: Double): String {
+    val a = abs(n)
+    var idx = 1
+    while (idx < COMPACT_UNITS.lastIndex && (a / COMPACT_UNITS[idx].first).roundToLong() >= ROUND_THOUSAND) {
+        idx++
+    }
+    val (divisor, suffix) = COMPACT_UNITS[idx]
+    val digits = if ((a / divisor * TENTHS).roundToLong() >= ROUND_TEN_TENTHS) 0 else 1
+    return "${fixed(n / divisor, digits)}$suffix"
+}
 
 private const val KB = 1024.0
 private val UNITS = listOf("KB", "MB", "GB", "TB")

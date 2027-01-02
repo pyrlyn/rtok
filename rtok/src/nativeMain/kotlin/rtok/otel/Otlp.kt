@@ -141,7 +141,7 @@ private fun value(v: AttrValue): JsonElement =
         is AttrValue.Str -> buildJsonObject { put("stringValue", v.v) }
         is AttrValue.Int -> buildJsonObject { put("intValue", v.v.toString()) }
         is AttrValue.Bool -> buildJsonObject { put("boolValue", v.v) }
-        is AttrValue.Double -> buildJsonObject { put("doubleValue", v.v) }
+        is AttrValue.Double -> buildJsonObject { if (v.v.isFinite()) put("doubleValue", v.v) else put("stringValue", v.v.toString()) }
     }
 
 private fun attrs(a: List<Attr>): JsonArray =

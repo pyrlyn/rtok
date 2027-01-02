@@ -12,6 +12,7 @@ import rtok.store.setAgentLastSeen
 import rtok.support.holdWriteLock
 import rtok.support.installDb
 import rtok.support.tmpDir
+import rtok.sys.Zone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -109,5 +110,15 @@ class ClaimTest {
         assertTrue(started.elapsedNow().inWholeMilliseconds >= WAITED_MS)
         holder.join()
         assertTrue(store.openWorktreeClaims().isEmpty())
+    }
+}
+
+class ClaimTodayTest {
+    @Test fun todayUsesTheProvidedTimeZone() {
+        val nearMidnightUtc = 1_798_759_800L // 2026-12-31T23:30:00Z
+        val utc = Zone.named("UTC") ?: return
+        assertEquals("2026-12-31", today(utc, nearMidnightUtc))
+        val kiritimati = Zone.named("Pacific/Kiritimati") ?: return
+        assertEquals("2027-01-01", today(kiritimati, nearMidnightUtc))
     }
 }

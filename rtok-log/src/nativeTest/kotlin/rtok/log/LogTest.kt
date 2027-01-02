@@ -205,4 +205,12 @@ class LogTest {
         assertFalse(exists(path))
         rmrf(dir)
     }
+
+    @Test fun stampFormatsEpochZeroAndNegativeTimestamps() {
+        val daySecs = 86_400L
+        assertEquals("1970-01-01 00:00:00", stamp(0L))
+        assertEquals("1969-12-31 23:59:59", stamp(-1L))
+        assertEquals("1969-12-31 00:00:00", stamp(-daySecs))
+        assertEquals("1969-12-30 23:59:59", stamp(-daySecs - 1L))
+    }
 }
