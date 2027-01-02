@@ -25,7 +25,7 @@ import kotlin.test.assertTrue
 class InfoTest {
     private fun home(tag: String): String {
         installDb()
-        val dir = "${tempDir()}/rtok-info-$tag-${platform.posix.getpid()}"
+        val dir = "${tempDir()}/rtok-info-$tag-${rtok.sys.pid()}"
         removeDirAll(dir)
         return dir
     }

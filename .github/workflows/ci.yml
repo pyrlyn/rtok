@@ -168,6 +168,9 @@ jobs:
       - name: Build native Windows rtok.exe
         shell: pwsh
         run: mise exec -- ./gradlew.bat --project-prop 'rtok.windowsExe=true' :tui:mingwX64Test :rtok:linkDebugExecutableMingwX64 -x ktlintCheck -x detekt --console=plain
+      - name: Run full :rtok test suite on Windows
+        shell: pwsh
+        run: mise exec -- ./gradlew.bat --project-prop 'rtok.windowsExe=true' :rtok:mingwX64Test :rtok:cliTest -x ktlintCheck -x detekt --continue --console=plain
       - name: Run rtok.exe tui in a pseudoconsole
         shell: pwsh
         run: python scripts/ci/tui-windows-smoke.py rtok/build/bin/mingwX64/debugExecutable/rtok.exe

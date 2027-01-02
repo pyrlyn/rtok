@@ -154,21 +154,55 @@ private fun fileArg(input: JsonElement): String? {
     return (v as? JsonPrimitive)?.takeIf { it.isString }?.content
 }
 
+private fun isAsciiLetter(c: Char): Boolean = c in 'a'..'z' || c in 'A'..'Z'
+
+private fun isPathSep(c: Char): Boolean = c == '\\' || c == '/'
+
+private fun hasDriveColon(s: String): Boolean = s.length >= 2 && isAsciiLetter(s[0]) && s[1] == ':'
+
+private fun drivePrefix(s: String): String? =
+    if (s.length >= 3 && hasDriveColon(s) && isPathSep(s[2])) {
+        "${s[0].uppercaseChar()}:/"
+    } else {
+        null
+    }
+
+private fun isDriveRelative(s: String): Boolean = hasDriveColon(s) && drivePrefix(s) == null
+
+private fun normalizeDrivePath(raw: String): String? {
+    val drive = drivePrefix(raw) ?: return null
+    val segs =
+        raw
+            .drop(drive.length)
+            .replace('\\', '/')
+            .split('/')
+            .filter { it.isNotEmpty() && it != "." }
+    return if (segs.any { it == ".." }) null else drive + segs.joinToString("/")
+}
+
+private fun normalizePosixPath(raw: String): String? {
+    val c = components(raw)
+    return if (c.any { it == ".." }) null else joinComponents(c)
+}
+
 /**
  * One spelling for a file (T556): relative resolved against the hook cwd, `.` and repeated
- * separators dropped. Lexical only. Null when blank, relative without a cwd, or holding `..`.
+ * separators dropped. Lexical only. Null when blank, relative without a cwd, drive-relative,
+ * or holding `..`.
  */
 internal fun pathIdentity(
     p: String,
     cwd: String?,
-): String? {
-    if (p.isBlank()) return null
-    val joined = if (p.startsWith("/")) p else "${cwd?.takeIf { it.isNotEmpty() } ?: return null}/$p"
-    if (!joined.startsWith("/")) return null
-    val c = components(joined)
-    if (c.any { it == ".." }) return null
-    return joinComponents(c)
-}
+): String? =
+    when {
+        p.isBlank() || isDriveRelative(p) -> null
+        drivePrefix(p) != null -> normalizeDrivePath(p)
+        p.startsWith("/") -> normalizePosixPath(p)
+        cwd.isNullOrEmpty() -> null
+        drivePrefix(cwd) != null -> normalizeDrivePath("$cwd/$p")
+        cwd.startsWith("/") -> normalizePosixPath("$cwd/$p")
+        else -> null
+    }
 
 internal fun cacheKey(
     tool: String,

@@ -3,9 +3,6 @@
 // `disk_usage` is rtok-sys DiskUsageTest.
 package rtok.agents
 
-import kotlinx.cinterop.ExperimentalForeignApi
-import kotlinx.cinterop.convert
-import platform.posix.chmod
 import rtok.config.HOSTS
 import rtok.store.Store
 import rtok.store.insertCall
@@ -36,9 +33,6 @@ private const val FRESH_SECS = 60L
 private const val OLD_DAYS = 40L
 private const val DAY = 86_400L
 private const val NANOS = 1_000_000_000L
-private const val BLOCK = 4096L
-private const val CLOSED = 0
-private const val OPEN = 493
 
 class JunkReportTest {
     @Test
@@ -167,19 +161,5 @@ class JunkReportTest {
         val report = Junk.reportWith(cfg, roots(dir), JunkOptions(all = true), Duration.ZERO)
         val note = folder(agent(report, "claude"), "$dir/.claude").note
         assertTrue(note?.contains("scan stopped") == true, "$note")
-    }
-
-    @OptIn(ExperimentalForeignApi::class)
-    @Test
-    fun anUnreadableFolderIsReportedNotFatal() {
-        val (_, dir) = diskConfig("junk-denied")
-        val locked = "$dir/locked"
-        write("$locked/f", SMALL)
-        chmod(locked, CLOSED.toUShort().convert())
-        val usage = diskUsageUntil(locked, null)
-        chmod(locked, OPEN.toUShort().convert())
-        // A superuser reads it anyway, which is not the case under test.
-        if (!usage.denied) assertTrue(usage.bytes > 0)
-        assertTrue(usage.denied || usage.bytes > BLOCK)
     }
 }

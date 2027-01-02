@@ -13,7 +13,7 @@ import kotlin.test.assertTrue
 class GraphPageTest {
     @Test fun unindexedRootShowsStatusAndNoDeadRows() {
         installDb()
-        val dir = "${tempDir()}/rtok-graphpage-${platform.posix.getpid()}"
+        val dir = "${tempDir()}/rtok-graphpage-${rtok.sys.pid()}"
         removeDirAll(dir)
         createDirAll("$dir/src")
         val base = Config()

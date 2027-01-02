@@ -47,7 +47,7 @@ private fun ProxyUnderTest.settle(
     n: Long = 1,
 ) {
     eventually("$n $kind rows") { state.store.countKind(kind) >= n }
-    platform.posix.usleep(300_000u)
+    rtok.sys.sleepMillis(300L)
 }
 
 private fun legs(r: UsageRow) = Triple(r.api, r.model, listOf(r.input, r.cacheCreate, r.cacheRead, r.output))

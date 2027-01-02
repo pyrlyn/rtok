@@ -42,7 +42,7 @@ open class Served(
     private val done = launch(worker, handler, bound, stop)
 
     init {
-        while (bound.value == null && done.state == FutureState.SCHEDULED) platform.posix.usleep(SPIN_US)
+        while (bound.value == null && done.state == FutureState.SCHEDULED) rtok.sys.sleepMillis(SPIN_MS)
     }
 
     /** `host:port`. */
@@ -56,7 +56,7 @@ open class Served(
     }
 
     private companion object {
-        const val SPIN_US = 5_000u
+        const val SPIN_MS = 5L
     }
 }
 

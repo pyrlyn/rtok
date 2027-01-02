@@ -31,7 +31,7 @@ fun Runtime.ctx() = Ctx(this)
 fun symlink(
     target: String,
     link: String,
-) = check(platform.posix.symlink(target, link) == 0) { "symlink $link" }
+) = rtok.sys.symlink(target, link)
 
 /** The id inside `… archived <id> …`. */
 fun archiveId(out: String): String {

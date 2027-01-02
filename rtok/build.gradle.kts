@@ -18,13 +18,23 @@ configure<KotlinMultiplatformExtension> {
             sourceSets.create("posixAppMain") {
                 dependsOn(sourceSets.getByName("nativeMain"))
             }
+        val posixAppTest =
+            sourceSets.create("posixAppTest") {
+                dependsOn(sourceSets.getByName("nativeTest"))
+            }
         sourceSets
             .matching { it.name == "macosMain" || it.name == "linuxMain" }
             .configureEach { dependsOn(posixAppMain) }
+        sourceSets
+            .matching { it.name == "macosTest" || it.name == "linuxTest" }
+            .configureEach { dependsOn(posixAppTest) }
     } else {
         sourceSets
             .matching { it.name == "macosMain" || it.name == "linuxMain" }
             .configureEach { kotlin.srcDir("src/posixAppMain/kotlin") }
+        sourceSets
+            .matching { it.name == "macosTest" || it.name == "linuxTest" }
+            .configureEach { kotlin.srcDir("src/posixAppTest/kotlin") }
     }
     targets.withType<KotlinNativeTarget>().configureEach {
         binaries.executable {

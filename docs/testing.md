@@ -47,8 +47,10 @@ for `:zstd` and `:treesitter`) after the Win32 smoke build. Adding
 `-Prtok.storeWindows=true` (alongside `-Prtok.sysWindows=true` and
 `-Prtok.windowsLibraries=true`) enables `:rtok-store:mingwX64Test` backed by
 `pyrlyn.kit:db-native` (static FTS5-enabled SQLite built via Conan). Passing
-`-Prtok.windowsExe=true` enables the full `mingwX64` dependency graph and builds
-`:rtok:linkDebugExecutableMingwX64` (`rtok.exe`). Windows CI then runs
+`-Prtok.windowsExe=true` enables the full `mingwX64` dependency graph, builds
+`:rtok:linkDebugExecutableMingwX64` (`rtok.exe`), and runs `:rtok:mingwX64Test`
+and `:rtok:cliTest` (POSIX-only tests live under `rtok/src/posixAppTest`).
+Windows CI then runs
 `scripts/ci/verify-windows-exe.ps1` against that built `rtok.exe` to verify PE
 headers, `--version`, `--help`, isolated CLI/SQLite persistence, MCP stdio
 `initialize`/`tools/list`, and PowerShell 5.1 installer install/update/checksum

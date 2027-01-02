@@ -12,6 +12,13 @@ private const val INITIAL_DIR_CAPACITY = 512
 private const val TEMP_DIR_ATTEMPTS = 100
 private val tempDirSeq = kotlin.concurrent.AtomicLong(0)
 
+actual fun movePath(
+    from: String,
+    to: String,
+) {
+    if (rtok_win_MoveFileExW(from, to, 0u) == 0) throw winIoError("move $from -> $to")
+}
+
 actual fun cwd(): String =
     memScoped {
         var capacity = INITIAL_DIR_CAPACITY

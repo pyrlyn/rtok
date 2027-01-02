@@ -14,12 +14,12 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
 private const val WAIT_S = 10
-private const val NAP_US = 1000u
+private const val NAP_MS = 1L
 
 class UsagePageTest {
     @Test fun badZoneIsThePageTextNotAFailure() {
         installDb()
-        val dir = "${tempDir()}/rtok-usagepage-${platform.posix.getpid()}"
+        val dir = "${tempDir()}/rtok-usagepage-${rtok.sys.pid()}"
         val base = Config()
         val c =
             base.copy(
@@ -40,7 +40,7 @@ class UsagePageTest {
         val start = TimeSource.Monotonic.markNow()
         var got = UsagePage.get(c) { landed }
         while (got == UsagePage.READING && start.elapsedNow() < WAIT_S.seconds) {
-            platform.posix.usleep(NAP_US)
+            rtok.sys.sleepMillis(NAP_MS)
             got = UsagePage.get(c) { landed }
         }
         assertEquals("2 agents\n", (got.toJson() as JsonObject)["text"]!!.jsonPrimitive.content)

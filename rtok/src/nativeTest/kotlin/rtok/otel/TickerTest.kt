@@ -1,8 +1,5 @@
-@file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
-
 package rtok.otel
 
-import kotlinx.cinterop.toKString
 import rtok.config.Config
 import rtok.plugin.Runtime
 import rtok.store.lastLog
@@ -16,7 +13,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
 
-private const val SETTLE_US = 100_000u
+private const val SETTLE_MS = 100L
 
 /** export.rs ticker tests. */
 class TickerTest {
@@ -33,11 +30,7 @@ class TickerTest {
             ).also { it.home = dir }
     }
 
-    private fun envEndpointSet() =
-        !platform.posix
-            .getenv("OTEL_EXPORTER_OTLP_ENDPOINT")
-            ?.toKString()
-            .isNullOrEmpty()
+    private fun envEndpointSet() = !rtok.sys.env("OTEL_EXPORTER_OTLP_ENDPOINT").isNullOrEmpty()
 
     /** The worker has no stop handle; what callers rely on: spawn returns at once and the first flush waits a period. */
     @Test fun tickerReturnsAtOnceAndWaitsAPeriodBeforeFlushing() {
@@ -49,7 +42,7 @@ class TickerTest {
                 val t = TimeSource.Monotonic.markNow()
                 assertTrue(Ticker.spawn(cfg))
                 assertTrue(t.elapsedNow() < 500.milliseconds, "${t.elapsedNow()}")
-                platform.posix.usleep(SETTLE_US)
+                rtok.sys.sleepMillis(SETTLE_MS)
                 assertNull(cx.store.lastLog("otel"), "no flush before the first period")
             }
         } finally {
@@ -63,7 +56,7 @@ class TickerTest {
         try {
             val cfg = config(dir, "", 1u)
             assertFalse(Ticker.spawn(cfg))
-            platform.posix.usleep(SETTLE_US)
+            rtok.sys.sleepMillis(SETTLE_MS)
             assertFalse(exists(cfg.core.dbPath), "no worker opened the store")
         } finally {
             removeDirAll(dir)

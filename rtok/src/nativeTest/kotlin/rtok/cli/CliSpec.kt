@@ -56,15 +56,15 @@ fun <T> withHome(
     val home = "${tempDir()}/rtok-cli-$tag-${pid()}"
     removeDirAll(home)
     createDirAll(home)
-    platform.posix.setenv("RTOK_HOME", home, 1)
+    rtok.sys.setEnv("RTOK_HOME", home)
     // The suite may run inside an agent session, whose id would name an agent the fresh home never saw.
-    val agent = platform.posix.getenv(AGENT_ID_VAR)?.toKString()
-    platform.posix.unsetenv(AGENT_ID_VAR)
+    val agent = rtok.sys.env(AGENT_ID_VAR)
+    rtok.sys.unsetEnv(AGENT_ID_VAR)
     try {
         return body(home)
     } finally {
-        platform.posix.unsetenv("RTOK_HOME")
-        agent?.let { platform.posix.setenv(AGENT_ID_VAR, it, 1) }
+        rtok.sys.unsetEnv("RTOK_HOME")
+        agent?.let { rtok.sys.setEnv(AGENT_ID_VAR, it) }
         removeDirAll(home)
     }
 }

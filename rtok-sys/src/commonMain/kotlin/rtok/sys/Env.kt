@@ -8,3 +8,10 @@ expect fun tempDir(): String
 expect fun pid(): Int
 
 expect fun env(name: String): String?
+
+expect fun setEnv(
+    name: String,
+    value: String,
+)
+
+expect fun unsetEnv(name: String)

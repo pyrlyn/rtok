@@ -46,7 +46,7 @@ class HealthCheckTest {
     private fun mv(
         a: String,
         b: String,
-    ) = check(platform.posix.rename(a, b) == 0)
+    ) = rtok.sys.movePath(a, b)
 
     @Test fun aRenamedDirectoryAlertsAfterTwoChecksAndClearsAfterTwo() =
         world("t32917-missing") { rt, dir, ps ->

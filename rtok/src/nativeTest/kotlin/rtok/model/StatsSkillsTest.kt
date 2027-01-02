@@ -46,7 +46,7 @@ class StatsSkillsTest {
         while (true) {
             step()?.let { return it }
             check(end.hasNotPassedNow()) { "the scan never landed" }
-            platform.posix.usleep(5_000u)
+            rtok.sys.sleepMillis(5L)
         }
     }
 
@@ -55,7 +55,7 @@ class StatsSkillsTest {
         val release = AtomicInt(0)
         val first =
             StatsSkillsPage.from(cache, "dir30d") {
-                while (release.value == 0) platform.posix.usleep(1_000u)
+                while (release.value == 0) rtok.sys.sleepMillis(1L)
                 StatsSkills(null, 7, true, "scanned\n")
             }
         assertEquals(StatsSkillsPage.READING, first.text)

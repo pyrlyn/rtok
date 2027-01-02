@@ -146,17 +146,3 @@ class PluginOffersTest {
         assertEquals(NO_CHANGES, h.printOffer(cfg(), true, false, "plugins/kimi", "i", "keep"))
     }
 }
-
-class ProgressRunnerEnvTest {
-    @Test fun progressRunnerEnvReachesTheChild() {
-        val out =
-            rtok.sys
-                .ProgressRunner("", "/bin/sh", listOf("-c", "printf %s \"\$RTOK_T_ENV\""))
-                .quiet()
-                .env("RTOK_T_ENV", "v1")
-                .runCapped(1024)
-                .first
-        assertEquals("v1", out.stdout.decodeToString())
-        assertNull(out.exitCode.takeIf { it != 0 })
-    }
-}

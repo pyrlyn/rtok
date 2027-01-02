@@ -52,7 +52,7 @@ class BoardRootTest {
         val outside = tmpDir("board-outside")
         createDirAll(main)
         writeString("$outside/f", "x")
-        assertEquals(0, platform.posix.symlink(outside, "$main/escape"))
+        rtok.sys.symlink(outside, "$main/escape")
         assertFailsWith<TaskException> { boardDirOf(Tasks(dir = "escape/tasks"), rootOf(main)) }
     }
 

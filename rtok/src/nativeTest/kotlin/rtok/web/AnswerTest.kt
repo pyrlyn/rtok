@@ -22,7 +22,7 @@ private const val REQ = 3L
 class AnswerTest {
     private fun live(tag: String): Pair<LiveConfig, String> {
         installDb()
-        val dir = "${tempDir()}/rtok-answer-$tag-${platform.posix.getpid()}"
+        val dir = "${tempDir()}/rtok-answer-$tag-${rtok.sys.pid()}"
         removeDirAll(dir)
         createDirAll(dir)
         val c = Config.loadFrom(dir)
@@ -48,13 +48,13 @@ class AnswerTest {
         val (l, dir) = live("set-env")
         val alt = "$dir/alt.toml"
         writeString(alt, "")
-        platform.posix.setenv("RTOK_CONFIG", alt, 1)
+        rtok.sys.setEnv("RTOK_CONFIG", alt)
         try {
             assertNull(Answer(l).answer("""{"set":{"key":"plugins.guard.enabled","value":false}}"""))
             assertTrue(Regex("""\[plugins\.guard][^\[]*enabled = false""").containsMatchIn(readBytes(alt).decodeToString()))
             assertFalse(l.value.plugins.guard.enabled)
         } finally {
-            platform.posix.unsetenv("RTOK_CONFIG")
+            rtok.sys.unsetEnv("RTOK_CONFIG")
             removeDirAll(dir)
         }
     }

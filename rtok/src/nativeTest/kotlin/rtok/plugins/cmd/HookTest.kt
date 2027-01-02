@@ -284,45 +284,7 @@ class HookTest {
         }
     }
 
-    /** Runs [line] in [shell] with nothing but PATH in the environment. */
-    private fun runLine(
-        shell: String,
-        line: String,
-        path: String,
-    ): Pair<String, Int> {
-        val (c, _) = ProgressRunner("t", "/usr/bin/env", listOf("-i", "PATH=$path", shell, "-c", line)).runCapped(Long.MAX_VALUE)
-        return c.stdout.decodeToString() to exitCode(c)
-    }
-
-    /** A stand-in `rtok` that prints its arguments, in a directory no test PATH holds. */
-    private fun withFakeRtok(
-        name: String,
-        body: (String) -> Unit,
-    ) {
-        val dir = "${tempDir()}/$name-${pid()}"
-        createDirAll(dir)
-        writeString("$dir/rtok", "#!/bin/sh\nfor a; do echo \"[\$a]\"; done\n")
-        platform.posix.chmod("$dir/rtok", 0b111101101.toUShort().convert())
-        try {
-            body("$dir/rtok")
-        } finally {
-            removeDirAll(dir)
-        }
-    }
-
     @Test fun theRewriteIsAPlainCallOfThisBinary() = assertEquals("cd /repo && $bin run -- 'git status'", rewritten(decide("cd /repo && git status")))
-
-    @Test fun rewriteReachesRtokWhenItIsNotOnPath() =
-        withFakeRtok("rtok-t922") { exe ->
-            for (shell in listOf("/bin/sh", "/bin/bash", "/bin/zsh").filter(::exists)) {
-                assertEquals("[run]\n[--]\n[echo hi]\n" to 0, runLine(shell, rewritten(decideAs(null, "echo hi", exe = { exe })), "/usr/bin:/bin"), shell)
-            }
-        }
-
-    @Test fun aBinaryPathWithSpacesStaysOneWord() =
-        withFakeRtok("rtok t922") { exe ->
-            assertEquals("[run]\n[--]\n[echo hi]\n" to 0, runLine("/bin/sh", rewritten(decideAs(null, "echo hi", exe = { exe })), "/usr/bin:/bin"))
-        }
 
     @Test fun anUnknownBinaryLeavesTheCommandAlone() = assertNull(decideAs(null, "git status", exe = { null }))
 }

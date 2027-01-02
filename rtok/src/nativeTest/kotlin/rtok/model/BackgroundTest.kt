@@ -12,14 +12,14 @@ import kotlin.time.TimeSource
 
 private const val SPINS = 2000
 private const val WAIT_S = 10
-private const val NAP_US = 1000u
+private const val NAP_MS = 1L
 
 class BackgroundTest {
     private fun <T : Any> await(get: () -> T?): T {
         val start = TimeSource.Monotonic.markNow()
         while (start.elapsedNow() < WAIT_S.seconds) {
             get()?.let { return it }
-            platform.posix.usleep(NAP_US)
+            rtok.sys.sleepMillis(NAP_MS)
         }
         error("background read never landed")
     }

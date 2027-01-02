@@ -28,7 +28,7 @@ class LogFollowTest {
     @AfterTest fun cleanup() = dirs.forEach(::removeDirAll)
 
     private fun tmp(name: String): String {
-        val dir = "${tempDir()}/rtok-log-$name-${platform.posix.getpid()}"
+        val dir = "${tempDir()}/rtok-log-$name-${rtok.sys.pid()}"
         removeDirAll(dir)
         createDirAll(dir)
         dirs += dir
@@ -47,7 +47,7 @@ class LogFollowTest {
     private fun rename(
         a: String,
         b: String,
-    ) = check(platform.posix.rename(a, b) == 0)
+    ) = check(runCatching { rtok.sys.replaceFileAtomic(a, b) }.isSuccess)
 
     private val Config.path get() = log.path
 

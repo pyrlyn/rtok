@@ -8,6 +8,8 @@ import rtok.support.withRuntime
 import rtok.sys.*
 import kotlin.test.*
 
+private const val POLL_MS = 20L
+
 class ProjectsTest {
     private fun project(
         tag: String,
@@ -29,7 +31,7 @@ class ProjectsTest {
     private fun waitDone(root: String) {
         repeat(3000) {
             if (Jobs.get(root) != Job.Running) return
-            platform.posix.usleep(20_000u)
+            rtok.sys.sleepMillis(POLL_MS)
         }
         fail("the index worker never finished")
     }

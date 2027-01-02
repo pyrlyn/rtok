@@ -51,7 +51,7 @@ class JunkPageTest {
         var page = HostsPage.PROBING
         while (page == HostsPage.PROBING && start.elapsedNow().inWholeSeconds < 10) {
             page = HostsPage.text(c, probe = { "claude  cli\n" }, junk = { "rtok\n" })
-            platform.posix.usleep(20_000u)
+            rtok.sys.sleepMillis(20L)
         }
         assertEquals("claude  cli\n\njunk\nrtok\n", page)
     }
@@ -65,7 +65,7 @@ class JunkPageTest {
         var page = WorktreesPage.READING
         while (page == WorktreesPage.READING && start.elapsedNow().inWholeSeconds < 10) {
             page = WorktreesPage.text({ "table\n" }, bg)
-            platform.posix.usleep(20_000u)
+            rtok.sys.sleepMillis(20L)
         }
         assertEquals("table\n", page)
     }

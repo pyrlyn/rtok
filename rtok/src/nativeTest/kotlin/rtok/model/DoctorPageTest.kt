@@ -21,7 +21,7 @@ class DoctorPageTest {
         while (true) {
             step()?.let { return it }
             check(end.hasNotPassedNow()) { "timed out" }
-            platform.posix.usleep(5_000u)
+            rtok.sys.sleepMillis(5L)
         }
     }
 

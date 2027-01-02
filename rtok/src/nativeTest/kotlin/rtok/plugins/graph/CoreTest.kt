@@ -7,6 +7,8 @@ import rtok.support.withRuntime
 import rtok.sys.*
 import kotlin.test.*
 
+private const val POLL_MS = 5L
+
 class CoreTest {
     private fun auto(byLanguage: Map<String, String>): (Config) -> Config =
         { c ->
@@ -65,7 +67,7 @@ class CoreTest {
             writeString("$dir/a.rs", "fn alpha() {}\n")
             assertEquals(1, GraphCore.indexFor(cx, dir).indexed)
             assertEquals("x", GraphCore.withStale(cx, dir, "x"))
-            platform.posix.usleep(5_000u)
+            rtok.sys.sleepMillis(POLL_MS)
             writeString("$dir/a.rs", "// bump\nfn alpha() {}\n")
             val stale = GraphCore.withStale(cx, dir, "body")
             assertTrue(stale.startsWith("stale: 1 files pending (a.rs)\n") && stale.endsWith("body"), stale)

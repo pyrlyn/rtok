@@ -23,7 +23,7 @@ class TuiWorkerTest {
         val end = TimeSource.Monotonic.markNow() + 30.seconds
         while (!step()) {
             check(end.hasNotPassedNow()) { "timed out: $what" }
-            platform.posix.usleep(5_000u)
+            rtok.sys.sleepMillis(5L)
         }
     }
 
@@ -32,7 +32,7 @@ class TuiWorkerTest {
         val reads = AtomicInt(0)
         val w =
             TuiWorker<Int, Int>("test-worker") { q ->
-                while (gate.value == 0) platform.posix.usleep(1_000u)
+                while (gate.value == 0) rtok.sys.sleepMillis(1L)
                 reads.incrementAndGet()
                 q * 10
             }
@@ -67,7 +67,7 @@ class TuiWorkerTest {
         val gate = AtomicInt(0)
         val app = TuiApp("")
         app.background { _ ->
-            while (gate.value == 0) platform.posix.usleep(1_000u)
+            while (gate.value == 0) rtok.sys.sleepMillis(1L)
             JsonObject(mapOf("plugins" to JsonPrimitive("x")))
         }
         app.request(Config()) { error("inline read on the key thread") }

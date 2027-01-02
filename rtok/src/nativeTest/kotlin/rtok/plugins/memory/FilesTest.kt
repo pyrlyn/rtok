@@ -71,8 +71,8 @@ class FilesTest {
         val outside = "$r-outside"
         createDirAll(outside)
         writeString("$outside/secret.txt", "x")
-        platform.posix.symlink(outside, "$r/escape")
-        platform.posix.symlink("$r/src", "$r/inside")
+        rtok.sys.symlink(outside, "$r/escape")
+        rtok.sys.symlink("$r/src", "$r/inside")
         assertNull(relative(r, r, "escape/secret.txt"))
         assertNull(relative(r, r, "$r/escape/secret.txt"))
         assertTrue(mentioned(r, r, "see escape/secret.txt").isEmpty())
