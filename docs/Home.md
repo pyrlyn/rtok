@@ -20,6 +20,7 @@ pages are also listed, grouped for readers on GitHub, in [README.md](README.md).
 - [Modules](Modules.md): every Gradle module, its entry points and dependencies
 - [Build and test](Build.md): toolchain, commands, CI, release
 - [Status](Status.md): the latest stable release and how to install it
+- [Remaining work](remaining-work.md): what is left to do, in priority order
 - [Install on macOS and Linux](install-posix.md) · [Install on Windows](install-windows.md)
 - [Usage](Usage.md): install, commands, MCP, proxy, configuration
 - [Token savings](token-savings.md): the 15 mechanisms, their defaults and measured savings

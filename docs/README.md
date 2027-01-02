@@ -25,6 +25,10 @@ tags:
 - [TOML reading](toml.md)
 - [API docs (Dokka)](api-docs.md)
 
+## Plan
+
+- [Remaining work](remaining-work.md)
+
 ## Configure and run
 
 - [Open the Obsidian vault](vault.md)
