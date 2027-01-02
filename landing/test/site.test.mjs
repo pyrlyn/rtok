@@ -1,8 +1,7 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdir, mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
@@ -19,7 +18,11 @@ test('SEO origin rejects preview hosts and malformed/path-based configuration', 
 });
 
 test('static preview stays unindexed and the production SEO files match the verified build setting', async () => {
-  const root = await mkdtemp(join(tmpdir(),'rtok-astro-test-'));
+  // Astro renames prerendered assets from .astro on the landing filesystem.
+  // Keep unique test output on that filesystem, not the container's /tmp mount.
+  const outputParent = fileURLToPath(new URL('../.astro-sites/',import.meta.url));
+  await mkdir(outputParent,{recursive:true});
+  const root = await mkdtemp(join(outputParent,'rtok-astro-test-'));
   try {
     for (const site of ['', 'https://rtok.example']) {
       const out = join(root,site ? 'production' : 'preview');

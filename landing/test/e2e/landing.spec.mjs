@@ -1,8 +1,26 @@
 import { test, expect } from '@playwright/test';
+import { guardExternalRequests } from '@pyrlyn/landing-kit/playwright';
+
+test.beforeEach(async ({context, baseURL}) => {
+  await guardExternalRequests(context, baseURL);
+});
+
+test('the served artifact has the expected canonical and robots policy', async ({ page }) => {
+  await page.goto('/');
+  if (process.env.SITE_URL) {
+    await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', new URL('/', process.env.SITE_URL).href);
+    await expect(page.locator('meta[name=robots]')).toHaveCount(0);
+  } else {
+    await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', 'noindex, nofollow');
+    await expect(page.locator('link[rel=canonical]')).toHaveCount(0);
+  }
+});
+
 
 test('static landing content works without JavaScript', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false });
   try {
+    await guardExternalRequests(context, baseURL);
     const page = await context.newPage();
     await page.goto('/');
     await expect(page.getByRole('heading', {level: 1})).toContainText('A filter between');

@@ -8,3 +8,5 @@ test-results/
 playwright-report/
 coverage/
 ci/cue/.deps/
+
+build/landing-proof.json
