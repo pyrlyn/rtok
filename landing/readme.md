@@ -34,8 +34,9 @@ light and dark) with reduced motion, no masks and locally loaded fonts. It never
 screenshots in a normal run. After an intentional design change, generate candidates explicitly using
 the same pinned Playwright browser and Linux environment as CI, inspect each expected/diff image, and
 commit only reviewed baselines. Default/CI checks must fail if a baseline is missing or differs.
+The initial four baselines are the exact reviewed PNGs from [capture run 53251082170](https://github.com/pyrlyn/rtok/actions/runs/53251082170) at commit `bb3dc11c09f8392ea08c74088aa18c2ed266dd33`, whose strict comparison passed for both production and preview builds.
 The deployment workflow builds its final artifact once (preview, or the production origin on a manual main run),
-then executes functional and visual checks on those exact bytes, creates the landing-kit proof outside the static directory, and uploads the exact immutable static/proof artifacts. Deployment checks the downloaded files against the proof using the reviewed trusted kit before Pages receives them.
+records the landing-kit proof outside the static directory before functional and visual checks, verifies the manifest is unchanged and the final bytes still match it after both suites, and uploads the exact immutable static/proof artifacts. Deployment checks the downloaded files against the proof using the reviewed trusted kit before Pages receives them.
 
 Publish only the contents of `dist/` at the root of a static host, not the source or npm dependencies. Set `SITE_URL` to the final HTTPS origin of the **landing page** for the production build. The production landing origin is `https://rtok.dev`. This setting controls canonical, social metadata, sitemap and its robots.txt entry. An unset setting produces a `noindex, nofollow` preview without a canonical or sitemap. Crawlers may read the preview HTML and observe its noindex directive, so robots.txt does not disallow the preview.
 

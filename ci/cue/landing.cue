@@ -41,8 +41,17 @@ workflows: landing: {
 				{name: "Unit and static output tests", run: "mise exec node@24.24.0 -- npm test"},
 				{name: "Check pinned renderer browser", run: "mise exec node@24.24.0 -- node -e \"const {chromium}=require('playwright');require('node:fs').accessSync(chromium.executablePath())\""},
 				{name: "Build final preview or production artifact", env: SITE_URL: "${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && 'https://rtok.dev' || '' }}", run: "mise exec node@24.24.0 -- npm run build"},
-				{name: "Browser and visual acceptance of final artifact", env: SITE_URL: "${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && 'https://rtok.dev' || '' }}", run: "mise exec node@24.24.0 -- npm run test:e2e\nmise exec node@24.24.0 -- npm run test:visual"},
-				{name: "Record checked landing proof", run: "mkdir -p build\nmise exec node@24.24.0 -- ./node_modules/.bin/landing-kit manifest --dir dist --out build/landing-proof.json --commit \"$GITHUB_SHA\""},
+				{name: "Record, test and verify final landing artifact", shell: "bash", env: SITE_URL: "${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && 'https://rtok.dev' || '' }}", run: #"""
+					set -euo pipefail
+					mkdir -p build
+					test ! -e build/landing-proof.json
+					mise exec node@24.24.0 -- ./node_modules/.bin/landing-kit manifest --dir dist --out build/landing-proof.json --commit "$GITHUB_SHA"
+					proof_sha="$(sha256sum build/landing-proof.json)"
+					mise exec node@24.24.0 -- npm run test:e2e
+					mise exec node@24.24.0 -- npm run test:visual
+					test "$(sha256sum build/landing-proof.json)" = "$proof_sha"
+					mise exec node@24.24.0 -- ./node_modules/.bin/landing-kit verify --dir dist --manifest build/landing-proof.json --commit "$GITHUB_SHA"
+					"""#},
 				{name: "Upload exact checked static landing", id: "landing_static", uses: "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9", with: {name: "static-site-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}", path: "landing/dist", "if-no-files-found": "error", "include-hidden-files": true, "retention-days": 7}},
 				{name: "Upload exact landing proof", id: "landing_proof", uses: "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9", with: {name: "landing-proof-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}", path: "landing/build/landing-proof.json", "if-no-files-found": "error", "retention-days": 7}},
 			]
