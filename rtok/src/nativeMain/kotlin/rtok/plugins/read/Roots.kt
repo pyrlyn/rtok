@@ -110,7 +110,7 @@ object Roots {
         cwd: String,
         path: String,
     ): String {
-        if (!path.startsWith("/")) return ""
+        if (!isAbsPath(path)) return ""
         val trees = dynamic(cwd)
         val parts = components(path)
         for ((i, part) in parts.withIndex()) {

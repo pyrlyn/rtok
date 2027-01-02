@@ -64,7 +64,7 @@ class Matcher(
 
     /** `exclude` against the path or any parent directory below the root (`matched_path_or_any_parents`). */
     fun isExcluded(path: String): Boolean {
-        val rel = stripPrefix(path, root) ?: if (path.startsWith("/")) return false else path
+        val rel = stripPrefix(path, root) ?: if (rtok.sys.isAbsPath(path)) return false else path
         val parts = components(rel)
         for (i in parts.indices) {
             val p = join(root, parts.subList(0, i + 1).joinToString("/"))

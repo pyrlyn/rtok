@@ -146,7 +146,7 @@ object CmdHook {
  * a shell fallback wrapping `eval` in a `rtok()` function reads as a bypass to Claude Code's auto mode classifier.
  * Null when the path cannot be run; the command then stays unwrapped.
  */
-private fun ownBinary() = currentExe()?.takeIf { it.startsWith('/') && exists(it) }
+private fun ownBinary() = currentExe()?.takeIf { rtok.sys.isAbsPath(it) && exists(it) }
 
 private fun shellWord(path: String) = if (path.all { it.isLetterOrDigit() || it in "/._+-" }) path else shQuote(path)
 

@@ -184,7 +184,7 @@ fun resolveWith(
 ): String {
     // Canonical roots first; relative paths join onto the canonical cwd so a missing file shares its spelling.
     val roots = (listOf(cwd) + extra).map { fs.canonicalize(it) ?: it }
-    val abs = if (path.startsWith("/")) HostPaths.normalizeFollowing(fs, "/", path) else HostPaths.normalizeFollowing(fs, roots[0], path)
+    val abs = if (isAbsPath(path)) HostPaths.normalizeFollowing(fs, path, path) else HostPaths.normalizeFollowing(fs, roots[0], path)
     val check = fs.canonicalize(abs) ?: abs
     if (Roots.secretsDenied() && (Roots.isSecret(abs) || Roots.isSecret(check))) {
         throw ReadException("refused: $path looks like a credential file and this server is reachable over HTTP")

@@ -36,9 +36,14 @@ actual fun setEnv(
     check(platform.windows.SetEnvironmentVariableW(name, value) != 0) { "SetEnvironmentVariableW $name failed" }
 }
 
+private const val WIN_ERROR_ENVVAR_NOT_FOUND = 203u
+
 actual fun unsetEnv(name: String) {
     require(name.isNotEmpty() && '\u0000' !in name) { "Invalid environment variable name" }
-    check(platform.windows.SetEnvironmentVariableW(name, null) != 0) { "SetEnvironmentVariableW unset $name failed" }
+    if (platform.windows.SetEnvironmentVariableW(name, null) == 0) {
+        val err = platform.windows.GetLastError()
+        check(err == WIN_ERROR_ENVVAR_NOT_FOUND) { "SetEnvironmentVariableW unset $name failed: error $err" }
+    }
 }
 
 actual fun homeDir(): String? {

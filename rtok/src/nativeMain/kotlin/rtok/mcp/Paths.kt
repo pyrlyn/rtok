@@ -51,7 +51,7 @@ object Paths {
     fun isRooted(name: String) = name in ROOTED
 
     /** A relative (or absent) `path` resolves against a root; an absolute one does not. */
-    private fun isRelative(args: JsonObject) = Protocol.str(args, "path")?.startsWith("/") != true
+    private fun isRelative(args: JsonObject) = Protocol.str(args, "path")?.let { rtok.sys.isAbsPath(it) } != true
 
     /** `outline` resolves against the server's cwd inside the graph plugin, so a caller root makes its path absolute. */
     fun anchorOutline(

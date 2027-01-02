@@ -27,9 +27,10 @@ private const val S1 = """{"type":"assistant","message":{"content":[{"type":"tex
 
 /** A home whose transcripts and Codex dirs live inside it, so `stats` never reads the real `~/.claude`. */
 private fun statsHome(home: String) {
+    val h = home.replace('\\', '/')
     createDirAll("$home/.claude/projects/acme")
     writeString("$home/.claude/projects/acme/s1.jsonl", S1)
-    writeString("$home/config.toml", "[stats]\ntranscripts_dir = \"$home/.claude/projects\"\ncodex_dir = \"$home/.codex/sessions\"\n")
+    writeString("$home/config.toml", "[stats]\ntranscripts_dir = \"$h/.claude/projects\"\ncodex_dir = \"$h/.codex/sessions\"\n")
 }
 
 private data class UsageSeed(
@@ -53,10 +54,11 @@ private fun seed(
 ) {
     statsHome(home)
     rtok.support.installDb()
-    val store = Store.open(Config.loadFrom(home).core.dbPath)
-    store.upsertSession("s1", null, null, null, "proxy")
-    val id = store.insertCall("s1", "proxy", "api_request", null, null, null, null, "/v1/messages")
-    for (r in rows) store.insertUsage("s1", r.model, r.api, r.legs[0], r.legs[1], r.legs[2], r.legs[3], id)
+    Store.open(Config.loadFrom(home).core.dbPath).use { store ->
+        store.upsertSession("s1", null, null, null, "proxy")
+        val id = store.insertCall("s1", "proxy", "api_request", null, null, null, null, "/v1/messages")
+        for (r in rows) store.insertUsage("s1", r.model, r.api, r.legs[0], r.legs[1], r.legs[2], r.legs[3], id)
+    }
 }
 
 private fun json(out: String) = Json.parseToJsonElement(out).jsonObject

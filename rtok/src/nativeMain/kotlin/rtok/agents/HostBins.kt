@@ -69,5 +69,5 @@ object HostBins {
     fun probeInstalled(path: String): String? = path.takeIf(::exists)
 
     /** What to spawn for host CLI [bin]: the name itself, or under [SANDBOX_ENV] the path found for it. */
-    fun hostProgram(bin: String): String? = if (sandbox() == null || bin.startsWith('/')) bin else findOnPath(bin)
+    fun hostProgram(bin: String): String? = if (sandbox() == null || rtok.sys.isAbsPath(bin)) bin else findOnPath(bin)
 }

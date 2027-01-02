@@ -110,6 +110,13 @@ tasks.withType<org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeTest
             .asFile.absolutePath,
     )
     listOf("SNAPSHOT_UPDATE", "INSTA_UPDATE", "TESSERA_UPDATE_SNAPSHOTS", "CI").forEach { name -> System.getenv(name)?.let { environment(name, it) } }
+    testLogging {
+        events("failed")
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.SHORT
+        showExceptions = true
+        showCauses = true
+        showStackTraces = false
+    }
 }
 
 // Test groups (docs/testing.md): `macosArm64Test` = unit tests without the CLI specs, `cliTest` = the

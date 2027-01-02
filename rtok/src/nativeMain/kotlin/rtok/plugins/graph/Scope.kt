@@ -400,7 +400,7 @@ object Scope {
         fun canon(q: String) = rtok.sys.canonicalize(q) ?: q
         val i =
             scope.indexOfFirst { m ->
-                if (path.startsWith("/")) {
+                if (rtok.sys.isAbsPath(path)) {
                     canon(path).let { r ->
                         val root = canon(m.root)
                         r == root || r.startsWith("$root/")

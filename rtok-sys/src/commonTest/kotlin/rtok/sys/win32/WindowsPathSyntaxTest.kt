@@ -1,8 +1,19 @@
 package rtok.sys.win32
 
+import rtok.sys.isAbsPath
+import rtok.sys.isRootComponent
 import kotlin.test.*
 
 class WindowsPathSyntaxTest {
+    @Test
+    fun absAndRootHelpers() {
+        assertTrue(isAbsPath("/a/b"))
+        assertFalse(isAbsPath("rel/path"))
+        assertTrue(isRootComponent("/"))
+        assertTrue(isRootComponent("C:/"))
+        assertFalse(isRootComponent("src"))
+    }
+
     @Test
     fun rootBoundaries() {
         assertNull(windowsParent("C:\\"))

@@ -83,7 +83,7 @@ internal object P28Suite {
     private fun resolve(
         dir: String,
         p: String,
-    ) = if (p.startsWith("/")) p else "$dir/$p"
+    ) = if (rtok.sys.isAbsPath(p)) p else "$dir/$p"
 
     /** The suite file with its paths resolved against its own directory, and the fixture bodies. */
     fun load(path: String): P28File {

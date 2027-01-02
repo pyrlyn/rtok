@@ -146,7 +146,7 @@ fun extraItems(
     val items = ArrayList<JunkItem>()
     for (e in junk.extra.filter { it.host == agent }) {
         val path = expandWith(e.path, rtokHome, home)
-        if (!path.startsWith('/')) continue
+        if (!rtok.sys.isAbsPath(path)) continue
         val one = listOf(path)
         when (e.kind) {
             "cache" -> owned += OwnedCache(path, JunkReview.EXTRA, idleRule = false)

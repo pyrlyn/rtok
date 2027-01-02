@@ -15,20 +15,20 @@ object HostPaths {
         root: String,
         path: String,
     ): String {
-        val out = ArrayList<String>(if (path.startsWith("/")) emptyList() else components(root))
+        val out = ArrayList<String>(if (isAbsPath(path)) emptyList() else components(root))
         for (c in components(path)) {
-            when (c) {
-                "/" -> {
+            when {
+                isRootComponent(c) -> {
                     out.clear()
-                    out += "/"
+                    out += c
                 }
 
-                ".." -> {
+                c == ".." -> {
                     fs.canonicalize(joinComponents(out))?.let {
                         out.clear()
                         out += components(it)
                     }
-                    if (out.isNotEmpty() && out.last() != "/") out.removeAt(out.size - 1)
+                    if (out.isNotEmpty() && !isRootComponent(out.last())) out.removeAt(out.size - 1)
                 }
 
                 else -> {

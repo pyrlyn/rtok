@@ -517,7 +517,7 @@ object Index {
         root: String,
         event: String,
     ): String {
-        val raw = if (event.startsWith("/")) event else join(root, event)
+        val raw = if (rtok.sys.isAbsPath(event)) event else join(root, event)
         return canonicalize(raw) ?: parent(raw)?.let(::canonicalize)?.let { p -> fileName(raw)?.let { join(p, it) } } ?: raw
     }
 

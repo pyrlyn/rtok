@@ -52,7 +52,7 @@ object JunkHosts {
         val variants = Hosts.host(id)?.variants.orEmpty()
         val home = roots.home
         // Without an absolute home every path would count as under it.
-        val agent = Agents.agent(id)?.takeIf { home.startsWith('/') } ?: return emptyList()
+        val agent = Agents.agent(id)?.takeIf { rtok.sys.isAbsPath(home) } ?: return emptyList()
         return variants
             .flatMap { agent.markers(cfg, it.kind) }
             .mapNotNull(::parent)
@@ -71,7 +71,7 @@ object JunkHosts {
 
     private fun lexists(p: String) = runCatching { symlinkMeta(p) }.isSuccess
 
-    private fun depth(p: String) = p.split('/').count { it.isNotEmpty() } + if (p.startsWith('/')) 1 else 0
+    private fun depth(p: String) = rtok.sys.components(p).size
 
     /** The folders of one host that exist: the §22 map, then the folders its own config files sit in. */
     private fun hostFolders(
